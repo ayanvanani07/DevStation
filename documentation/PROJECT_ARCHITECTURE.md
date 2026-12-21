@@ -34,6 +34,7 @@ DevStation strictly separates responsibilities across four layers:
 ## 2. Desktop Layer (`desktop/`)
 
 - **`desktop/main/index.js`**: Application bootstrap, single-instance lock, unhandled error logging, startup of `AgentManager`, clean shutdown on `before-quit`.
+- **`scripts/launch-electron.js`**: Wrapper invoked by `npm run dev:desktop` that clears `ELECTRON_RUN_AS_NODE` from inherited IDE terminal environments before spawning `electron`.
 - **`desktop/main/window.js`**: Creates `BrowserWindow` with `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`, navigation allowlisting, and popup denial. Loads `http://127.0.0.1:5173` in development and `frontend/dist/index.html` in production.
 - **`desktop/main/agentManager.js`**: Probes `http://127.0.0.1:8765/api/v1/health` before spawning `agent/venv/Scripts/python.exe -m uvicorn main:app` so externally started agents are reused rather than duplicated. Uses `taskkill /pid <pid> /T /F` on Windows during shutdown for desktop-owned agent processes.
 - **`desktop/preload/index.js`**: Exposes only `window.devstationDesktop` (`isDesktop`, `getAppInfo`, `getAgentStatus`, `restartAgent`).

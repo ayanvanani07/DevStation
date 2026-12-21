@@ -8,7 +8,7 @@
   "scripts": {
     "dev": "concurrently -k -n frontend,desktop \"npm run dev:frontend\" \"npm run dev:desktop\"",
     "dev:frontend": "npm --prefix frontend run dev -- --host 127.0.0.1 --port 5173",
-    "dev:desktop": "wait-on http-get://127.0.0.1:5173 && electron .",
+    "dev:desktop": "wait-on http-get://127.0.0.1:5173 && node scripts/launch-electron.js .",
     "dev:agent": "agent\\venv\\Scripts\\python.exe -m uvicorn main:app --reload --host 127.0.0.1 --port 8765 --app-dir agent",
     "build": "npm --prefix frontend run build",
     "pack:desktop": "npm run build && electron-builder --dir",

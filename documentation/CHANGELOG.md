@@ -9,9 +9,10 @@
   - `/api/v1/health`, `/api/v1/version`, `/`, and `/ws/v1/events` WebSocket handshake.
   - SQLAlchemy 2.x + SQLite foundation (`database/`) storing data in `%USERPROFILE%\.devstation\devstation.db` with `AppSetting` and `AgentSession` models.
   - Pytest suite (`agent/tests/`) covering endpoints, WebSocket, and SQLite initialization.
-- **Desktop Shell (`desktop/`):**
+- **Desktop Shell (`desktop/` & `scripts/`):**
   - Electron main entrypoint, hardened `BrowserWindow` (`contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`), strict IPC allowlist, and `AgentManager` lifecycle handler.
   - Preload bridge exposing `window.devstationDesktop`.
+  - `scripts/launch-electron.js` launcher clearing `ELECTRON_RUN_AS_NODE` for reliable startup from IDE integrated terminals.
 - **Frontend (`frontend/`):**
   - Dark monochrome CSS design system (`styles/tokens.css`, `styles/global.css`), reusable UI primitives (`Card`, `Button`, `Badge`, `StatusIndicator`), collapsible `Sidebar`, `Header`, and `AppShell`.
   - Centralized Axios API client (`services/apiClient.js`, `services/agentService.js`) and `useAgentStatus` hook with live health, loading, error, and retry states.
