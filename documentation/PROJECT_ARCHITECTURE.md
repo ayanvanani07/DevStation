@@ -57,4 +57,5 @@ DevStation strictly separates responsibilities across four layers:
 - **`agent/src/core/`**: Rotating file logger with sensitive credential redaction and centralized JSON exception handlers.
 - **`agent/src/routes/` & `agent/src/services/`**: Thin HTTP/WS routes delegating to `health_service`, `project_service`, `discovery_service`, `git_service`, `system_actions`, `workspace_service`, and `environment_service`.
 - **`agent/src/integrations/environment/`**: Modular tool detector registry (`BaseToolDetector`, `DetectorRegistry`, Python, Node, Java, Git, Docker, database, editor, and generic runtime detectors).
+- **`agent/src/integrations/git/`**: Machine-readable Git CLI integration (`git_runner`, `repository_detector`, `status_parser`, `diff_parser`, `git_errors`).
 - **`agent/src/utils/path_security.py`**: Project directory validation, path traversal prevention, and sensitive file filtering.

@@ -20,6 +20,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from database.base import Base, TimestampMixin
 
 if TYPE_CHECKING:
+    from src.models.repository import Repository
     from src.models.workspace import Workspace, WorkspaceProject
 
 
@@ -69,6 +70,10 @@ class Project(Base, TimestampMixin):
         secondary="workspace_projects",
         back_populates="projects",
         viewonly=True,
+    )
+    repositories: Mapped[List["Repository"]] = relationship(
+        "Repository",
+        back_populates="project",
     )
 
 

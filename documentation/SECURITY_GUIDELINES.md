@@ -34,7 +34,14 @@ Security controls enforced from Phase 1 onward:
    - Never modify `PATH`, activate virtual environments, switch Node versions, start Docker Desktop, or install/uninstall tools automatically.
    - External documentation opening via Electron IPC (`devstation:shell:open-external`) enforces strict `https:` URL validation.
 
-8. **Future Phase Controls**
+8. **Git Integration Safeguards (Phase 5)**
+   - Restrict all Git operations to registered repositories or approved Phase 2 project roots; validate repository root and file subpaths before every command.
+   - Validate branch names, tag names, remote aliases, URLs, and commit refs to block `--` option injection and path traversal.
+   - Redact embedded HTTP(S) credentials (`https://[REDACTED]@...`) from remote displays, activity logs, and Git error messages.
+   - Require explicit confirmation for discarding changes, force-deleting branches, amending commits, and `--force-with-lease` pushes.
+   - Never delete repository files on disk when unregistering a repository.
+
+9. **Future Phase Controls**
    - Restrict filesystem operations to user-approved project roots with path traversal validation.
    - Never expose arbitrary shell execution endpoints to the renderer.
    - Never execute project scripts automatically during project discovery.

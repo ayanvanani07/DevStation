@@ -1,5 +1,14 @@
 # Changelog
 
+## [Phase 5] - 2026-12-22 — Git & Version Control Management
+
+### Added
+- **Database (`agent/alembic/versions/0003_phase5_git_repositories.py`):** Added `Repository` model (`repositories` table) linked optionally to `Project`.
+- **Git CLI Integration (`agent/src/integrations/git/`):** Added `git_runner.py`, `repository_detector.py`, `status_parser.py` (`--porcelain=v2 --branch -z`), `diff_parser.py`, and `git_errors.py` (ref/remote validators and URL credential redaction).
+- **Backend Service & API (`agent/src/`):** Implemented `/api/v1/git/repositories*` endpoints covering discovery, registration, working tree changes, unified diffs, stage/unstage/discard, commits/history, branches/compare, remotes, fetch/pull/push, and tags.
+- **Frontend (`frontend/src/`):** Added `/git` and `/git/:repositoryId/*` pages (`GitOverview`, `GitRepository`, `GitChanges`, `GitHistory`, `GitBranches`, `GitRemotes`, `GitTags`), `DiffViewer`, `ChangesList`, `CommitList`, `BranchList`, `RemoteList`, `RepositoryCard`, `GitNavTabs`, and `gitService.js`.
+- **Tests & Docs:** Added `agent/tests/test_git.py`, `frontend/src/test/Git.test.jsx`, and `documentation/GIT_VERSION_CONTROL.md`.
+
 ## [Phase 3] - 2026-12-22 — Development Environment Manager
 
 ### Added

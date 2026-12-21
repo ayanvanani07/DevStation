@@ -6,7 +6,7 @@
 | **2** | **Projects and workspaces** | **Completed (v0.2.0 / Phase 2)** |
 | **3** | **Environment manager (Python, Node.js, npm, Git, Java, Docker)** | **Completed (Phase 3)** |
 | 4 | Terminal command center and local server management | Planned |
-| 5 | Git CLI integration | Planned |
+| **5** | **Git CLI integration** | **Completed (Phase 5)** |
 | 6 | API Workbench | Planned |
 | 7 | Database management (SQLite, PostgreSQL, MySQL) | Planned |
 | 8 | Hosting and deployment | Planned |

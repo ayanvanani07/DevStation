@@ -120,7 +120,45 @@ Returns service version, API/WebSocket prefixes, and runtime platform metadata.
 
 ---
 
-## 5. WebSocket Endpoints
+## 5. Git & Version Control Endpoints (`/api/v1/git`)
+
+| Method | Path | Purpose |
+|---|---|---|
+| `GET` | `/api/v1/git/repositories` | List registered repositories and Git CLI status (`?project_id=`) |
+| `POST` | `/api/v1/git/repositories/discover` | Discover & register Git repos inside registered DevStation projects |
+| `POST` | `/api/v1/git/repositories` | Register an existing local Git repository |
+| `GET` | `/api/v1/git/repositories/{repository_id}` | Repository overview, status, latest commit, remote count, and activity |
+| `DELETE` | `/api/v1/git/repositories/{repository_id}` | Unregister repository (preserves disk files) |
+| `POST` | `/api/v1/git/repositories/{repository_id}/refresh` | Refresh repository metadata |
+| `POST` | `/api/v1/git/repositories/{repository_id}/open-folder` | Open repository root in OS explorer |
+| `GET` | `/api/v1/git/repositories/{repository_id}/status` | Detailed branch, ahead/behind, and working tree status |
+| `GET` | `/api/v1/git/repositories/{repository_id}/changes` | List staged, unstaged, untracked, and conflicted files |
+| `GET` | `/api/v1/git/repositories/{repository_id}/diff` | Unified diff (`?path=&staged=&commit_hash=`) |
+| `POST` | `/api/v1/git/repositories/{repository_id}/stage` | Stage selected paths or `all: true` |
+| `POST` | `/api/v1/git/repositories/{repository_id}/unstage` | Unstage selected paths or `all: true` |
+| `POST` | `/api/v1/git/repositories/{repository_id}/discard` | Discard changes (requires `confirmed: true`) |
+| `GET` | `/api/v1/git/repositories/{repository_id}/commits` | Paginated commit history (`?search=&branch=&limit=&offset=`) |
+| `GET` | `/api/v1/git/repositories/{repository_id}/commits/{commit_hash}` | Commit metadata, changed files, and patch |
+| `POST` | `/api/v1/git/repositories/{repository_id}/commits` | Create commit from staged changes (or explicit `amend` + `confirm_amend`) |
+| `GET` | `/api/v1/git/repositories/{repository_id}/branches` | List local & remote branches (`?compare_base=&compare_target=`) |
+| `POST` | `/api/v1/git/repositories/{repository_id}/branches` | Create local branch |
+| `POST` | `/api/v1/git/repositories/{repository_id}/checkout` | Switch branch |
+| `PATCH` | `/api/v1/git/repositories/{repository_id}/branches/{branch_name}` | Rename local branch |
+| `DELETE` | `/api/v1/git/repositories/{repository_id}/branches/{branch_name}` | Delete local branch (`?force=`) |
+| `GET` | `/api/v1/git/repositories/{repository_id}/remotes` | List remotes with redacted URLs |
+| `POST` | `/api/v1/git/repositories/{repository_id}/remotes` | Add remote |
+| `PATCH` | `/api/v1/git/repositories/{repository_id}/remotes/{remote_name}` | Update remote URL |
+| `DELETE` | `/api/v1/git/repositories/{repository_id}/remotes/{remote_name}` | Remove remote |
+| `POST` | `/api/v1/git/repositories/{repository_id}/fetch` | Fetch updates (`remote`, `all_remotes`, `prune`) |
+| `POST` | `/api/v1/git/repositories/{repository_id}/pull` | Pull updates and detect conflicts |
+| `POST` | `/api/v1/git/repositories/{repository_id}/push` | Push branch (`set_upstream`, explicit `force_with_lease` + `confirm_force`) |
+| `GET` | `/api/v1/git/repositories/{repository_id}/tags` | List tags |
+| `POST` | `/api/v1/git/repositories/{repository_id}/tags` | Create local tag |
+| `DELETE` | `/api/v1/git/repositories/{repository_id}/tags/{tag_name}` | Delete local tag |
+
+---
+
+## 6. WebSocket Endpoints
 
 ### `WS /ws/v1/events`
 Local event channel for real-time agent state updates.

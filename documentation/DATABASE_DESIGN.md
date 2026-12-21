@@ -8,6 +8,7 @@
 - **Migrations:** Alembic `1.20.1` (`agent/alembic.ini`, `agent/alembic/versions/`)
   - `0001_phase1_system_tables.py`: `app_settings`, `agent_sessions`
   - `0002_phase2_projects_workspaces.py`: `projects`, `project_technologies`, `workspaces`, `workspace_projects`, `activities`
+  - `0003_phase5_git_repositories.py`: `repositories`
 - **Runtime Path:** `%USERPROFILE%\.devstation\devstation.db`
 - **Pragmas Enabled:** `PRAGMA foreign_keys=ON;` and `PRAGMA journal_mode=WAL;`
 
@@ -41,11 +42,15 @@ Many-to-many association between `workspaces` and `projects`.
 - Unique constraint: `uq_workspace_project(workspace_id, project_id)`.
 
 ### `activities`
-Auditable log of real operations (`project.registered`, `project.updated`, `project.refreshed`, `project.opened_folder`, `project.opened_editor`, `workspace.created`, `workspace.project_added`, etc.).
+Auditable log of real operations (`project.registered`, `project.updated`, `project.refreshed`, `project.opened_folder`, `project.opened_editor`, `workspace.created`, `workspace.project_added`, `git.commit_created`, `git.pushed`, etc.).
 - `id` (PK), `entity_type`, `entity_id`, `project_id` (FK -> `projects.id`, `ON DELETE SET NULL`), `action`, `message`, `created_at`.
+
+### `repositories` (Phase 5)
+Registered local Git repositories linked optionally to a `Project` (`ON DELETE SET NULL`). Never stores credentials.
+- `id` (PK), `project_id` (FK -> `projects.id`, indexed), `repository_path` (unique, indexed), `normalized_path` (unique, indexed), `repository_name` (indexed), `current_branch`, `default_branch`, `latest_commit_hash`, `latest_commit_message`, `last_scanned_at`, `created_at`, `updated_at`.
 
 ---
 
-## 4. Planned Domain Entities (Phases 3–15)
+## 4. Planned Domain Entities (Future Phases)
 
-`ServerConfig`, `ManagedProcess`, `CommandPreset`, `Repository`, `DatabaseConnection`, `HostingConnection`, `HostedProject`, `Deployment`, `AutomationWorkflow`, `AutomationExecution`, `Notification`, `Integration`.
+`ServerConfig`, `ManagedProcess`, `CommandPreset`, `DatabaseConnection`, `HostingConnection`, `HostedProject`, `Deployment`, `AutomationWorkflow`, `AutomationExecution`, `Notification`, `Integration`.

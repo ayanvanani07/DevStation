@@ -28,13 +28,20 @@
   - Node.js + version manager detection, Git non-credential config checks, Docker CLI vs daemon states
   - Full `/api/v1/environment*` API endpoints, schema validation, TTL cache vs `/scan`, and unknown tool `404`
 
+- **Phase 5 Coverage (`test_git.py`):**
+  - Repository discovery inside registered projects (without duplicates), registration validation, and unregistering preserving disk files
+  - `git status --porcelain=v2 --branch -z` parsing, staging, unstaging, unified diff retrieval, and path traversal blocking (`403`)
+  - Commit creation validation, history pagination, commit inspection, branch creation/checkout/comparison/delete protection
+  - Remote credential redaction, local bare remote `fetch`/`push`/`pull` conflict detection, non-fast-forward rejection, and tag CRUD
+
 ### Frontend (`frontend/src/test/`)
 - **Framework:** `vitest` + `@testing-library/react` + `@testing-library/jest-dom` + `jsdom`
-- **Phase 1–3 Coverage:**
+- **Phase 1–5 Coverage:**
   - `OverviewPage` rendering with connected agent + SQLite metrics, error/retry states, routing, sidebar toggle (`App.test.jsx`, `agentService.test.js`)
   - `ProjectsPage` & `ProjectDetailsPage` rendering, search, technology filtering, project registration flow, error states, and detail tabs (`Projects.test.jsx`)
   - `WorkspacesPage` & `WorkspaceDetailsPage` creation, adding/removing projects (`Workspaces.test.jsx`)
   - `EnvironmentPage` loading, error/retry, summary cards, search, filters, diagnostics toggle, and manual scan (`Environment.test.jsx`)
+  - `GitOverviewPage`, `GitRepositoryPage`, `GitChangesPage`, `GitHistoryPage`, `GitBranchesPage`, `GitRemotesPage`, `GitTagsPage` rendering, `DiffViewer`, error states, and destructive confirmation dialogs (`Git.test.jsx`)
 
 ### Desktop & End-to-End Verification
 - Verify `npm run lint` and `npm run build` succeed with zero errors.

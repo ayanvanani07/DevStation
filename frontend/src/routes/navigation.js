@@ -92,7 +92,7 @@ export const NAVIGATION_SECTIONS = [
         path: '/git',
         icon: GitBranch,
         phase: 5,
-        implemented: false,
+        implemented: true,
         description: 'Inspect branches, working trees, commits, and perform Git operations.',
       },
       {
@@ -229,6 +229,9 @@ export function findNavItemByPath(pathname) {
   }
   if (pathname.startsWith('/workspaces/')) {
     return ALL_NAV_ITEMS.find((item) => item.id === 'workspaces') || ALL_NAV_ITEMS[0];
+  }
+  if (pathname.startsWith('/git/')) {
+    return ALL_NAV_ITEMS.find((item) => item.id === 'git') || ALL_NAV_ITEMS[0];
   }
   return ALL_NAV_ITEMS[0];
 }

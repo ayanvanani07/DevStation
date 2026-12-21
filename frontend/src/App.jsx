@@ -2,6 +2,13 @@ import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AppShell } from './components/layout/AppShell';
 import { useAgentStatus } from './hooks/useAgentStatus';
 import { EnvironmentPage } from './pages/Environment/Environment';
+import { GitBranchesPage } from './pages/Git/GitBranches';
+import { GitChangesPage } from './pages/Git/GitChanges';
+import { GitHistoryPage } from './pages/Git/GitHistory';
+import { GitOverviewPage } from './pages/Git/GitOverview';
+import { GitRemotesPage } from './pages/Git/GitRemotes';
+import { GitRepositoryPage } from './pages/Git/GitRepository';
+import { GitTagsPage } from './pages/Git/GitTags';
 import { ModulePlaceholderPage } from './pages/ModulePlaceholderPage';
 import { OverviewPage } from './pages/OverviewPage';
 import { ProjectDetailsPage } from './pages/Projects/ProjectDetails';
@@ -16,7 +23,8 @@ export function DevStationRoutes({ agentState }) {
       item.path !== '/' &&
       item.path !== '/projects' &&
       item.path !== '/workspaces' &&
-      item.path !== '/environment'
+      item.path !== '/environment' &&
+      item.path !== '/git'
   );
 
   return (
@@ -29,6 +37,13 @@ export function DevStationRoutes({ agentState }) {
         <Route path="/workspaces/:workspaceId" element={<WorkspaceDetailsPage />} />
         <Route path="/environment" element={<EnvironmentPage />} />
         <Route path="/environments" element={<Navigate to="/environment" replace />} />
+        <Route path="/git" element={<GitOverviewPage />} />
+        <Route path="/git/:repositoryId" element={<GitRepositoryPage />} />
+        <Route path="/git/:repositoryId/changes" element={<GitChangesPage />} />
+        <Route path="/git/:repositoryId/history" element={<GitHistoryPage />} />
+        <Route path="/git/:repositoryId/branches" element={<GitBranchesPage />} />
+        <Route path="/git/:repositoryId/remotes" element={<GitRemotesPage />} />
+        <Route path="/git/:repositoryId/tags" element={<GitTagsPage />} />
         {plannedItems.map((item) => (
           <Route
             key={item.id}

@@ -1,0 +1,18 @@
+.ds-changes-layout {
+  display: grid;
+  grid-template-columns: minmax(320px, 420px) 1fr;
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.ds-changes-sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+@media (max-width: 1024px) {
+  .ds-changes-layout {
+    grid-template-columns: 1fr;
+  }
+}

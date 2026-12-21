@@ -12,6 +12,14 @@ from src.schema.environment_schema import (
     ToolInstallationSchema,
     ToolStatusSchema,
 )
+from src.schema.git_schema import (
+    GitAvailabilitySchema,
+    RepositoryDiscoverResponse,
+    RepositoryListResponse,
+    RepositoryOverviewResponse,
+    RepositoryRegisterRequest,
+    RepositorySummarySchema,
+)
 from src.schema.project import (
     EditorInfoSchema,
     ProjectActionResponse,
