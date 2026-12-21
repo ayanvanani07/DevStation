@@ -1,5 +1,17 @@
 # Changelog
 
+## [Phase 2] - 2026-12-22 — Projects & Workspaces
+
+### Added
+- **Alembic Migrations (`agent/alembic/`):** Added `0001_phase1_system_tables` and `0002_phase2_projects_workspaces` with automatic stamping for Phase 1 databases.
+- **Database Models (`agent/src/models/`):** Added `Project`, `ProjectTechnology`, `Workspace`, `WorkspaceProject`, and `Activity`.
+- **Backend Services & Routes (`agent/src/`):**
+  - Read-only project discovery (`discovery_service.py`), Git CLI inspection (`git_service.py`), safe path validation and traversal/secret protection (`path_security.py`), and host folder/editor launching (`system_actions.py`).
+  - Full `/api/v1/projects/*` and `/api/v1/workspaces/*` REST endpoints.
+- **Electron IPC (`desktop/`):** Added allowlisted `devstation:dialog:select-directory` channel exposed as `window.devstationDesktop.selectDirectory()`.
+- **Frontend (`frontend/src/`):** Added `ProjectsPage`, `ProjectDetailsPage`, `WorkspacesPage`, `WorkspaceDetailsPage`, `ProjectFormModal`, `WorkspaceFormModal`, `StructureBrowser`, `ProjectCard`, `ConfirmDialog`, and `Modal`.
+- **Tests:** Added backend (`test_projects.py`, `test_workspaces.py`) and frontend (`Projects.test.jsx`, `Workspaces.test.jsx`) test suites.
+
 ## [0.1.0] - 2026-12-22 — Phase 1: Foundation and Application Shell
 
 ### Added

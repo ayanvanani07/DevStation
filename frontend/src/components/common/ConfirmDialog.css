@@ -1,0 +1,37 @@
+.ds-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.ds-confirm__message {
+  font-size: 13px;
+  color: var(--text-primary);
+  line-height: 1.5;
+}
+
+.ds-confirm__detail {
+  font-size: 12px;
+  color: var(--text-secondary);
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-primary);
+  background-color: var(--bg-secondary);
+}
+
+.ds-confirm__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding-top: var(--space-2);
+}
+
+.ds-confirm__danger-btn {
+  background-color: var(--status-error-bg);
+  border-color: var(--status-error-border);
+  color: var(--status-error);
+}
+
+.ds-confirm__danger-btn:hover:not(:disabled) {
+  background-color: rgba(248, 113, 113, 0.16);
+}

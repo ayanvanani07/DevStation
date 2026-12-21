@@ -3,7 +3,7 @@
 | Phase | Deliverable | Status |
 |---|---|---|
 | **1** | **Foundation and application shell** | **Completed (v0.1.0)** |
-| 2 | Projects and workspaces | Planned |
+| **2** | **Projects and workspaces** | **Completed (v0.2.0 / Phase 2)** |
 | 3 | Environment manager (Python, Node.js, npm, Git, Java, Docker) | Planned |
 | 4 | Terminal command center and local server management | Planned |
 | 5 | Git CLI integration | Planned |

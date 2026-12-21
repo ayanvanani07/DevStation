@@ -1,5 +1,16 @@
 """SQLAlchemy models package."""
 
+from src.models.activity import Activity
+from src.models.project import Project, ProjectTechnology
 from src.models.system import AgentSession, AppSetting
+from src.models.workspace import Workspace, WorkspaceProject
 
-__all__ = ["AgentSession", "AppSetting"]
+__all__ = [
+    "Activity",
+    "AgentSession",
+    "AppSetting",
+    "Project",
+    "ProjectTechnology",
+    "Workspace",
+    "WorkspaceProject",
+]

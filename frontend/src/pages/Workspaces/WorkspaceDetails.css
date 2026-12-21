@@ -1,0 +1,32 @@
+.ds-ws-detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.ds-ws-detail__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.ds-ws-detail__add {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.ds-ws-detail__select {
+  width: auto;
+  min-width: 240px;
+}
+
+@media (max-width: 640px) {
+  .ds-ws-detail__add {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

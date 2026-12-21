@@ -1,4 +1,4 @@
-const { app, ipcMain } = require('electron');
+const { app, BrowserWindow, dialog, ipcMain } = require('electron');
 
 function registerIpcHandlers(agentManager) {
   ipcMain.handle('devstation:app:info', () => ({
@@ -17,6 +17,18 @@ function registerIpcHandlers(agentManager) {
 
   ipcMain.handle('devstation:agent:restart', async () => {
     return agentManager.restart();
+  });
+
+  ipcMain.handle('devstation:dialog:select-directory', async () => {
+    const parentWindow = BrowserWindow.getFocusedWindow() || BrowserWindow.getAllWindows()[0];
+    const result = await dialog.showOpenDialog(parentWindow, {
+      title: 'Select Project Directory',
+      properties: ['openDirectory'],
+    });
+    return {
+      canceled: result.canceled,
+      path: !result.canceled && result.filePaths.length > 0 ? result.filePaths[0] : null,
+    };
   });
 }
 

@@ -3,15 +3,25 @@ import { AppShell } from './components/layout/AppShell';
 import { useAgentStatus } from './hooks/useAgentStatus';
 import { ModulePlaceholderPage } from './pages/ModulePlaceholderPage';
 import { OverviewPage } from './pages/OverviewPage';
+import { ProjectDetailsPage } from './pages/Projects/ProjectDetails';
+import { ProjectsPage } from './pages/Projects/Projects';
+import { WorkspaceDetailsPage } from './pages/Workspaces/WorkspaceDetails';
+import { WorkspacesPage } from './pages/Workspaces/Workspaces';
 import { ALL_NAV_ITEMS } from './routes/navigation';
 
 export function DevStationRoutes({ agentState }) {
-  const plannedItems = ALL_NAV_ITEMS.filter((item) => item.path !== '/');
+  const plannedItems = ALL_NAV_ITEMS.filter(
+    (item) => item.path !== '/' && item.path !== '/projects' && item.path !== '/workspaces'
+  );
 
   return (
     <AppShell agentState={agentState}>
       <Routes>
         <Route path="/" element={<OverviewPage agentState={agentState} />} />
+        <Route path="/projects" element={<ProjectsPage />} />
+        <Route path="/projects/:projectId" element={<ProjectDetailsPage />} />
+        <Route path="/workspaces" element={<WorkspacesPage />} />
+        <Route path="/workspaces/:workspaceId" element={<WorkspaceDetailsPage />} />
         {plannedItems.map((item) => (
           <Route
             key={item.id}

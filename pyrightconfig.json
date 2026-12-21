@@ -1,0 +1,14 @@
+{
+  "include": ["agent"],
+  "exclude": ["**/node_modules", "**/venv", "**/__pycache__", "**/.pytest_cache"],
+  "venvPath": "agent",
+  "venv": "venv",
+  "pythonVersion": "3.13",
+  "extraPaths": ["agent"],
+  "executionEnvironments": [
+    {
+      "root": "agent",
+      "extraPaths": ["agent"]
+    }
+  ]
+}

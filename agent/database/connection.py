@@ -3,7 +3,9 @@
 from pathlib import Path
 from typing import Dict, Generator, Optional
 
-from sqlalchemy import create_engine, event, text
+from alembic import command
+from alembic.config import Config
+from sqlalchemy import create_engine, event, inspect, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -69,13 +71,37 @@ def get_session_factory() -> sessionmaker:
     return _SessionLocal
 
 
+def _run_alembic_migrations(engine: Engine, database_url: str) -> None:
+    """Apply Alembic migrations safely, stamping Phase 1 DBs that predate Alembic."""
+    agent_root = Path(__file__).resolve().parent.parent
+    alembic_cfg = Config(str(agent_root / "alembic.ini"))
+    alembic_cfg.set_main_option("script_location", str(agent_root / "alembic"))
+    alembic_cfg.set_main_option("sqlalchemy.url", database_url)
+    alembic_cfg.attributes["skip_logging_config"] = True
+
+    inspector = inspect(engine)
+    existing_tables = set(inspector.get_table_names())
+
+    if "alembic_version" not in existing_tables and "app_settings" in existing_tables:
+        if "projects" in existing_tables:
+            command.stamp(alembic_cfg, "0002")
+        else:
+            command.stamp(alembic_cfg, "0001")
+
+    command.upgrade(alembic_cfg, "head")
+
+
 def init_database(database_url: Optional[str] = None) -> Engine:
-    """Create all registered SQLAlchemy tables in the SQLite database."""
-    # Import models so metadata is populated before create_all.
+    """Initialize SQLite schema via Alembic migrations (or create_all for :memory:)."""
+    # Import models so metadata is populated.
     import src.models  # noqa: F401
 
     engine = configure_database(database_url)
-    Base.metadata.create_all(bind=engine)
+    resolved_url = database_url or settings.database_url
+    if resolved_url == "sqlite:///:memory:":
+        Base.metadata.create_all(bind=engine)
+    else:
+        _run_alembic_migrations(engine, resolved_url)
     return engine
 
 

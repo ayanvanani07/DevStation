@@ -1,0 +1,130 @@
+.ds-browser {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.ds-browser__toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-secondary);
+}
+
+.ds-browser__path {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.ds-browser__split {
+  display: grid;
+  grid-template-columns: minmax(240px, 340px) 1fr;
+  gap: var(--space-4);
+  min-height: 320px;
+}
+
+.ds-browser__list,
+.ds-browser__preview {
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-secondary);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.ds-browser__items {
+  list-style: none;
+  margin: 0;
+  padding: var(--space-2);
+  overflow-y: auto;
+  max-height: 400px;
+}
+
+.ds-browser__item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 6px var(--space-2);
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 12px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.ds-browser__item:hover {
+  background-color: var(--surface-primary);
+}
+
+.ds-browser__item.is-selected {
+  background-color: var(--surface-secondary);
+  border-color: var(--border-primary);
+}
+
+.ds-browser__item-left {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.ds-browser__item-left span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ds-browser__item-right {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-muted);
+  font-size: 11px;
+  flex-shrink: 0;
+}
+
+.ds-browser__state {
+  padding: var(--space-4);
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.ds-browser__code-wrap {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.ds-browser__preview-title {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--border-primary);
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.ds-browser__code {
+  margin: 0;
+  padding: var(--space-3);
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-primary);
+  overflow: auto;
+  max-height: 360px;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+@media (max-width: 900px) {
+  .ds-browser__split {
+    grid-template-columns: 1fr;
+  }
+}

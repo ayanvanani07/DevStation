@@ -2,6 +2,7 @@ import {
   Activity,
   Bot,
   Box,
+  Briefcase,
   Cpu,
   Database,
   FileText,
@@ -40,8 +41,17 @@ export const NAVIGATION_SECTIONS = [
         path: '/projects',
         icon: FolderGit2,
         phase: 2,
-        implemented: false,
-        description: 'Manage local coding repositories, workspaces, and tech detection.',
+        implemented: true,
+        description: 'Register, inspect, browse, and manage local coding projects.',
+      },
+      {
+        id: 'workspaces',
+        label: 'Workspaces',
+        path: '/workspaces',
+        icon: Briefcase,
+        phase: 2,
+        implemented: true,
+        description: 'Organize projects into logical workspaces and manage memberships.',
       },
       {
         id: 'environments',
@@ -212,7 +222,15 @@ export const NAVIGATION_SECTIONS = [
 export const ALL_NAV_ITEMS = NAVIGATION_SECTIONS.flatMap((section) => section.items);
 
 export function findNavItemByPath(pathname) {
-  return ALL_NAV_ITEMS.find((item) => item.path === pathname) || ALL_NAV_ITEMS[0];
+  const exact = ALL_NAV_ITEMS.find((item) => item.path === pathname);
+  if (exact) return exact;
+  if (pathname.startsWith('/projects/')) {
+    return ALL_NAV_ITEMS.find((item) => item.id === 'projects') || ALL_NAV_ITEMS[0];
+  }
+  if (pathname.startsWith('/workspaces/')) {
+    return ALL_NAV_ITEMS.find((item) => item.id === 'workspaces') || ALL_NAV_ITEMS[0];
+  }
+  return ALL_NAV_ITEMS[0];
 }
 
 export { HardDrive };

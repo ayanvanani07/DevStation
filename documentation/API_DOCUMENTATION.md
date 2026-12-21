@@ -70,7 +70,41 @@ Returns service version, API/WebSocket prefixes, and runtime platform metadata.
 
 ---
 
-## 2. WebSocket Endpoints
+## 2. Project Endpoints (`/api/v1/projects`)
+
+| Method | Path | Purpose |
+|---|---|---|
+| `GET` | `/api/v1/projects` | List projects (`search`, `technology`, `category`, `favorite_only`, `workspace_id`, `sort_by`) |
+| `GET` | `/api/v1/projects/editors` | Detect installed code editors on the host |
+| `POST` | `/api/v1/projects/inspect` | Read-only directory validation and technology discovery |
+| `POST` | `/api/v1/projects` | Register an existing local project directory |
+| `GET` | `/api/v1/projects/{project_id}` | Get project details, technologies, workspaces, editors, and activity |
+| `PATCH` | `/api/v1/projects/{project_id}` | Update project metadata |
+| `DELETE` | `/api/v1/projects/{project_id}` | Unregister project from DevStation (preserves disk files) |
+| `POST` | `/api/v1/projects/{project_id}/refresh` | Re-run read-only technology and Git inspection |
+| `GET` | `/api/v1/projects/{project_id}/structure` | Browse project directory tree or preview safe text files (`?path=&preview=`) |
+| `GET` | `/api/v1/projects/{project_id}/git` | Read-only Git CLI status, remotes, and latest commit |
+| `POST` | `/api/v1/projects/{project_id}/favorite` | Toggle or explicitly set favorite state |
+| `POST` | `/api/v1/projects/{project_id}/open-folder` | Open project directory in OS file explorer |
+| `POST` | `/api/v1/projects/{project_id}/open-editor` | Launch detected code editor on project directory |
+
+---
+
+## 3. Workspace Endpoints (`/api/v1/workspaces`)
+
+| Method | Path | Purpose |
+|---|---|---|
+| `GET` | `/api/v1/workspaces` | List workspaces (`search`) |
+| `POST` | `/api/v1/workspaces` | Create workspace with optional initial projects |
+| `GET` | `/api/v1/workspaces/{workspace_id}` | Get workspace details and assigned projects (`search`) |
+| `PATCH` | `/api/v1/workspaces/{workspace_id}` | Update workspace name, description, or default status |
+| `DELETE` | `/api/v1/workspaces/{workspace_id}` | Delete workspace (preserves projects and disk files) |
+| `POST` | `/api/v1/workspaces/{workspace_id}/projects` | Assign projects to workspace (rejects duplicates with `409`) |
+| `DELETE` | `/api/v1/workspaces/{workspace_id}/projects/{project_id}` | Remove project from workspace |
+
+---
+
+## 4. WebSocket Endpoints
 
 ### `WS /ws/v1/events`
 Local event channel for real-time agent state updates.

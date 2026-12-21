@@ -13,14 +13,20 @@
   - SQLite initialization, table creation (`app_settings`, `agent_sessions`), and CRUD persistence
   - Default `%USERPROFILE%\.devstation` data directory resolution
 
+- **Phase 2 Coverage (`test_projects.py`, `test_workspaces.py`):**
+  - Register project, reject duplicate paths (`409`), reject nonexistent/protected directories (`400`)
+  - Read-only technology discovery (`package.json`, `requirements.txt`, `Dockerfile`, `.git`) and `unknown` fallback
+  - Project update, favorite toggle, and unregistering without touching physical files
+  - Path traversal rejection (`403`) and sensitive file (`.env`) preview blocking (`403`)
+  - Git CLI inspection endpoint
+  - Workspace creation, many-to-many memberships, duplicate membership rejection (`409`), project removal, and workspace deletion preserving projects
+
 ### Frontend (`frontend/src/test/`)
 - **Framework:** `vitest` + `@testing-library/react` + `@testing-library/jest-dom` + `jsdom`
-- **Phase 1 Coverage:**
-  - `OverviewPage` rendering with connected agent + SQLite metrics
-  - Error banner and retry callback behavior when the agent is unreachable
-  - Navigation between Overview and planned module routes
-  - Sidebar collapse/expand interaction
-  - `agentService` / `apiClient` request handling and error normalization
+- **Phase 1 & 2 Coverage:**
+  - `OverviewPage` rendering with connected agent + SQLite metrics, error/retry states, routing, sidebar toggle (`App.test.jsx`, `agentService.test.js`)
+  - `ProjectsPage` & `ProjectDetailsPage` rendering, search, technology filtering, project registration flow, error states, and detail tabs (`Projects.test.jsx`)
+  - `WorkspacesPage` & `WorkspaceDetailsPage` creation, adding/removing projects (`Workspaces.test.jsx`)
 
 ### Desktop & End-to-End Verification
 - Verify `npm run lint` and `npm run build` succeed with zero errors.
