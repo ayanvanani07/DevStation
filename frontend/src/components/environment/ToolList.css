@@ -1,0 +1,35 @@
+.ds-tool-sections {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.ds-tool-expand-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  padding: 0;
+}
+
+.ds-tool-expand-btn:hover .ds-tool-name {
+  text-decoration: underline;
+}
+
+.ds-tool-path {
+  max-width: 280px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-secondary);
+}
+
+.ds-tool-detail-row > td {
+  background-color: var(--bg-secondary);
+  padding: var(--space-4);
+}

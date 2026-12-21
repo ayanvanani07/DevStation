@@ -1,5 +1,15 @@
 # Changelog
 
+## [Phase 3] - 2026-12-22 — Development Environment Manager
+
+### Added
+- **Environment Detection Engine (`agent/src/integrations/environment/`):** Modular `DetectorRegistry` with 28 tool detectors across Languages, Package Managers, Version Control, Containers, Code Editors, Build Tools, Databases, and System Utilities.
+- **Specialized Probes:** Multi-interpreter Python & project virtualenv discovery (`python_detector.py`), Node.js + version managers (`node_detector.py`), Java (`java_detector.py`), Git non-credential config (`git_detector.py`), Docker CLI vs daemon separation (`docker_detector.py`), PostgreSQL/MySQL/SQLite (`database_detector.py`), VS Code/Cursor/Visual Studio via `vswhere` (`editor_detector.py`), and PowerShell/Windows Terminal (`generic_detector.py`).
+- **Environment Service & API (`agent/src/`):** `/api/v1/environment`, `/summary`, `/tools`, `/tools/{tool_id}`, `/scan`, `/diagnostics`, `/python/interpreters`, `/node/versions`, and `/system` with 30s TTL caching.
+- **Electron IPC (`desktop/`):** Added HTTPS-only `devstation:shell:open-external` channel (`window.devstationDesktop.openExternalUrl()`).
+- **Frontend (`frontend/src/`):** Added `/environment` route, `EnvironmentPage`, `EnvironmentSummary`, `EnvironmentFilters`, `ToolList`, `ToolDetails`, `environmentService.js`, and `useEnvironment.js`.
+- **Tests & Docs:** Added `agent/tests/test_environment.py`, `frontend/src/test/Environment.test.jsx`, and `documentation/ENVIRONMENT_MANAGER.md`.
+
 ## [Phase 2] - 2026-12-22 — Projects & Workspaces
 
 ### Added

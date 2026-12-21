@@ -7,4 +7,5 @@ contextBridge.exposeInMainWorld('devstationDesktop', {
   getAgentStatus: () => ipcRenderer.invoke('devstation:agent:status'),
   restartAgent: () => ipcRenderer.invoke('devstation:agent:restart'),
   selectDirectory: () => ipcRenderer.invoke('devstation:dialog:select-directory'),
+  openExternalUrl: (url) => ipcRenderer.invoke('devstation:shell:open-external', url),
 });

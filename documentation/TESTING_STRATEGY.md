@@ -21,12 +21,20 @@
   - Git CLI inspection endpoint
   - Workspace creation, many-to-many memberships, duplicate membership rejection (`409`), project removal, and workspace deletion preserving projects
 
+- **Phase 3 Coverage (`test_environment.py`):**
+  - Default detector registry completeness and extensibility
+  - Mocked subprocess tests for missing executables, valid versions, unrecognized version output, timeouts, and permission errors
+  - Multiple Python installations (`python`, `python3`, `py -0p`) and project virtual environments
+  - Node.js + version manager detection, Git non-credential config checks, Docker CLI vs daemon states
+  - Full `/api/v1/environment*` API endpoints, schema validation, TTL cache vs `/scan`, and unknown tool `404`
+
 ### Frontend (`frontend/src/test/`)
 - **Framework:** `vitest` + `@testing-library/react` + `@testing-library/jest-dom` + `jsdom`
-- **Phase 1 & 2 Coverage:**
+- **Phase 1–3 Coverage:**
   - `OverviewPage` rendering with connected agent + SQLite metrics, error/retry states, routing, sidebar toggle (`App.test.jsx`, `agentService.test.js`)
   - `ProjectsPage` & `ProjectDetailsPage` rendering, search, technology filtering, project registration flow, error states, and detail tabs (`Projects.test.jsx`)
   - `WorkspacesPage` & `WorkspaceDetailsPage` creation, adding/removing projects (`Workspaces.test.jsx`)
+  - `EnvironmentPage` loading, error/retry, summary cards, search, filters, diagnostics toggle, and manual scan (`Environment.test.jsx`)
 
 ### Desktop & End-to-End Verification
 - Verify `npm run lint` and `npm run build` succeed with zero errors.

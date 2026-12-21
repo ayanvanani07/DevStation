@@ -1,5 +1,17 @@
 """Pydantic request/response schemas package."""
 
+from src.schema.environment_schema import (
+    EnvironmentDiagnosticSchema,
+    EnvironmentOverviewResponse,
+    EnvironmentSummarySchema,
+    EnvironmentSystemSchema,
+    NodeVersionManagerSchema,
+    NodeVersionsResponse,
+    PythonInterpretersResponse,
+    PythonVirtualEnvSchema,
+    ToolInstallationSchema,
+    ToolStatusSchema,
+)
 from src.schema.project import (
     EditorInfoSchema,
     ProjectActionResponse,

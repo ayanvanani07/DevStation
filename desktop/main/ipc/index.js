@@ -1,4 +1,4 @@
-const { app, BrowserWindow, dialog, ipcMain } = require('electron');
+const { app, BrowserWindow, dialog, ipcMain, shell } = require('electron');
 
 function registerIpcHandlers(agentManager) {
   ipcMain.handle('devstation:app:info', () => ({
@@ -29,6 +29,19 @@ function registerIpcHandlers(agentManager) {
       canceled: result.canceled,
       path: !result.canceled && result.filePaths.length > 0 ? result.filePaths[0] : null,
     };
+  });
+
+  ipcMain.handle('devstation:shell:open-external', async (_event, targetUrl) => {
+    try {
+      const parsed = new URL(String(targetUrl || ''));
+      if (parsed.protocol !== 'https:') {
+        throw new Error('Only HTTPS documentation links are allowed.');
+      }
+      await shell.openExternal(parsed.toString());
+      return { opened: true };
+    } catch (err) {
+      return { opened: false, error: err instanceof Error ? err.message : 'Invalid URL' };
+    }
   });
 }
 

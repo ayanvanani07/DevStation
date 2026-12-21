@@ -97,11 +97,11 @@ describe('DevStation Frontend Shell', () => {
       </MemoryRouter>
     );
 
-    const envLinks = screen.getAllByRole('link', { name: /environments/i });
-    fireEvent.click(envLinks[0]);
+    const terminalLinks = screen.getAllByRole('link', { name: /terminal/i });
+    fireEvent.click(terminalLinks[0]);
 
     expect(screen.getByText('Planned · Not Implemented')).toBeInTheDocument();
-    expect(screen.getByText(/Scheduled for Phase 3/i)).toBeInTheDocument();
+    expect(screen.getByText(/Scheduled for Phase 4/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('link', { name: /back to overview/i }));
     expect(screen.getByText('Agent Service')).toBeInTheDocument();

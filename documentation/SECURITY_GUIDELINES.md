@@ -27,7 +27,14 @@ Security controls enforced from Phase 1 onward:
    - Unhandled exceptions return generic JSON error payloads without leaking tracebacks.
    - SQLite data lives in `%USERPROFILE%\.devstation\devstation.db` outside the Git repository.
 
-6. **Future Phase Controls**
+7. **Environment Detection Safeguards (Phase 3)**
+   - Never execute arbitrary commands received from the frontend; run only allowlisted detectors from `DetectorRegistry`.
+   - Use argument lists (`shell=False`), bounded timeouts (`3–4s`), and truncated captured output (`8192` chars) for all version probes.
+   - Never leak sensitive environment variables, tokens, or Git credential values in diagnostics or logs.
+   - Never modify `PATH`, activate virtual environments, switch Node versions, start Docker Desktop, or install/uninstall tools automatically.
+   - External documentation opening via Electron IPC (`devstation:shell:open-external`) enforces strict `https:` URL validation.
+
+8. **Future Phase Controls**
    - Restrict filesystem operations to user-approved project roots with path traversal validation.
    - Never expose arbitrary shell execution endpoints to the renderer.
    - Never execute project scripts automatically during project discovery.

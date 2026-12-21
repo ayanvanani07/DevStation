@@ -104,7 +104,23 @@ Returns service version, API/WebSocket prefixes, and runtime platform metadata.
 
 ---
 
-## 4. WebSocket Endpoints
+## 4. Environment Manager Endpoints (`/api/v1/environment`)
+
+| Method | Path | Purpose |
+|---|---|---|
+| `GET` | `/api/v1/environment` | Full environment overview (uses 30s TTL cache when valid) |
+| `GET` | `/api/v1/environment/summary` | Tool counts, overall health, and scan timestamps |
+| `GET` | `/api/v1/environment/tools` | List detected tools (`category`, `health`, `installed`, `search`) |
+| `GET` | `/api/v1/environment/tools/{tool_id}` | Inspect single tool (`?refresh=true` forces re-probe) |
+| `POST` | `/api/v1/environment/scan` | Force a fresh host environment scan and refresh cache |
+| `GET` | `/api/v1/environment/diagnostics` | Warnings, errors, missing tools, and actionable guidance |
+| `GET` | `/api/v1/environment/python/interpreters` | Discovered Python interpreters and registered project virtualenvs |
+| `GET` | `/api/v1/environment/node/versions` | Active Node.js installation and detected version managers (`nvm-windows`, `fnm`, `Volta`) |
+| `GET` | `/api/v1/environment/system` | Safe non-sensitive host OS, CPU, memory, disk, and PATH entry count |
+
+---
+
+## 5. WebSocket Endpoints
 
 ### `WS /ws/v1/events`
 Local event channel for real-time agent state updates.

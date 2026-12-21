@@ -56,10 +56,10 @@ export const NAVIGATION_SECTIONS = [
       {
         id: 'environments',
         label: 'Environments',
-        path: '/environments',
+        path: '/environment',
         icon: Layers,
         phase: 3,
-        implemented: false,
+        implemented: true,
         description: 'Inspect installed runtimes, package managers, and environment health.',
       },
     ],

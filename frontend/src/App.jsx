@@ -1,6 +1,7 @@
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AppShell } from './components/layout/AppShell';
 import { useAgentStatus } from './hooks/useAgentStatus';
+import { EnvironmentPage } from './pages/Environment/Environment';
 import { ModulePlaceholderPage } from './pages/ModulePlaceholderPage';
 import { OverviewPage } from './pages/OverviewPage';
 import { ProjectDetailsPage } from './pages/Projects/ProjectDetails';
@@ -11,7 +12,11 @@ import { ALL_NAV_ITEMS } from './routes/navigation';
 
 export function DevStationRoutes({ agentState }) {
   const plannedItems = ALL_NAV_ITEMS.filter(
-    (item) => item.path !== '/' && item.path !== '/projects' && item.path !== '/workspaces'
+    (item) =>
+      item.path !== '/' &&
+      item.path !== '/projects' &&
+      item.path !== '/workspaces' &&
+      item.path !== '/environment'
   );
 
   return (
@@ -22,6 +27,8 @@ export function DevStationRoutes({ agentState }) {
         <Route path="/projects/:projectId" element={<ProjectDetailsPage />} />
         <Route path="/workspaces" element={<WorkspacesPage />} />
         <Route path="/workspaces/:workspaceId" element={<WorkspaceDetailsPage />} />
+        <Route path="/environment" element={<EnvironmentPage />} />
+        <Route path="/environments" element={<Navigate to="/environment" replace />} />
         {plannedItems.map((item) => (
           <Route
             key={item.id}

@@ -2,6 +2,7 @@
 
 from fastapi import APIRouter
 
+from src.routes.environment_routes import router as environment_router
 from src.routes.health import router as health_router
 from src.routes.projects import router as projects_router
 from src.routes.workspaces import router as workspaces_router
@@ -10,3 +11,4 @@ api_router = APIRouter()
 api_router.include_router(health_router, tags=["system"])
 api_router.include_router(projects_router)
 api_router.include_router(workspaces_router)
+api_router.include_router(environment_router)
