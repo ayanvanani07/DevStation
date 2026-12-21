@@ -1,0 +1,22 @@
+# DevStation — Development Roadmap
+
+| Phase | Deliverable | Status |
+|---|---|---|
+| **1** | **Foundation and application shell** | **Completed (v0.1.0)** |
+| 2 | Projects and workspaces | Planned |
+| 3 | Environment manager (Python, Node.js, npm, Git, Java, Docker) | Planned |
+| 4 | Terminal command center and local server management | Planned |
+| 5 | Git CLI integration | Planned |
+| 6 | API Workbench | Planned |
+| 7 | Database management (SQLite, PostgreSQL, MySQL) | Planned |
+| 8 | Hosting and deployment | Planned |
+| 9 | Docker and DevOps | Planned |
+| 10 | Testing and code quality | Planned |
+| 11 | Documentation and developer utilities | Planned |
+| 12 | Workflow automation | Planned |
+| 13 | System monitoring and activity logs | Planned |
+| 14 | Web pairing, credentials, and production readiness | Planned |
+| 15 | Optional AI assistant and extension system | Planned |
+
+### Gate Rule
+Each phase must be implemented, tested, built, and verified before starting the next phase.

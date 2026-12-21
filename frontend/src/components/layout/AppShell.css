@@ -1,0 +1,33 @@
+.ds-shell {
+  display: flex;
+  min-height: 100vh;
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+}
+
+.ds-shell__main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.ds-shell__content {
+  flex: 1;
+  padding: var(--space-6);
+  overflow-y: auto;
+}
+
+.ds-shell__container {
+  max-width: var(--content-max-width);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+@media (max-width: 768px) {
+  .ds-shell__content {
+    padding: var(--space-4);
+  }
+}

@@ -1,0 +1,9 @@
+const { contextBridge, ipcRenderer } = require('electron');
+
+// Strict allowlist exposed to the sandboxed React renderer.
+contextBridge.exposeInMainWorld('devstationDesktop', {
+  isDesktop: true,
+  getAppInfo: () => ipcRenderer.invoke('devstation:app:info'),
+  getAgentStatus: () => ipcRenderer.invoke('devstation:agent:status'),
+  restartAgent: () => ipcRenderer.invoke('devstation:agent:restart'),
+});

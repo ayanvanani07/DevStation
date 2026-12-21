@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DevStation Agent Phase 1 Contract",
+  "version": "0.1.0",
+  "apiPrefix": "/api/v1",
+  "wsPrefix": "/ws/v1",
+  "endpoints": {
+    "health": {
+      "method": "GET",
+      "path": "/api/v1/health",
+      "responseFields": [
+        "status",
+        "service",
+        "version",
+        "environment",
+        "pid",
+        "uptime_seconds",
+        "timestamp",
+        "data_dir",
+        "database",
+        "system"
+      ]
+    },
+    "version": {
+      "method": "GET",
+      "path": "/api/v1/version",
+      "responseFields": [
+        "name",
+        "version",
+        "api_prefix",
+        "ws_prefix",
+        "python_version",
+        "platform"
+      ]
+    },
+    "events": {
+      "protocol": "ws",
+      "path": "/ws/v1/events"
+    }
+  }
+}

@@ -1,0 +1,44 @@
+# Dependencies
+node_modules/
+frontend/node_modules/
+
+# Python virtual environments & cache
+agent/venv/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Build & distribution outputs
+dist/
+dist-ssr/
+frontend/dist/
+frontend/dist-ssr/
+out/
+release/
+build/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+agent/.env
+
+# Local databases & runtime logs (never commit user DBs or logs)
+*.db
+*.sqlite
+*.sqlite3
+*.log
+agent/logs/*.log
+logs/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo

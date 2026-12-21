@@ -1,0 +1,36 @@
+.ds-planned {
+  max-width: 720px;
+}
+
+.ds-planned__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.ds-planned__icon-box {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-primary);
+  background-color: var(--bg-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-secondary);
+}
+
+.ds-planned__description {
+  font-size: 14px;
+  color: var(--text-primary);
+}
+
+.ds-planned__note {
+  font-size: 13px;
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+
+.ds-planned__actions {
+  padding-top: var(--space-2);
+}

@@ -1,0 +1,122 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { describe, expect, it, vi } from 'vitest';
+import { DevStationRoutes } from '../App';
+
+function createAgentState(overrides = {}) {
+  return {
+    status: 'connected',
+    health: {
+      status: 'healthy',
+      service: 'DevStation Agent',
+      version: '0.1.0',
+      environment: 'development',
+      pid: 4321,
+      uptime_seconds: 12.5,
+      timestamp: '2026-12-22T00:00:00Z',
+      data_dir: 'C:\\Users\\test\\.devstation',
+      database: {
+        connected: true,
+        dialect: 'sqlite',
+        path: 'C:\\Users\\test\\.devstation\\devstation.db',
+        error: null,
+      },
+      system: {
+        platform: 'Windows-11',
+        python_version: '3.13.13',
+        cpu_percent: 4.2,
+        memory_percent: 38.0,
+        memory_used_mb: 6144,
+        memory_total_mb: 16384,
+        disk_percent: 51.0,
+      },
+    },
+    version: {
+      name: 'DevStation Agent',
+      version: '0.1.0',
+      api_prefix: '/api/v1',
+      ws_prefix: '/ws/v1',
+      python_version: '3.13.13',
+      platform: 'Windows-11',
+    },
+    error: null,
+    lastChecked: '2026-12-22T00:00:00Z',
+    desktopInfo: null,
+    desktopAgentState: null,
+    restarting: false,
+    retry: vi.fn(),
+    restartDesktopAgent: vi.fn(),
+    ...overrides,
+  };
+}
+
+describe('DevStation Frontend Shell', () => {
+  it('renders the Overview dashboard with live agent and database details', () => {
+    const state = createAgentState();
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <DevStationRoutes agentState={state} />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByText('DevStation')).toBeInTheDocument();
+    expect(screen.getByText('Agent Connected')).toBeInTheDocument();
+    expect(screen.getByText('4321')).toBeInTheDocument();
+    expect(screen.getByText('sqlite')).toBeInTheDocument();
+    expect(screen.getByText('C:\\Users\\test\\.devstation\\devstation.db')).toBeInTheDocument();
+  });
+
+  it('displays error banner and triggers retry when agent is offline', () => {
+    const retry = vi.fn();
+    const state = createAgentState({
+      status: 'error',
+      health: null,
+      version: null,
+      error: 'Unable to reach local DevStation Agent at 127.0.0.1:8765.',
+      retry,
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <DevStationRoutes agentState={state} />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByText('Agent Offline')).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('Local Agent Connection Unavailable');
+
+    fireEvent.click(screen.getByRole('button', { name: /retry connection/i }));
+    expect(retry).toHaveBeenCalledTimes(1);
+  });
+
+  it('navigates between Overview and planned module routes', () => {
+    const state = createAgentState();
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <DevStationRoutes agentState={state} />
+      </MemoryRouter>
+    );
+
+    const projectsLinks = screen.getAllByRole('link', { name: /projects/i });
+    fireEvent.click(projectsLinks[0]);
+
+    expect(screen.getByText('Planned · Not Implemented')).toBeInTheDocument();
+    expect(screen.getByText(/Scheduled for Phase 2/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('link', { name: /back to overview/i }));
+    expect(screen.getByText('Agent Service')).toBeInTheDocument();
+  });
+
+  it('toggles sidebar collapsed state', () => {
+    const state = createAgentState();
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <DevStationRoutes agentState={state} />
+      </MemoryRouter>
+    );
+
+    const toggleBtn = screen.getByRole('button', { name: /collapse sidebar/i });
+    fireEvent.click(toggleBtn);
+    expect(screen.getByRole('button', { name: /expand sidebar/i })).toBeInTheDocument();
+  });
+});

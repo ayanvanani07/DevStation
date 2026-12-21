@@ -1,0 +1,47 @@
+.ds-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 4px var(--space-3);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-primary);
+  background-color: var(--bg-secondary);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.ds-status__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background-color: var(--text-muted);
+}
+
+.ds-status--connected .ds-status__dot {
+  background-color: var(--text-primary);
+}
+
+.ds-status--connected .ds-status__label {
+  color: var(--text-primary);
+}
+
+.ds-status--loading .ds-status__dot {
+  background-color: var(--text-secondary);
+}
+
+.ds-status--loading .ds-status__label {
+  color: var(--text-secondary);
+}
+
+.ds-status--error {
+  border-color: var(--status-error-border);
+  background-color: var(--status-error-bg);
+}
+
+.ds-status--error .ds-status__dot {
+  background-color: var(--status-error);
+}
+
+.ds-status--error .ds-status__label {
+  color: var(--status-error);
+}

@@ -1,0 +1,35 @@
+# DevStation — Security Guidelines
+
+Security controls enforced from Phase 1 onward:
+
+1. **Electron Renderer Isolation**
+   - `contextIsolation: true`
+   - `nodeIntegration: false`
+   - `sandbox: true`
+   - `webSecurity: true`, `allowRunningInsecureContent: false`
+   - No raw `ipcRenderer`, `fs`, `child_process`, or `require` exposed to the renderer.
+   - Preload (`desktop/preload/index.js`) exposes only explicit allowlisted methods on `window.devstationDesktop`.
+
+2. **Navigation & Window Guards**
+   - `setWindowOpenHandler` denies new popups by default.
+   - `will-navigate` restricts navigation to local dev server origins (`127.0.0.1:5173` / `localhost:5173` in development) or local `file://` application bundles.
+
+3. **Loopback-Only Agent Binding**
+   - FastAPI binds strictly to `127.0.0.1:8765` by default (`DEVSTATION_HOST=127.0.0.1`).
+   - CORS allows only explicit local origins and disables wildcard credentialed access (`allow_credentials=False`).
+
+4. **Safe Process Lifecycle**
+   - Electron's `AgentManager` probes `/api/v1/health` before spawning so duplicate agents are never created, and terminates only the child process tree it spawned.
+
+5. **Input Validation, Logging & Data Isolation**
+   - All request/response models are validated via Pydantic v2.
+   - Structured logging (`SensitiveDataFilter`) redacts common credential keys (`authorization`, `bearer`, `token`, `password`, `secret`, `api_key`).
+   - Unhandled exceptions return generic JSON error payloads without leaking tracebacks.
+   - SQLite data lives in `%USERPROFILE%\.devstation\devstation.db` outside the Git repository.
+
+6. **Future Phase Controls**
+   - Restrict filesystem operations to user-approved project roots with path traversal validation.
+   - Never expose arbitrary shell execution endpoints to the renderer.
+   - Never execute project scripts automatically during project discovery.
+   - Require explicit confirmation for destructive database, Git, Docker, or system operations.
+   - Store provider tokens using Windows DPAPI / OS credential vault rather than plaintext config files.

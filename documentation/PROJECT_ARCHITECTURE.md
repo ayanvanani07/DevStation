@@ -1,0 +1,56 @@
+# DevStation — System Architecture
+
+---
+
+## 1. Layered Architecture
+
+DevStation strictly separates responsibilities across four layers:
+
+```text
++-------------------------------------------------------------------+
+| Electron Desktop Shell (desktop/main & desktop/preload)           |
+|  - Single-instance lock, BrowserWindow, sandboxed preload         |
+|  - Strict IPC allowlist (devstation:*)                            |
+|  - Managed FastAPI child process lifecycle (no duplicates)        |
++-------------------------------+-----------------------------------+
+                                | contextBridge (window.devstationDesktop)
++-------------------------------v-----------------------------------+
+| React Frontend (frontend/src)                                     |
+|  - HashRouter navigation, monochrome CSS design system            |
+|  - Centralized Axios API client -> http://127.0.0.1:8765/api/v1   |
+|  - Live health polling, loading/error states, retry actions       |
++-------------------------------+-----------------------------------+
+                                | HTTP (/api/v1) & WebSocket (/ws/v1)
++-------------------------------v-----------------------------------+
+| FastAPI Local Agent (agent/)                                      |
+|  - Routes (thin HTTP/WS adapters) -> Services (business logic)    |
+|  - Pydantic v2 schemas, structured logging with token redaction   |
+|  - SQLAlchemy 2.x + SQLite (%USERPROFILE%\.devstation\devstation.db) |
++-------------------------------------------------------------------+
+```
+
+---
+
+## 2. Desktop Layer (`desktop/`)
+
+- **`desktop/main/index.js`**: Application bootstrap, single-instance lock, unhandled error logging, startup of `AgentManager`, clean shutdown on `before-quit`.
+- **`desktop/main/window.js`**: Creates `BrowserWindow` with `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`, navigation allowlisting, and popup denial. Loads `http://127.0.0.1:5173` in development and `frontend/dist/index.html` in production.
+- **`desktop/main/agentManager.js`**: Probes `http://127.0.0.1:8765/api/v1/health` before spawning `agent/venv/Scripts/python.exe -m uvicorn main:app` so externally started agents are reused rather than duplicated. Uses `taskkill /pid <pid> /T /F` on Windows during shutdown for desktop-owned agent processes.
+- **`desktop/preload/index.js`**: Exposes only `window.devstationDesktop` (`isDesktop`, `getAppInfo`, `getAgentStatus`, `restartAgent`).
+
+---
+
+## 3. Frontend Layer (`frontend/`)
+
+- **Router**: Uses `HashRouter` in `App.jsx` so production `file://` builds inside Electron resolve routes reliably without server-side URL rewriting; exports `DevStationRoutes` for isolated `MemoryRouter` testing.
+- **API Client**: `frontend/src/services/apiClient.js` standardizes timeouts and error messages; `useAgentStatus` coordinates initial fetch, loading/error states, manual retry, and Electron desktop metadata.
+- **Styles**: Plain CSS tokens (`src/styles/tokens.css`) and paired component stylesheets.
+
+---
+
+## 4. Backend Agent Layer (`agent/`)
+
+- **`agent/config.py`**: `pydantic-settings` configuration with `DEVSTATION_*` prefix, loopback binding (`127.0.0.1:8765`), and user-profile data path resolution.
+- **`agent/database/`**: Declarative base (`TimestampMixin`), engine configuration (`PRAGMA foreign_keys=ON`, `PRAGMA journal_mode=WAL`), session dependency (`get_db`), and health probe (`check_database_health`).
+- **`agent/src/core/`**: Rotating file logger with sensitive credential redaction and centralized JSON exception handlers.
+- **`agent/src/routes/` & `agent/src/services/`**: Route handlers stay thin and delegate business logic to `services/`.
