@@ -1,7 +1,123 @@
 .ds-overview {
   display: flex;
   flex-direction: column;
-  gap: var(--space-6);
+  gap: var(--space-5);
+}
+
+.ds-overview__live-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 8px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-primary);
+  background-color: var(--bg-secondary);
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.ds-overview__live-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ds-overview__live-ts {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.ds-kv-list__metric {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.ds-meter {
+  height: 4px;
+  width: 100%;
+  border-radius: 999px;
+  background-color: var(--bg-primary);
+  overflow: hidden;
+  border: 1px solid var(--border-primary);
+}
+
+.ds-meter__fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #a1a1aa, #f4f4f5);
+  transition: width 500ms var(--ease-out-expo);
+}
+
+.ds-overview__stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: var(--space-3);
+}
+
+.ds-stat-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+  background-color: var(--surface-primary);
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-md);
+  transition: border-color var(--transition-fast), transform var(--transition-fast);
+}
+
+.ds-stat-tile:hover {
+  border-color: var(--border-secondary);
+  transform: translateY(-1px);
+}
+
+.ds-stat-tile__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.ds-stat-tile__val {
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+}
+
+.ds-stat-tile__sub {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.ds-activity-feed {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ds-activity-feed__row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border-primary);
+  font-size: 13px;
+}
+
+.ds-activity-feed__row:last-child {
+  border-bottom: none;
+}
+
+.ds-activity-feed__left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
 }
 
 .ds-alert {

@@ -7,6 +7,7 @@ import {
   setSessionInfo,
 } from '../services/authSessionStore';
 import { securityService } from '../services/securityService';
+import { getLiveConnectionState, subscribeLiveEvents } from './useLiveEvents';
 
 const EXPECTED_APP_VERSION = '1.0.0-rc.1';
 
@@ -57,6 +58,8 @@ export function useAgentStatus() {
   const [desktopAgentState, setDesktopAgentState] = useState(null);
   const [sessionInfo, setLocalSessionInfo] = useState(null);
   const [restarting, setRestarting] = useState(false);
+  const [liveConnected, setLiveConnected] = useState(getLiveConnectionState);
+  const [liveMetrics, setLiveMetrics] = useState(null);
 
   const applySnapshot = useCallback((snapshot) => {
     setHealth(snapshot.healthData);
@@ -134,8 +137,55 @@ export function useAgentStatus() {
         }
       });
 
+    // Quiet live WebSocket telemetry updates without resetting loading state
+    const unsubscribe = subscribeLiveEvents(
+      (msg) => {
+        if (!active || !msg) return;
+        if (msg.type === 'monitoring.metrics' && msg.payload) {
+          const p = msg.payload;
+          setLiveMetrics(p);
+          setLastChecked(p.captured_at || new Date().toISOString());
+          setHealth((prev) => {
+            if (!prev) return prev;
+            return {
+              ...prev,
+              system: {
+                ...prev.system,
+                cpu_percent: p.cpu_percent ?? prev.system?.cpu_percent,
+                memory_percent: p.memory_percent ?? prev.system?.memory_percent,
+                memory_used_mb: p.memory_used_mb ?? prev.system?.memory_used_mb,
+                memory_total_mb: p.memory_total_mb ?? prev.system?.memory_total_mb,
+                disk_percent: p.disk_percent ?? prev.system?.disk_percent,
+              },
+            };
+          });
+        }
+      },
+      (isLive) => {
+        if (active) setLiveConnected(isLive);
+      }
+    );
+
+    // Gentle quiet background health sync every 15s (never flashes loading skeleton)
+    const timer = window.setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      fetchAgentHealth()
+        .then((nextHealth) => {
+          if (!active) return;
+          setHealth(nextHealth);
+          setError(null);
+          setStatus('connected');
+          setLastChecked(new Date().toISOString());
+        })
+        .catch(() => {
+          // Keep last known snapshot until explicit reconnect or next tick
+        });
+    }, 15000);
+
     return () => {
       active = false;
+      unsubscribe();
+      window.clearInterval(timer);
     };
   }, [applyFailure, applySnapshot]);
 
@@ -151,6 +201,8 @@ export function useAgentStatus() {
     desktopInfo,
     desktopAgentState,
     sessionInfo,
+    liveConnected,
+    liveMetrics,
     isDesktop: isDesktopClient(),
     versionMismatch,
     restarting,

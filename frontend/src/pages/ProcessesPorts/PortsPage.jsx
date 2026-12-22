@@ -5,6 +5,7 @@ import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { LoadingSkeleton } from '../../components/ui/LoadingSkeleton';
+import { useLiveEvents } from '../../hooks/useLiveEvents';
 import { normalizeApiError } from '../../services/apiClient';
 import { checkPortConflict, fetchListeningPorts } from '../../services/terminalServerService';
 import './ProcessesPorts.css';
@@ -18,6 +19,7 @@ export function PortsPage() {
 
   const [probePort, setProbePort] = useState('8765');
   const [probeResult, setProbeResult] = useState(null);
+  const [autoSync, setAutoSync] = useState(true);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -45,10 +47,37 @@ export function PortsPage() {
         setError(normalizeApiError(err));
         setLoading(false);
       });
+
+    if (!autoSync) {
+      return () => {
+        active = false;
+      };
+    }
+
+    const timer = window.setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      fetchListeningPorts({ owned_only: ownedOnly, search: search || undefined })
+        .then((list) => {
+          if (active && Array.isArray(list)) setPorts(list);
+        })
+        .catch(() => {});
+    }, 10000);
+
     return () => {
       active = false;
+      window.clearInterval(timer);
     };
-  }, [ownedOnly, search]);
+  }, [ownedOnly, search, autoSync]);
+
+  useLiveEvents((msg) => {
+    if (msg?.type?.startsWith('server.') || msg?.type?.startsWith('terminal.')) {
+      fetchListeningPorts({ owned_only: ownedOnly, search: search || undefined })
+        .then((list) => {
+          if (Array.isArray(list)) setPorts(list);
+        })
+        .catch(() => {});
+    }
+  });
 
   async function handleCheckPort(e) {
     e.preventDefault();
@@ -72,9 +101,18 @@ export function PortsPage() {
             Inspect active TCP/UDP sockets mapped to running processes and registered DevStation servers.
           </p>
         </div>
-        <Button variant="secondary" size="sm" onClick={load} disabled={loading}>
-          <RefreshCw size={14} className={loading ? 'ds-spin' : ''} /> Refresh
-        </Button>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <Button
+            variant={autoSync ? 'primary' : 'secondary'}
+            size="sm"
+            onClick={() => setAutoSync((prev) => !prev)}
+          >
+            {autoSync ? 'Live Sync: ON' : 'Live Sync: OFF'}
+          </Button>
+          <Button variant="secondary" size="sm" onClick={load} disabled={loading}>
+            <RefreshCw size={14} className={loading ? 'ds-spin' : ''} /> Refresh
+          </Button>
+        </div>
       </div>
 
       {error && <div className="ds-banner ds-banner--error">{error}</div>}

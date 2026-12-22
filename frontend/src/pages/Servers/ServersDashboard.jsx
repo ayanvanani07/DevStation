@@ -19,6 +19,7 @@ import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { LoadingSkeleton } from '../../components/ui/LoadingSkeleton';
+import { useLiveEvents } from '../../hooks/useLiveEvents';
 import { normalizeApiError } from '../../services/apiClient';
 import { fetchProjects } from '../../services/projectService';
 import {
@@ -112,6 +113,14 @@ export function ServersDashboardPage() {
       active = false;
     };
   }, []);
+
+  useLiveEvents((msg) => {
+    if (msg?.type?.startsWith('server.')) {
+      fetchLocalServers()
+        .then((srvList) => setServers(srvList || []))
+        .catch(() => {});
+    }
+  });
 
   async function handleDiscover() {
     setDiscoveryOpen(true);

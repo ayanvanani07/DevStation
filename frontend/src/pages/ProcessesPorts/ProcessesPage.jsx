@@ -5,6 +5,7 @@ import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { LoadingSkeleton } from '../../components/ui/LoadingSkeleton';
+import { useLiveEvents } from '../../hooks/useLiveEvents';
 import { normalizeApiError } from '../../services/apiClient';
 import { fetchProcesses, stopOwnedProcess } from '../../services/terminalServerService';
 import './ProcessesPorts.css';
@@ -19,6 +20,7 @@ export function ProcessesPage() {
   const [notice, setNotice] = useState(null);
   const [confirmStop, setConfirmStop] = useState(null);
   const [stopping, setStopping] = useState(false);
+  const [autoSync, setAutoSync] = useState(true);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -46,10 +48,43 @@ export function ProcessesPage() {
         setError(normalizeApiError(err));
         setLoading(false);
       });
+
+    if (!autoSync) {
+      return () => {
+        active = false;
+      };
+    }
+
+    const timer = window.setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      fetchProcesses({ category, search: search || undefined, sort_by: sortBy })
+        .then((res) => {
+          if (active && res) setData(res);
+        })
+        .catch(() => {});
+    }, 10000);
+
     return () => {
       active = false;
+      window.clearInterval(timer);
     };
-  }, [category, search, sortBy]);
+  }, [category, search, sortBy, autoSync]);
+
+  useLiveEvents((msg) => {
+    if (msg?.type === 'monitoring.metrics' && msg.payload) {
+      setData((prev) => ({
+        ...prev,
+        total: msg.payload.active_processes ?? prev.total,
+        devstation_owned_count: msg.payload.devstation_processes ?? prev.devstation_owned_count,
+      }));
+    } else if (msg?.type?.startsWith('server.') || msg?.type?.startsWith('terminal.')) {
+      fetchProcesses({ category, search: search || undefined, sort_by: sortBy })
+        .then((res) => {
+          if (res) setData(res);
+        })
+        .catch(() => {});
+    }
+  });
 
   async function handleConfirmStop() {
     if (!confirmStop) return;
@@ -76,9 +111,18 @@ export function ProcessesPage() {
             Monitor live OS & development processes. Only DevStation-owned processes can be stopped from DevStation.
           </p>
         </div>
-        <Button variant="secondary" size="sm" onClick={load} disabled={loading}>
-          <RefreshCw size={14} className={loading ? 'ds-spin' : ''} /> Refresh
-        </Button>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <Button
+            variant={autoSync ? 'primary' : 'secondary'}
+            size="sm"
+            onClick={() => setAutoSync((prev) => !prev)}
+          >
+            {autoSync ? 'Live Sync: ON' : 'Live Sync: OFF'}
+          </Button>
+          <Button variant="secondary" size="sm" onClick={load} disabled={loading}>
+            <RefreshCw size={14} className={loading ? 'ds-spin' : ''} /> Refresh
+          </Button>
+        </div>
       </div>
 
       {error && <div className="ds-banner ds-banner--error">{error}</div>}

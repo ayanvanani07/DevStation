@@ -6,6 +6,7 @@ import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { LoadingSkeleton } from '../../components/ui/LoadingSkeleton';
+import { useLiveEvents } from '../../hooks/useLiveEvents';
 import { normalizeApiError } from '../../services/apiClient';
 import {
   createServerGroup,
@@ -47,6 +48,17 @@ export function ServerGroupsPage() {
       active = false;
     };
   }, []);
+
+  useLiveEvents((msg) => {
+    if (msg?.type?.startsWith('server.')) {
+      Promise.all([fetchServerGroups(), fetchLocalServers()])
+        .then(([grpList, srvList]) => {
+          setGroups(grpList || []);
+          setServers(srvList || []);
+        })
+        .catch(() => {});
+    }
+  });
 
   function toggleServerSelection(serverId) {
     setSelectedIds((prev) =>

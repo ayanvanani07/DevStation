@@ -4,13 +4,12 @@ import { Activity, AlertTriangle, RefreshCw, Zap } from 'lucide-react';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
-import { getWsAuthToken } from '../../services/authSessionStore';
+import { useLiveEvents } from '../../hooks/useLiveEvents';
 import {
   formatBytesPerSecond,
   formatDurationSeconds,
   healthVariant,
   monitoringService,
-  resolveWsMonitoringUrl,
 } from '../../services/monitoringService';
 import { MonitoringNav } from './MonitoringNav';
 
@@ -19,7 +18,6 @@ export function MonitoringDashboard() {
   const [loading, setLoading] = useState(true);
   const [sampling, setSampling] = useState(false);
   const [error, setError] = useState('');
-  const [wsLive, setWsLive] = useState(false);
 
   async function refresh() {
     setLoading(true);
@@ -65,69 +63,64 @@ export function MonitoringDashboard() {
         }
       });
 
-    let socket = null;
-    try {
-      if (typeof WebSocket !== 'undefined') {
-        socket = new WebSocket(resolveWsMonitoringUrl());
-        socket.onopen = () => {
-          if (active) setWsLive(true);
-        };
-        socket.onclose = () => {
-          if (active) setWsLive(false);
-        };
-        socket.onmessage = (evt) => {
-          if (!active) return;
-          try {
-            const msg = JSON.parse(evt.data);
-            if (msg?.type === 'auth.required') {
-              const token = getWsAuthToken();
-              if (token && socket && socket.readyState === 1) {
-                socket.send(JSON.stringify({ type: 'auth', token }));
-              }
-              return;
-            }
-            if (msg?.type === 'monitoring.metrics' && msg.payload) {
-              setData((prev) => {
-                if (!prev) return prev;
-                return {
-                  ...prev,
-                  system: {
-                    ...prev.system,
-                    captured_at: msg.payload.captured_at || prev.system.captured_at,
-                    cpu: {
-                      ...prev.system.cpu,
-                      utilization_percent: msg.payload.cpu_percent ?? prev.system.cpu.utilization_percent,
-                    },
-                    memory: {
-                      ...prev.system.memory,
-                      utilization_percent: msg.payload.memory_percent ?? prev.system.memory.utilization_percent,
-                      used_mb: msg.payload.memory_used_mb ?? prev.system.memory.used_mb,
-                    },
-                    network: {
-                      ...prev.system.network,
-                      upload_bps: msg.payload.network_upload_bps ?? prev.system.network.upload_bps,
-                      download_bps: msg.payload.network_download_bps ?? prev.system.network.download_bps,
-                    },
-                  },
-                };
-              });
-            }
-          } catch {
-            // Ignore malformed socket frames
-          }
-        };
-      }
-    } catch {
-      // WebSocket optional when offline or in test env
-    }
-
     return () => {
       active = false;
-      if (socket && socket.readyState <= 1) {
-        socket.close();
-      }
     };
   }, []);
+
+  const { connected: wsLive } = useLiveEvents((msg) => {
+    if (!msg?.type) return;
+    if (msg.type === 'monitoring.metrics' && msg.payload) {
+      const p = msg.payload;
+      setData((prev) => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          system: {
+            ...prev.system,
+            captured_at: p.captured_at || prev.system.captured_at,
+            cpu: { ...prev.system.cpu, utilization_percent: p.cpu_percent ?? prev.system.cpu.utilization_percent },
+            memory: {
+              ...prev.system.memory,
+              utilization_percent: p.memory_percent ?? prev.system.memory.utilization_percent,
+              used_mb: p.memory_used_mb ?? prev.system.memory.used_mb,
+            },
+            network: {
+              ...prev.system.network,
+              upload_bps: p.network_upload_bps ?? prev.system.network.upload_bps,
+              download_bps: p.network_download_bps ?? prev.system.network.download_bps,
+            },
+          },
+          processes: {
+            ...prev.processes,
+            total: p.active_processes ?? prev.processes?.total,
+            devstation_owned_count: p.devstation_processes ?? prev.processes?.devstation_owned_count,
+          },
+        };
+      });
+    } else if (msg.type === 'monitoring.activity' && msg.payload) {
+      const item = {
+        uid: `event:${msg.payload.id}`,
+        source_module: msg.payload.source_module,
+        event_type: msg.payload.event_type,
+        severity: msg.payload.severity,
+        title: msg.payload.title,
+        message: msg.payload.title,
+        status: msg.payload.status,
+        created_at: msg.payload.created_at,
+      };
+      setData((prev) => {
+        if (!prev) return prev;
+        const nextList = [item, ...(prev.recent_activity || []).filter((a) => a.uid !== item.uid)].slice(0, 10);
+        return { ...prev, recent_activity: nextList };
+      });
+    } else if (msg.type.startsWith('server.') || msg.type === 'monitoring.alert') {
+      monitoringService
+        .getDashboard()
+        .then((next) => setData(next))
+        .catch(() => {});
+    }
+  });
 
   const sys = data?.system;
   const health = data?.health;

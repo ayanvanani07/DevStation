@@ -3,6 +3,7 @@ import { RefreshCw, Zap } from 'lucide-react';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
+import { useLiveEvents } from '../../hooks/useLiveEvents';
 import {
   formatBytesPerSecond,
   formatDurationSeconds,
@@ -74,6 +75,41 @@ export function SystemMonitor() {
       active = false;
     };
   }, []);
+
+  useLiveEvents((msg) => {
+    if (msg?.type === 'monitoring.metrics' && msg.payload) {
+      const p = msg.payload;
+      setMetrics((prev) => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          captured_at: p.captured_at || prev.captured_at,
+          cpu: { ...prev.cpu, utilization_percent: p.cpu_percent ?? prev.cpu.utilization_percent },
+          memory: {
+            ...prev.memory,
+            utilization_percent: p.memory_percent ?? prev.memory.utilization_percent,
+            used_mb: p.memory_used_mb ?? prev.memory.used_mb,
+          },
+          network: {
+            ...prev.network,
+            upload_bps: p.network_upload_bps ?? prev.network.upload_bps,
+            download_bps: p.network_download_bps ?? prev.network.download_bps,
+          },
+          primary_disk_percent: p.disk_percent ?? prev.primary_disk_percent,
+        };
+      });
+      setHistory((prev) => {
+        if (!Array.isArray(prev)) return prev;
+        const point = {
+          id: Date.now(),
+          cpu_percent: p.cpu_percent ?? 0,
+          memory_percent: p.memory_percent ?? 0,
+          captured_at: p.captured_at || new Date().toISOString(),
+        };
+        return [...prev, point].slice(-40);
+      });
+    }
+  });
 
   return (
     <div className="mon-page">
