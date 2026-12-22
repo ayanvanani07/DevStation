@@ -31,7 +31,7 @@ class Settings(BaseSettings):
     )
 
     app_name: str = "DevStation Agent"
-    app_version: str = "0.2.0"
+    app_version: str = "1.0.0-rc.1"
     api_version: str = "1.0.0"
     schema_version: str = "0011"
     api_prefix: str = "/api/v1"

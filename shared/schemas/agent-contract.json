@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "DevStation Agent Phase 1 Contract",
-  "version": "0.1.0",
+  "title": "DevStation Agent V1.0 Contract",
+  "version": "1.0.0-rc.1",
   "apiPrefix": "/api/v1",
   "wsPrefix": "/ws/v1",
   "endpoints": {

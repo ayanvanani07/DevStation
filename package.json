@@ -1,6 +1,6 @@
 {
   "name": "devstation",
-  "version": "0.2.0",
+  "version": "1.0.0-rc.1",
   "description": "DevStation — Personal Developer Command Center",
   "main": "desktop/main/index.js",
   "private": true,

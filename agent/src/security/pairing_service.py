@@ -256,7 +256,11 @@ def approve_pairing(
     if row.status != "awaiting_approval":
         raise HTTPException(status_code=409, detail=f"Challenge cannot be approved from state '{row.status}'.")
 
-    scopes_to_grant = payload.approved_scopes if payload.approved_scopes else list(row.requested_scopes or [])
+    scopes_to_grant = (
+        payload.approved_scopes
+        if payload.approved_scopes is not None
+        else list(row.requested_scopes or [])
+    )
     try:
         validated = validate_requested_scopes(scopes_to_grant)
     except ValueError as exc:

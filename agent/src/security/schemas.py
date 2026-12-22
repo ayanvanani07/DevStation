@@ -55,7 +55,7 @@ class PairingChallengeSummarySchema(BaseModel):
 
 
 class PairingApproveRequest(BaseModel):
-    approved_scopes: List[str] = Field(default_factory=list)
+    approved_scopes: Optional[List[str]] = None
 
 
 class PairingExchangeRequest(BaseModel):

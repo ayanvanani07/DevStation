@@ -16,7 +16,8 @@
 | **12** | **Workflow automation** | **Completed (Phase 12)** |
 | **13** | **System monitoring and activity logs** | **Completed (Phase 13)** |
 | **14** | **Web pairing, credentials, and production readiness** | **Completed (v0.2.0 / Phase 14)** |
-| 15 | Optional AI assistant and extension system | Planned |
+| **15** | **V1.0 release audit, stabilization & release candidate** | **Completed (`1.0.0-rc.1`)** |
+| 16+ | Optional AI assistant and extension system | Planned (Post-V1.0) |
 
 ### Gate Rule
 Each phase must be implemented, tested, built, and verified before starting the next phase.

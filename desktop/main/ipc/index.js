@@ -3,7 +3,7 @@ const { app, BrowserWindow, dialog, ipcMain, shell } = require('electron');
 function registerIpcHandlers(agentManager) {
   ipcMain.handle('devstation:app:info', () => ({
     name: app.getName() || 'DevStation',
-    version: app.getVersion() || '0.1.0',
+    version: app.getVersion() || '1.0.0-rc.1',
     platform: process.platform,
     arch: process.arch,
     electronVersion: process.versions.electron,

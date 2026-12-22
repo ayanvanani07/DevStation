@@ -35,13 +35,22 @@ def register_exception_handlers(app: FastAPI) -> None:
     async def validation_exception_handler(
         _request: Request, exc: RequestValidationError
     ) -> JSONResponse:
+        safe_details = []
+        for err in exc.errors():
+            clean = dict(err)
+            if isinstance(clean.get("ctx"), dict):
+                clean["ctx"] = {
+                    k: (v if isinstance(v, (str, int, float, bool)) or v is None else str(v))
+                    for k, v in clean["ctx"].items()
+                }
+            safe_details.append(clean)
         return JSONResponse(
             status_code=422,
             content={
                 "error": {
                     "code": "validation_error",
                     "message": "Request validation failed.",
-                    "details": exc.errors(),
+                    "details": safe_details,
                 }
             },
         )

@@ -8,7 +8,7 @@ import {
 } from '../services/authSessionStore';
 import { securityService } from '../services/securityService';
 
-const EXPECTED_APP_VERSION = '0.2.0';
+const EXPECTED_APP_VERSION = '1.0.0-rc.1';
 
 async function loadAgentSnapshot() {
   let desktopInfo = null;
@@ -140,9 +140,7 @@ export function useAgentStatus() {
   }, [applyFailure, applySnapshot]);
 
   const versionMismatch =
-    Boolean(version?.version) &&
-    version.version !== EXPECTED_APP_VERSION &&
-    version.version !== '0.1.0';
+    Boolean(version?.version) && version.version !== EXPECTED_APP_VERSION;
 
   return {
     status,

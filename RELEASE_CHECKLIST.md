@@ -1,24 +1,20 @@
-# DevStation Release Checklist (v0.2.0)
+# DevStation Release Checklist (`1.0.0-rc.1`)
 
-## Pre-Release Security Checklist
-- [x] Electron renderer has `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`, `webviewTag: false`.
+## Product & Feature Gates
+- [x] All implemented modules (Phases 1–3, 5–14) open cleanly with unified monochrome UI.
+- [x] `<Card>` header controls verified across API Workbench, Databases, and Hosting (`DEF-001` resolved).
+- [x] No fabricated telemetry or placeholder controls on active pages; Phase 4 & Phase 15+ remain honestly labeled Planned.
+
+## Security & Pairing Gates
+- [x] Electron renderer isolated (`contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`, `webviewTag: false`) + CSP headers.
 - [x] Preload APIs (`desktop/preload/index.js`) strictly allowlisted (`devstation:*` only).
-- [x] Runtime Content Security Policy applied in `desktop/main/window.js` (`object-src 'none'`, `frame-ancestors 'none'`).
-- [x] Local agent defaults to loopback (`127.0.0.1:8765`).
-- [x] Packaged Electron mode enables `DEVSTATION_REQUIRE_AUTH=true` and passes ephemeral `DEVSTATION_DESKTOP_TOKEN`.
-- [x] Pairing requires explicit desktop approval (`awaiting_approval` -> `approved`) with single-use 3-minute rate-limited codes stored hashed (`SHA-256`).
-- [x] Paired sessions use short-lived HS256 JWTs (`PyJWT`) in memory + rotated HTTP-only refresh cookies + CSRF double-submit verification.
-- [x] Device revocation immediately invalidates sessions and terminates live WebSocket connections.
-- [x] Permission scopes are revalidated server-side on every request and WebSocket frame; desktop-only routes reject web clients (`403`).
-- [x] CORS has zero wildcards; untrusted origins rejected (`403`); query-string WS tokens rejected (`403`).
-- [x] Logs and diagnostic payloads redact tokens, cookies, headers, and passwords.
-- [x] SQLite online backups use `sqlite3.backup()`, SHA-256 checksums, `PRAGMA integrity_check`, `409` confirmation, and automatic safety backups before restore.
-- [x] Installer packages `agent/dist/devstation-agent` (`devstation-agent.exe`) without `venv/`, tests, `.env`, or dev databases.
-- [x] Manual release upgrade instructions preserved when no auto-update server is configured.
+- [x] Local agent defaults to loopback (`127.0.0.1:8765`), 10 MB ingress limit (`DEF-003`), sanitized 422 validator JSON (`DEF-004`).
+- [x] Browser pairing requires explicit desktop approval; empty scopes `[]` honored without fallback (`DEF-002`).
+- [x] Paired sessions use short-lived HS256 JWTs (`PyJWT`) + rotated HTTP-only refresh cookies + CSRF double-submit protection.
+- [x] Live permission enforcement & instant WebSocket disconnection on device revocation.
 
-## Verification Gates
-- [x] Backend unit, integration, regression & security tests (`agent/venv/Scripts/pytest.exe agent/tests -v`)
-- [x] Frontend Vitest suite (`npm run test:frontend`) & ESLint (`npm run lint`)
-- [x] Desktop security unit check (`node scripts/test-desktop.js`)
-- [x] Standalone agent executable boot check & health verification (`dist/win-unpacked/resources/agent-bin/devstation-agent.exe`)
-- [x] Windows NSIS installer generated under `dist/` (`dist/DevStation Setup 0.2.0.exe`, 151,665,190 bytes) and verified free of secrets/dev artifacts
+## Data, Packaging & Testing Gates
+- [x] SQLite WAL + `PRAGMA foreign_keys=ON` + Alembic `0001 -> 0011` upgrade compatibility verified preserving user rows.
+- [x] Online `sqlite3.backup()`, SHA-256 checksum verify, and pre-restore safety recovery verified.
+- [x] Standalone PyInstaller agent (`devstation-agent.exe`) + `1.0.0-rc.1` Windows NSIS installer generated without `venv`, `.env`, or dev DBs.
+- [x] Code signing limitation documented cleanly (installer unsigned until publisher `CSC_LINK` certificate supplied).

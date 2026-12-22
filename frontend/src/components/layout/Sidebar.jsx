@@ -64,10 +64,10 @@ export function Sidebar({ collapsed, onToggle }) {
 
       <div className="ds-sidebar__footer">
         {!collapsed ? (
-          <div className="ds-sidebar__version mono">v0.1.0 · Phase 1</div>
+          <div className="ds-sidebar__version mono">v1.0.0-rc.1</div>
         ) : (
-          <div className="ds-sidebar__version mono" title="DevStation v0.1.0">
-            0.1
+          <div className="ds-sidebar__version mono" title="DevStation v1.0.0-rc.1">
+            1.0
           </div>
         )}
       </div>

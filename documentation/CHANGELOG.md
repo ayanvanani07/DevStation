@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.0.0-rc.1] - 2026-12-22 — V1.0 Release Audit & Stabilization (Phase 15)
+
+### Fixed
+- **Card Action Buttons (`DEF-001`):** Fixed `Card.jsx` (`action ?? actions`) so header action buttons in API Workbench, Databases, and Hosting render cleanly.
+- **Explicit Empty-Scope Pairing (`DEF-002`):** Fixed `pairing_service.py` so `approved_scopes: []` never falls back to `requested_scopes`.
+- **10 MB Payload Cap (`DEF-003`):** Added ingress body size guard returning HTTP `413` in `agent/main.py`.
+- **Pydantic Validation JSON (`DEF-004`):** Fixed `validation_exception_handler` so validator `ctx` errors serialize cleanly to JSON `422`.
+- **Version Alignment (`DEF-005`):** Synchronized `1.0.0-rc.1` across all manifests, UI footer, agent config, desktop IPC, contract JSON, and tests.
+
+### Added
+- `agent/tests/test_v1_integration.py`, `THIRD_PARTY_NOTICES.md`, root `CHANGELOG.md`, and complete V1.0 audit/release suite (`V1_RELEASE_AUDIT.md`, `V1_SECURITY_AUDIT.md`, `V1_PERFORMANCE_AUDIT.md`, `V1_UI_UX_AUDIT.md`, `V1_DATABASE_AUDIT.md`, `V1_TEST_REPORT.md`, `V1_RELEASE_REPORT.md`, `DEPENDENCY_AUDIT.md`, `ARCHITECTURE.md`, `API_REFERENCE.md`, `INSTALLATION.md`).
+
 ## [0.2.0 / Phase 14] - 2026-12-22 — Web Pairing & Production Readiness
 
 ### Added

@@ -93,8 +93,25 @@ def create_app() -> FastAPI:
         lifespan=lifespan,
     )
 
+    MAX_REQUEST_BODY_BYTES = 10 * 1024 * 1024  # 10 MB ingress limit
+
     @app.middleware("http")
     async def security_policy_middleware(request: Request, call_next):
+        content_length = request.headers.get("content-length")
+        if content_length:
+            try:
+                if int(content_length) > MAX_REQUEST_BODY_BYTES:
+                    return JSONResponse(
+                        status_code=413,
+                        content={
+                            "error": {
+                                "code": "payload_too_large",
+                                "message": "Request payload exceeds the 10 MB safety limit.",
+                            }
+                        },
+                    )
+            except ValueError:
+                pass
         try:
             enforce_http_policy(request)
         except HTTPException as exc:
