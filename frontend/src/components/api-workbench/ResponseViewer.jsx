@@ -1,4 +1,15 @@
-import { ChevronDown, ChevronRight, Copy, Download, Search } from 'lucide-react';
+import {
+  AlertTriangle,
+  CheckCircle2,
+  ChevronDown,
+  ChevronRight,
+  Copy,
+  Download,
+  Loader2,
+  Search,
+  Send,
+  XCircle,
+} from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
@@ -87,7 +98,9 @@ function formatSize(bytes) {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
-export function ResponseViewer({ response, loading, error }) {
+const EXAMPLE_URL = 'https://dummyjson.com/test';
+
+export function ResponseViewer({ response, loading, error, onUseExample }) {
   const [tab, setTab] = useState('pretty');
   const [searchTerm, setSearchTerm] = useState('');
   const [copied, setCopied] = useState(false);
@@ -145,41 +158,69 @@ export function ResponseViewer({ response, loading, error }) {
 
   if (loading) {
     return (
-      <div className="ds-resp-empty">
-        Executing HTTP request and waiting for response...
+      <div className="ds-resp-empty ds-resp-empty--center" role="status" aria-live="polite">
+        <Loader2 size={22} className="ds-resp-spin" />
+        <strong>Sending request...</strong>
+        <span>Waiting for the server to respond.</span>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="ds-form__error" role="alert">
-        {error}
+      <div className="ds-resp-error" role="alert">
+        <XCircle size={20} />
+        <div>
+          <strong>Request failed</strong>
+          <p>{error}</p>
+          <span className="ds-resp-hint">
+            Check the URL, your network connection, and the Settings tab (timeout / TLS).
+          </span>
+        </div>
       </div>
     );
   }
 
   if (!response) {
     return (
-      <div className="ds-resp-empty">
-        Enter a URL and click Send to inspect the real HTTP response.
+      <div className="ds-resp-empty ds-resp-empty--center">
+        <Send size={22} />
+        <strong>No response yet</strong>
+        <span>Enter a URL above and press Send (or Enter). The real HTTP response appears here.</span>
+        {onUseExample && (
+          <Button variant="secondary" size="sm" onClick={() => onUseExample(EXAMPLE_URL)}>
+            Try {EXAMPLE_URL}
+          </Button>
+        )}
       </div>
     );
   }
 
   const okStatus = response.status_code >= 200 && response.status_code < 400;
+  const StatusIcon = okStatus ? CheckCircle2 : AlertTriangle;
+  const durationLabel =
+    response.duration_ms >= 1000
+      ? `${(response.duration_ms / 1000).toFixed(2)} s`
+      : `${response.duration_ms} ms`;
 
   return (
     <div className="ds-resp-viewer">
       <div className="ds-resp-meta">
         <div className="ds-resp-meta__left">
-          <Badge variant={okStatus ? 'active' : 'error'}>
+          <span className={`ds-resp-status ${okStatus ? 'is-ok' : 'is-bad'}`}>
+            <StatusIcon size={13} />
             <span className="mono">
               {response.status_code} {response.status_text}
             </span>
-          </Badge>
-          <span className="mono ds-resp-stat">{response.duration_ms} ms</span>
-          <span className="mono ds-resp-stat">{formatSize(response.size_bytes)}</span>
+          </span>
+          <span className="ds-resp-chip" title="Response time">
+            <span className="ds-resp-chip__label">Time</span>
+            <span className="mono">{durationLabel}</span>
+          </span>
+          <span className="ds-resp-chip" title="Response size">
+            <span className="ds-resp-chip__label">Size</span>
+            <span className="mono">{formatSize(response.size_bytes)}</span>
+          </span>
           {response.content_type && (
             <Badge variant="muted">{response.content_type.split(';')[0]}</Badge>
           )}

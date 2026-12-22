@@ -523,20 +523,45 @@ export function APIWorkbenchPage() {
 
         <div className="ds-workbench-grid__main">
           <div className="ds-workbench-grid__editor">
-            <RequestBuilder
-              request={request}
-              onChange={setRequest}
-              onSend={handleSend}
-              onValidate={handleValidate}
-              onSave={handleSave}
-              sending={sending}
-              saving={saving}
-              assertionsResult={response?.assertions || null}
-            />
+            <div className="ds-workbench-pane">
+              <div className="ds-workbench-pane__head">
+                <h2>Request</h2>
+                <span className="ds-workbench-pane__hint">Press Enter in the URL bar to send</span>
+              </div>
+              <div className="ds-workbench-pane__body">
+                <RequestBuilder
+                  request={request}
+                  onChange={setRequest}
+                  onSend={handleSend}
+                  onValidate={handleValidate}
+                  onSave={handleSave}
+                  sending={sending}
+                  saving={saving}
+                  assertionsResult={response?.assertions || null}
+                />
+              </div>
+            </div>
           </div>
 
           <div className="ds-workbench-grid__response">
-            <ResponseViewer response={response} loading={sending} error={execError} />
+            <div className="ds-workbench-pane">
+              <div className="ds-workbench-pane__head">
+                <h2>Response</h2>
+                {response && !sending && (
+                  <span className="ds-workbench-pane__hint">
+                    {request.method} · {response.final_url}
+                  </span>
+                )}
+              </div>
+              <div className="ds-workbench-pane__body">
+                <ResponseViewer
+                  response={response}
+                  loading={sending}
+                  error={execError}
+                  onUseExample={(url) => setRequest((prev) => ({ ...prev, url }))}
+                />
+              </div>
+            </div>
           </div>
         </div>
       </div>
