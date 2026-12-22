@@ -25,7 +25,7 @@ export function ApiWorkbenchNav({ rightSlot = null }) {
                 `ds-api-subnav__link ${isActive ? 'is-active' : ''}`
               }
             >
-              <Icon size={14} />
+              <Icon size={13} aria-hidden="true" />
               <span>{item.label}</span>
             </NavLink>
           );

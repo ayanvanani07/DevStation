@@ -1,9 +1,8 @@
-import { AlertTriangle, BookmarkPlus, Eye, Play, Trash2 } from 'lucide-react';
+import { AlertTriangle, BookmarkPlus, Eye, Play, Search, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { Modal } from '../../components/common/Modal';
-import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import {
@@ -17,6 +16,59 @@ import { ApiWorkbenchNav } from './ApiWorkbenchNav';
 import './History.css';
 
 const METHODS = ['', 'GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'];
+
+const STATUS_LABELS = {
+  200: 'OK',
+  201: 'Created',
+  202: 'Accepted',
+  204: 'No Content',
+  301: 'Moved',
+  302: 'Found',
+  304: 'Not Modified',
+  400: 'Bad Request',
+  401: 'Unauthorized',
+  403: 'Forbidden',
+  404: 'Not Found',
+  405: 'Method Not Allowed',
+  408: 'Timeout',
+  409: 'Conflict',
+  422: 'Unprocessable',
+  429: 'Too Many Req',
+  500: 'Server Error',
+  502: 'Bad Gateway',
+  503: 'Unavailable',
+  504: 'Gateway Timeout',
+};
+
+function getMethodClass(method) {
+  const m = (method || '').toUpperCase();
+  if (m === 'GET') return 'is-get';
+  if (m === 'POST') return 'is-post';
+  if (m === 'PUT') return 'is-put';
+  if (m === 'PATCH') return 'is-patch';
+  if (m === 'DELETE') return 'is-delete';
+  return 'is-other';
+}
+
+function getStatusMeta(statusCode, executionStatus) {
+  if (!statusCode) {
+    return { cls: 'is-err', text: executionStatus || 'ERROR' };
+  }
+  const code = Number(statusCode);
+  const label = STATUS_LABELS[code] ? ` ${STATUS_LABELS[code]}` : '';
+  if (code >= 200 && code < 300) return { cls: 'is-2xx', text: `${code}${label}` };
+  if (code >= 300 && code < 400) return { cls: 'is-3xx', text: `${code}${label}` };
+  if (code >= 400 && code < 500) return { cls: 'is-4xx', text: `${code}${label}` };
+  if (code >= 500) return { cls: 'is-5xx', text: `${code}${label}` };
+  return { cls: 'is-1xx', text: `${code}${label}` };
+}
+
+function getTimingClass(ms) {
+  if (ms === null || ms === undefined) return '';
+  if (ms < 300) return 'is-fast';
+  if (ms <= 1000) return 'is-med';
+  return 'is-slow';
+}
 
 export function HistoryPage() {
   const navigate = useNavigate();
@@ -159,7 +211,7 @@ export function HistoryPage() {
         actions={
           <div className="ds-api-history__filters">
             <select
-              className="ds-input"
+              className="ds-input ds-api-history__method-filter"
               value={methodFilter}
               onChange={(e) => setMethodFilter(e.target.value)}
               aria-label="Filter by HTTP method"
@@ -170,14 +222,17 @@ export function HistoryPage() {
                 </option>
               ))}
             </select>
-            <input
-              type="search"
-              className="ds-input"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search URL or name..."
-              aria-label="Search history"
-            />
+            <div className="ds-api-history__search-wrap">
+              <Search size={13} className="ds-api-history__search-icon" aria-hidden="true" />
+              <input
+                type="search"
+                className="ds-input ds-api-history__search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search URL or name..."
+                aria-label="Search history"
+              />
+            </div>
           </div>
         }
       >
@@ -201,76 +256,79 @@ export function HistoryPage() {
                 </tr>
               </thead>
               <tbody>
-                {entries.map((row) => (
-                  <tr key={row.id}>
-                    <td>
-                      <Badge variant="muted">
-                        <span className="mono">{row.method}</span>
-                      </Badge>
-                    </td>
-                    <td>
-                      <div className="ds-api-history__name">{row.request_name}</div>
-                      <div className="ds-api-history__url mono">{row.redacted_url}</div>
-                    </td>
-                    <td>
-                      <Badge
-                        variant={
-                          row.status_code && row.status_code < 400 ? 'success' : 'error'
-                        }
-                      >
-                        {row.status_code ?? row.execution_status}
-                      </Badge>
-                    </td>
-                    <td className="mono">
-                      {row.duration_ms !== null && row.duration_ms !== undefined
-                        ? `${Math.round(row.duration_ms)} ms`
-                        : '—'}
-                    </td>
-                    <td className="mono">
-                      {new Date(row.executed_at).toLocaleString()}
-                    </td>
-                    <td>
-                      <div className="ds-table__actions">
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          onClick={() => handleInspect(row.id)}
-                          title="Inspect snapshot"
-                          aria-label={`Inspect ${row.request_name}`}
-                        >
-                          <Eye size={13} />
-                        </Button>
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          onClick={() => handleRerun(row.id)}
-                          title="Re-run in Workbench"
-                          aria-label={`Re-run ${row.request_name}`}
-                        >
-                          <Play size={13} />
-                        </Button>
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          onClick={() => handleSaveAsRequest(row.id)}
-                          title="Save as request"
-                          aria-label={`Save ${row.request_name} as request`}
-                        >
-                          <BookmarkPlus size={13} />
-                        </Button>
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          onClick={() => handleDeleteEntry(row.id)}
-                          title="Delete entry"
-                          aria-label={`Delete history ${row.id}`}
-                        >
-                          <Trash2 size={13} />
-                        </Button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
+                {entries.map((row) => {
+                  const status = getStatusMeta(row.status_code, row.execution_status);
+                  const timingCls = getTimingClass(row.duration_ms);
+                  return (
+                    <tr key={row.id} className="ds-api-history__row">
+                      <td>
+                        <span className={`ds-http-method mono ${getMethodClass(row.method)}`}>
+                          {row.method}
+                        </span>
+                      </td>
+                      <td>
+                        <div className="ds-api-history__name">{row.request_name}</div>
+                        <div className="ds-api-history__url mono" title={row.redacted_url}>
+                          {row.redacted_url}
+                        </div>
+                      </td>
+                      <td>
+                        <span className={`ds-http-status mono ${status.cls}`}>
+                          <span className="ds-http-status__dot" aria-hidden="true" />
+                          {status.text}
+                        </span>
+                      </td>
+                      <td className={`mono ds-api-history__time ${timingCls}`}>
+                        {row.duration_ms !== null && row.duration_ms !== undefined
+                          ? `${Math.round(row.duration_ms)} ms`
+                          : '—'}
+                      </td>
+                      <td className="mono ds-api-history__date">
+                        {new Date(row.executed_at).toLocaleString()}
+                      </td>
+                      <td>
+                        <div className="ds-table__actions">
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => handleInspect(row.id)}
+                            title="Inspect snapshot"
+                            aria-label={`Inspect ${row.request_name}`}
+                          >
+                            <Eye size={13} />
+                          </Button>
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => handleRerun(row.id)}
+                            title="Re-run in Workbench"
+                            aria-label={`Re-run ${row.request_name}`}
+                          >
+                            <Play size={13} />
+                          </Button>
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => handleSaveAsRequest(row.id)}
+                            title="Save as request"
+                            aria-label={`Save ${row.request_name} as request`}
+                          >
+                            <BookmarkPlus size={13} />
+                          </Button>
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => handleDeleteEntry(row.id)}
+                            title="Delete entry"
+                            aria-label={`Delete history ${row.id}`}
+                          >
+                            <Trash2 size={13} />
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -287,7 +345,19 @@ export function HistoryPage() {
         {detail && (
           <div className="ds-api-history-detail">
             <div className="ds-api-history-detail__meta mono">
-              <span>{detail.method}</span>
+              <span className={`ds-http-method ${getMethodClass(detail.method)}`}>
+                {detail.method}
+              </span>
+              {detail.status_code && (
+                <span
+                  className={`ds-http-status ${
+                    getStatusMeta(detail.status_code, detail.execution_status).cls
+                  }`}
+                >
+                  <span className="ds-http-status__dot" aria-hidden="true" />
+                  {getStatusMeta(detail.status_code, detail.execution_status).text}
+                </span>
+              )}
               <span>{detail.redacted_url}</span>
             </div>
             {detail.error_message && (

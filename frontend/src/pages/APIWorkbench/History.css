@@ -8,22 +8,179 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.ds-api-history__method-filter {
+  width: auto;
+  min-width: 130px;
+  font-size: 12px;
+}
+
+.ds-api-history__search-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.ds-api-history__search-icon {
+  position: absolute;
+  left: 10px;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.ds-api-history__search {
+  padding-left: 30px;
+  min-width: 220px;
+  font-size: 12px;
+}
+
+/* HTTP Method Pill */
+.ds-http-method {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 58px;
+  padding: 2px 7px;
+  border-radius: 5px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  border: 1px solid transparent;
+}
+
+.ds-http-method.is-get {
+  color: #60a5fa;
+  background: rgba(59, 130, 246, 0.12);
+  border-color: rgba(59, 130, 246, 0.25);
+}
+
+.ds-http-method.is-post {
+  color: #4ade80;
+  background: rgba(34, 197, 94, 0.12);
+  border-color: rgba(34, 197, 94, 0.25);
+}
+
+.ds-http-method.is-put,
+.ds-http-method.is-patch {
+  color: #fbbf24;
+  background: rgba(245, 158, 11, 0.12);
+  border-color: rgba(245, 158, 11, 0.25);
+}
+
+.ds-http-method.is-delete {
+  color: #f87171;
+  background: rgba(239, 68, 68, 0.12);
+  border-color: rgba(239, 68, 68, 0.25);
+}
+
+.ds-http-method.is-other {
+  color: var(--text-secondary);
+  background: var(--surface-secondary);
+  border-color: var(--border-primary);
+}
+
+/* HTTP Status Pill */
+.ds-http-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.ds-http-status__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: currentColor;
+}
+
+.ds-http-status.is-2xx {
+  color: #4ade80;
+  background: rgba(34, 197, 94, 0.12);
+  border-color: rgba(34, 197, 94, 0.28);
+}
+
+.ds-http-status.is-3xx {
+  color: #60a5fa;
+  background: rgba(59, 130, 246, 0.12);
+  border-color: rgba(59, 130, 246, 0.28);
+}
+
+.ds-http-status.is-4xx {
+  color: #fbbf24;
+  background: rgba(245, 158, 11, 0.12);
+  border-color: rgba(245, 158, 11, 0.28);
+}
+
+.ds-http-status.is-5xx,
+.ds-http-status.is-err {
+  color: #f87171;
+  background: rgba(239, 68, 68, 0.12);
+  border-color: rgba(239, 68, 68, 0.28);
+}
+
+.ds-http-status.is-1xx {
+  color: var(--text-secondary);
+  background: var(--surface-secondary);
+  border-color: var(--border-primary);
+}
+
+/* Table Cells */
+.ds-api-history__row {
+  transition: background-color 120ms ease;
+}
+
+.ds-api-history__row:hover {
+  background-color: var(--surface-primary);
 }
 
 .ds-api-history__name {
   font-weight: 500;
   color: var(--text-primary);
+  line-height: 1.35;
 }
 
 .ds-api-history__url {
-  font-size: 12px;
+  font-size: 11.5px;
   color: var(--text-muted);
-  max-width: 420px;
+  max-width: 400px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  margin-top: 2px;
 }
 
+.ds-api-history__time {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.ds-api-history__time.is-fast {
+  color: #4ade80;
+}
+
+.ds-api-history__time.is-med {
+  color: #fbbf24;
+}
+
+.ds-api-history__time.is-slow {
+  color: #f87171;
+}
+
+.ds-api-history__date {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+/* Snapshot Modal */
 .ds-api-history-detail {
   display: flex;
   flex-direction: column;
@@ -32,7 +189,13 @@
 
 .ds-api-history-detail__meta {
   display: flex;
+  align-items: center;
+  flex-wrap: wrap;
   gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-primary);
+  background: var(--surface-primary);
   font-size: 12px;
   color: var(--text-secondary);
   word-break: break-all;
@@ -45,6 +208,7 @@
   border: 1px solid var(--border-primary);
   background: var(--bg-primary);
   font-size: 12px;
-  max-height: 360px;
+  line-height: 1.5;
+  max-height: 380px;
   overflow: auto;
 }

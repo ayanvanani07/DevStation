@@ -1,4 +1,13 @@
-import { AlertTriangle, CheckCircle2, Copy, Download, FileUp, Upload } from 'lucide-react';
+import {
+  AlertTriangle,
+  Check,
+  CheckCircle2,
+  Copy,
+  Download,
+  FileJson,
+  FileUp,
+  Upload,
+} from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Badge } from '../../components/ui/Badge';
@@ -12,11 +21,22 @@ import {
 import { ApiWorkbenchNav } from './ApiWorkbenchNav';
 import './ImportExport.css';
 
+function getMethodClass(method) {
+  const m = (method || '').toUpperCase();
+  if (m === 'GET') return 'is-get';
+  if (m === 'POST') return 'is-post';
+  if (m === 'PUT') return 'is-put';
+  if (m === 'PATCH') return 'is-patch';
+  if (m === 'DELETE') return 'is-delete';
+  return 'is-other';
+}
+
 export function ImportExportPage() {
   const [collections, setCollections] = useState([]);
   const [format, setFormat] = useState('auto');
   const [nameOverride, setNameOverride] = useState('');
   const [content, setContent] = useState('');
+  const [fileName, setFileName] = useState('');
   const [preview, setPreview] = useState(null);
   const [importBusy, setImportBusy] = useState(false);
   const [error, setError] = useState(null);
@@ -55,6 +75,7 @@ export function ImportExportPage() {
     const file = e.target.files?.[0];
     if (!file) return;
     const text = await file.text();
+    setFileName(file.name);
     setContent(text);
     setPreview(null);
     setError(null);
@@ -189,13 +210,22 @@ export function ImportExportPage() {
 
             <div className="ds-form__field">
               <label htmlFor="import-file-input">Upload Specification File</label>
-              <input
-                id="import-file-input"
-                type="file"
-                accept=".json,.yaml,.yml"
-                className="ds-input"
-                onChange={handleFileChange}
-              />
+              <div className="ds-import-dropzone">
+                <div className="ds-import-dropzone__info">
+                  <FileJson size={16} aria-hidden="true" />
+                  <span className={fileName ? 'ds-import-dropzone__name mono' : ''}>
+                    {fileName || 'Choose a .json, .yaml, or .yml file...'}
+                  </span>
+                </div>
+                <Badge variant="muted">Browse</Badge>
+                <input
+                  id="import-file-input"
+                  type="file"
+                  accept=".json,.yaml,.yml"
+                  className="ds-import-dropzone__input"
+                  onChange={handleFileChange}
+                />
+              </div>
             </div>
 
             <div className="ds-form__field">
@@ -233,10 +263,12 @@ export function ImportExportPage() {
               <div className="ds-import-preview">
                 <div className="ds-import-preview__summary">
                   <strong>{preview.collection_name}</strong>
-                  <Badge variant="muted">{preview.detected_format}</Badge>
-                  <span>
-                    {preview.folders_count} folders • {preview.requests_count} requests
-                  </span>
+                  <div className="ds-import-preview__meta">
+                    <Badge variant="muted">{preview.detected_format}</Badge>
+                    <span>
+                      {preview.folders_count} folders · {preview.requests_count} requests
+                    </span>
+                  </div>
                 </div>
 
                 {preview.imported_collection_id && (
@@ -252,8 +284,9 @@ export function ImportExportPage() {
                 )}
 
                 {preview.warnings?.map((msg, i) => (
-                  <div key={`iw-${i}`} className="ds-validation-banner__warn">
-                    {msg}
+                  <div key={`iw-${i}`} className="ds-import-preview__warn">
+                    <AlertTriangle size={12} />
+                    <span>{msg}</span>
                   </div>
                 ))}
 
@@ -279,13 +312,15 @@ export function ImportExportPage() {
                         {preview.preview_requests.map((r, i) => (
                           <tr key={`pr-${i}`}>
                             <td>
-                              <Badge variant="muted">
-                                <span className="mono">{r.method}</span>
-                              </Badge>
+                              <span className={`ds-http-method mono ${getMethodClass(r.method)}`}>
+                                {r.method}
+                              </span>
                             </td>
                             <td>{r.name}</td>
                             <td>{r.folder_name || '—'}</td>
-                            <td className="mono">{r.url}</td>
+                            <td className="mono ds-import-preview__url" title={r.url}>
+                              {r.url}
+                            </td>
                           </tr>
                         ))}
                       </tbody>
@@ -349,7 +384,7 @@ export function ImportExportPage() {
                   <span className="mono">{exportedResult.filename}</span>
                   <div className="ds-table__actions">
                     <Button variant="secondary" size="sm" onClick={handleCopyExport}>
-                      <Copy size={12} />
+                      {copied ? <Check size={12} /> : <Copy size={12} />}
                       <span>{copied ? 'Copied' : 'Copy'}</span>
                     </Button>
                     <Button variant="secondary" size="sm" onClick={handleDownloadExport}>

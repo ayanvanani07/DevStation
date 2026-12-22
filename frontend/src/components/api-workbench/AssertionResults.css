@@ -10,6 +10,33 @@
   gap: var(--space-3);
 }
 
+.ds-assertions__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border-radius: var(--radius-md);
+  border: 1px dashed var(--border-primary);
+  background-color: var(--surface-primary);
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  text-align: center;
+}
+
+.ds-assertions__col-heads {
+  display: grid;
+  grid-template-columns: 20px 180px 1fr 1fr 32px;
+  gap: var(--space-2);
+  padding: 0 2px;
+  font-size: 10.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
 .ds-assertions__rows {
   display: flex;
   flex-direction: column;
@@ -21,6 +48,11 @@
   grid-template-columns: 20px 180px 1fr 1fr 32px;
   gap: var(--space-2);
   align-items: center;
+  transition: opacity var(--transition-fast);
+}
+
+.ds-assertions__row.is-disabled {
+  opacity: 0.5;
 }
 
 .ds-assertions__results {
@@ -31,8 +63,55 @@
   border-top: 1px solid var(--border-primary);
 }
 
+.ds-assertions__summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.ds-assertions__progress-track {
+  flex: 1;
+  height: 5px;
+  border-radius: 999px;
+  background-color: var(--surface-secondary);
+  overflow: hidden;
+}
+
+.ds-assertions__progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width var(--transition-fast);
+}
+
+.ds-assertions__progress-fill.is-pass {
+  background-color: var(--status-active, #22c55e);
+}
+
+.ds-assertions__progress-fill.is-fail {
+  background-color: var(--status-error);
+}
+
+.ds-assertions__badge-inner {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
 @media (max-width: 900px) {
+  .ds-assertions__col-heads {
+    display: none;
+  }
+
   .ds-assertions__row {
-    grid-template-columns: 20px 1fr;
+    grid-template-columns: 20px 1fr 32px;
+    padding: var(--space-3);
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-primary);
+    background-color: var(--surface-primary);
+  }
+
+  .ds-assertions__row > select,
+  .ds-assertions__row > input[type='text'] {
+    grid-column: 1 / -1;
   }
 }

@@ -6,22 +6,25 @@
 
 .ds-workbench-layout-toggle {
   display: inline-flex;
+  padding: 2px;
+  gap: 2px;
   border: 1px solid var(--border-primary);
   border-radius: var(--radius-md);
   background: var(--bg-secondary);
-  overflow: hidden;
 }
 
 .ds-workbench-layout-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
+  width: 28px;
+  height: 28px;
   border: none;
+  border-radius: calc(var(--radius-md) - 2px);
   background: transparent;
   color: var(--text-muted);
   cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
 }
 
 .ds-workbench-layout-btn:hover {
@@ -32,13 +35,14 @@
 .ds-workbench-layout-btn.is-active {
   color: var(--text-primary);
   background: var(--surface-secondary);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
 }
 
 .ds-workbench-grid {
   display: grid;
-  grid-template-columns: 256px minmax(0, 1fr);
+  grid-template-columns: 264px minmax(0, 1fr);
   gap: var(--space-4);
-  min-height: 600px;
+  min-height: 620px;
   align-items: stretch;
 }
 
@@ -93,18 +97,18 @@
 
 .ds-workbench-pane__head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  padding: var(--space-2) var(--space-4);
+  padding: 10px var(--space-4);
   border-bottom: 1px solid var(--border-primary);
   background: var(--surface-primary);
 }
 
 .ds-workbench-pane__head h2 {
   margin: 0;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 11.5px;
+  font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--text-secondary);
@@ -123,12 +127,13 @@
   flex: 1;
   min-width: 0;
   padding: var(--space-4);
+  overflow: auto;
 }
 
 .ds-validation-banner {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-md);
   border: 1px solid var(--border-primary);
@@ -138,10 +143,20 @@
 
 .ds-validation-banner.is-valid {
   border-color: rgba(34, 197, 94, 0.35);
+  background: rgba(34, 197, 94, 0.06);
+}
+
+.ds-validation-banner.is-valid .ds-validation-banner__head strong {
+  color: #4ade80;
 }
 
 .ds-validation-banner.is-invalid {
   border-color: rgba(239, 68, 68, 0.45);
+  background: rgba(239, 68, 68, 0.07);
+}
+
+.ds-validation-banner.is-invalid .ds-validation-banner__head strong {
+  color: #f87171;
 }
 
 .ds-validation-banner__head {

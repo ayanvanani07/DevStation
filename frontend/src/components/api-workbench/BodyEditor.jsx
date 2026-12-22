@@ -1,4 +1,4 @@
-import { Copy, FilePlus, Plus, Trash2 } from 'lucide-react';
+import { Check, Copy, FilePlus, FileText, Plus, Sparkles, Trash2, AlertTriangle } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '../ui/Button';
 import { QueryParamsEditor } from './QueryParamsEditor';
@@ -14,8 +14,9 @@ const BODY_TYPES = [
 
 export function BodyEditor({ body, onChange }) {
   const [jsonError, setJsonError] = useState(null);
-  const [copyNotice, setCopyNotice] = useState(null);
+  const [copied, setCopied] = useState(false);
 
+  const currentType = body.type || 'none';
   const updateBody = (patch) => {
     onChange({ ...body, ...patch });
   };
@@ -35,8 +36,8 @@ export function BodyEditor({ body, onChange }) {
     try {
       if (navigator?.clipboard?.writeText) {
         await navigator.clipboard.writeText(body.text || '');
-        setCopyNotice('Copied body');
-        setTimeout(() => setCopyNotice(null), 1500);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1500);
       }
     } catch {
       // Ignore clipboard failure in headless test environments.
@@ -84,59 +85,82 @@ export function BodyEditor({ body, onChange }) {
     });
   };
 
+  const rawText = body.text || '';
+  const lineCount = rawText ? rawText.split('\n').length : 0;
+  const charCount = rawText.length;
+
   return (
     <div className="ds-body-editor">
-      <div className="ds-body-editor__types" role="radiogroup" aria-label="Request body type">
-        {BODY_TYPES.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            className={`ds-tab ${body.type === t.id ? 'is-active' : ''}`}
-            onClick={() => {
-              setJsonError(null);
-              updateBody({ type: t.id });
-            }}
-          >
-            {t.label}
-          </button>
-        ))}
+      <div className="ds-body-segmented" role="radiogroup" aria-label="Request body type">
+        {BODY_TYPES.map((t) => {
+          const active = currentType === t.id;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              role="radio"
+              aria-checked={active}
+              className={`ds-body-segmented__btn ${active ? 'is-active' : ''}`}
+              onClick={() => {
+                setJsonError(null);
+                updateBody({ type: t.id });
+              }}
+            >
+              {t.label}
+            </button>
+          );
+        })}
       </div>
 
-      {body.type === 'none' && (
-        <div className="ds-kv-editor__empty">This request will be sent without a body.</div>
+      {currentType === 'none' && (
+        <div className="ds-body-empty">
+          <FileText size={17} />
+          <span>This request will be sent without a body.</span>
+        </div>
       )}
 
-      {(body.type === 'json' || body.type === 'raw') && (
-        <div className="ds-body-editor__text-wrap">
-          {body.type === 'json' && (
-            <div className="ds-body-editor__toolbar">
-              <div className="ds-table__actions">
+      {(currentType === 'json' || currentType === 'raw') && (
+        <div className="ds-body-card">
+          <div className="ds-body-card__toolbar">
+            <div className="ds-table__actions">
+              {currentType === 'json' && (
                 <Button variant="secondary" size="sm" onClick={handleFormatJson}>
-                  Format & Validate JSON
+                  <Sparkles size={12} />
+                  <span>Format &amp; Validate JSON</span>
                 </Button>
-                <Button variant="ghost" size="sm" onClick={handleCopyJson}>
-                  <Copy size={12} />
-                  <span>{copyNotice || 'Copy'}</span>
-                </Button>
-              </div>
-              {jsonError && <span className="ds-body-editor__json-err mono">{jsonError}</span>}
+              )}
+              <Button variant="ghost" size="sm" onClick={handleCopyJson}>
+                {copied ? <Check size={12} /> : <Copy size={12} />}
+                <span>{copied ? 'Copied' : 'Copy'}</span>
+              </Button>
+            </div>
+            <span className="ds-body-card__metrics mono">
+              {lineCount} {lineCount === 1 ? 'line' : 'lines'} · {charCount} chars
+            </span>
+          </div>
+
+          {jsonError && (
+            <div className="ds-body-card__alert mono" role="alert">
+              <AlertTriangle size={13} />
+              <span>{jsonError}</span>
             </div>
           )}
+
           <textarea
-            className="ds-input ds-textarea ds-body-editor__textarea mono"
+            className="ds-body-card__textarea mono"
             rows={10}
-            value={body.text || ''}
+            value={rawText}
             onChange={(e) => {
               setJsonError(null);
               updateBody({ text: e.target.value });
             }}
-            placeholder={body.type === 'json' ? '{\n  "key": "value"\n}' : 'Raw request payload'}
+            placeholder={currentType === 'json' ? '{\n  "key": "value"\n}' : 'Raw request payload'}
             aria-label="Request body text"
           />
         </div>
       )}
 
-      {body.type === 'form_urlencoded' && (
+      {currentType === 'form_urlencoded' && (
         <QueryParamsEditor
           items={body.form_fields || []}
           onChange={(next) => updateBody({ form_fields: next })}
@@ -146,7 +170,7 @@ export function BodyEditor({ body, onChange }) {
         />
       )}
 
-      {body.type === 'multipart' && (
+      {currentType === 'multipart' && (
         <div className="ds-kv-editor">
           {jsonError && (
             <div className="ds-form__error" role="alert">
@@ -154,13 +178,14 @@ export function BodyEditor({ body, onChange }) {
             </div>
           )}
           {(body.multipart_fields || []).length === 0 ? (
-            <div className="ds-kv-editor__empty">No multipart fields or files attached.</div>
+            <div className="ds-body-empty">No multipart fields or files attached.</div>
           ) : (
-            <div className="ds-kv-editor__rows">
+            <div className="ds-body-multipart__rows">
               {(body.multipart_fields || []).map((field, idx) => (
-                <div key={idx} className="ds-kv-editor__row">
+                <div key={idx} className="ds-body-multipart__row">
                   <input
                     type="checkbox"
+                    aria-label={`Enable multipart field ${idx + 1}`}
                     checked={field.enabled !== false}
                     onChange={(e) => updateMultipartRow(idx, { enabled: e.target.checked })}
                   />
@@ -170,7 +195,11 @@ export function BodyEditor({ body, onChange }) {
                     value={field.key}
                     onChange={(e) => updateMultipartRow(idx, { key: e.target.value })}
                     placeholder="field_name"
+                    aria-label={`Field key ${idx + 1}`}
                   />
+                  <span className={`ds-body-multipart__type mono ${field.field_type === 'file' ? 'is-file' : 'is-text'}`}>
+                    {field.field_type === 'file' ? 'FILE' : 'TEXT'}
+                  </span>
                   {field.field_type === 'file' ? (
                     <input
                       type="text"
@@ -178,6 +207,7 @@ export function BodyEditor({ body, onChange }) {
                       value={field.file_path || ''}
                       onChange={(e) => updateMultipartRow(idx, { file_path: e.target.value })}
                       placeholder="Path to local file"
+                      aria-label={`File path ${idx + 1}`}
                     />
                   ) : (
                     <input
@@ -186,6 +216,7 @@ export function BodyEditor({ body, onChange }) {
                       value={field.value || ''}
                       onChange={(e) => updateMultipartRow(idx, { value: e.target.value })}
                       placeholder="field value"
+                      aria-label={`Field value ${idx + 1}`}
                     />
                   )}
                   <Button

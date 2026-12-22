@@ -140,4 +140,16 @@ describe('DevStation Frontend Shell', () => {
     fireEvent.click(toggleBtn);
     expect(screen.getByRole('button', { name: /expand sidebar/i })).toBeInTheDocument();
   });
+
+  it('loads the lazy API Workbench Collections route cleanly', async () => {
+    const state = createAgentState();
+    render(
+      <MemoryRouter initialEntries={['/api-workbench/collections']}>
+        <DevStationRoutes agentState={state} />
+      </MemoryRouter>
+    );
+
+    expect(await screen.findByRole('button', { name: /new collection/i })).toBeInTheDocument();
+    expect(screen.getByLabelText('Search collections')).toBeInTheDocument();
+  });
 });
