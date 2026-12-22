@@ -1,5 +1,15 @@
 # Changelog
 
+## [Phase 6] - 2026-12-22 — API Workbench & HTTP Request Management
+
+### Added
+- **Database (`agent/alembic/versions/0004_phase6_api_workbench.py`):** Added `ApiSecret`, `ApiCollection`, `ApiFolder`, `ApiSavedRequest`, `ApiEnvironment`, `ApiEnvironmentVariable`, and `ApiRequestHistory`.
+- **Vault & HTTP Security (`agent/src/utils/secret_vault.py`, `agent/src/integrations/http/`):** Implemented Windows DPAPI credential storage, URL/header/body credential redaction, DNS-rebinding-aware SSRF validation, `remote_web` vs `local_desktop` network separation, bounded redirect loop (`5` hops), `2 MB` response cap, `global < environment < collection` variable resolver, and safe response parser.
+- **Backend Services & API (`agent/src/services/`, `agent/src/routes/api_workbench*.py`):** Implemented `/api/v1/api-workbench/*` endpoints for execution, validation, collections, nested folders, saved requests, environments, redacted history (capped to 500 entries), declarative assertions, and Postman v2.1 / OpenAPI 3.x import-export.
+- **Desktop IPC (`desktop/`):** Added allowlisted `devstation:dialog:select-files` channel (`window.devstationDesktop.selectFiles()`).
+- **Frontend (`frontend/src/`):** Added `/api-workbench`, `/api-workbench/collections/:collectionId`, `/api-workbench/requests/:requestId`, `/api-workbench/environments`, `/api-workbench/history`, and `/api-workbench/import-export` with `APIWorkbenchPage`, `CollectionsPage`, `EnvironmentsPage`, `HistoryPage`, `ImportExportPage`, and modular `components/api-workbench/*`.
+- **Tests & Docs:** Added `agent/tests/test_api_workbench.py`, `frontend/src/test/APIWorkbench.test.jsx`, and `documentation/API_WORKBENCH.md`.
+
 ## [Phase 5] - 2026-12-22 — Git & Version Control Management
 
 ### Added

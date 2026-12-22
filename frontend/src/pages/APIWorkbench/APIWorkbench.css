@@ -1,0 +1,129 @@
+.ds-api-workbench {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.ds-workbench-layout-toggle {
+  display: inline-flex;
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-md);
+  background: var(--bg-secondary);
+  overflow: hidden;
+}
+
+.ds-workbench-layout-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.ds-workbench-layout-btn:hover {
+  color: var(--text-primary);
+  background: var(--surface-primary);
+}
+
+.ds-workbench-layout-btn.is-active {
+  color: var(--text-primary);
+  background: var(--surface-secondary);
+}
+
+.ds-workbench-grid {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: var(--space-4);
+  min-height: 620px;
+  align-items: stretch;
+}
+
+.ds-workbench-grid__sidebar {
+  min-width: 0;
+  display: flex;
+}
+
+.ds-workbench-grid__sidebar > * {
+  flex: 1;
+}
+
+.ds-workbench-grid__main {
+  min-width: 0;
+  display: grid;
+  gap: var(--space-4);
+}
+
+.ds-workbench-grid.is-split .ds-workbench-grid__main {
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+}
+
+.ds-workbench-grid.is-stacked .ds-workbench-grid__main {
+  grid-template-columns: 1fr;
+}
+
+.ds-workbench-grid__editor,
+.ds-workbench-grid__response {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.ds-workbench-grid__editor > *,
+.ds-workbench-grid__response > * {
+  flex: 1;
+}
+
+.ds-validation-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-primary);
+  background: var(--surface-primary);
+  font-size: 12px;
+}
+
+.ds-validation-banner.is-valid {
+  border-color: rgba(34, 197, 94, 0.35);
+}
+
+.ds-validation-banner.is-invalid {
+  border-color: rgba(239, 68, 68, 0.45);
+}
+
+.ds-validation-banner__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.ds-validation-banner__detail {
+  color: var(--text-secondary);
+}
+
+.ds-validation-banner__error {
+  color: #fca5a5;
+}
+
+.ds-validation-banner__warn {
+  color: #fde68a;
+}
+
+@media (max-width: 1200px) {
+  .ds-workbench-grid.is-split .ds-workbench-grid__main {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 900px) {
+  .ds-workbench-grid {
+    grid-template-columns: 1fr;
+  }
+}

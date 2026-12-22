@@ -1,6 +1,11 @@
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AppShell } from './components/layout/AppShell';
 import { useAgentStatus } from './hooks/useAgentStatus';
+import { APIWorkbenchPage } from './pages/APIWorkbench/APIWorkbench';
+import { CollectionsPage } from './pages/APIWorkbench/Collections';
+import { EnvironmentsPage } from './pages/APIWorkbench/Environments';
+import { HistoryPage } from './pages/APIWorkbench/History';
+import { ImportExportPage } from './pages/APIWorkbench/ImportExport';
 import { EnvironmentPage } from './pages/Environment/Environment';
 import { GitBranchesPage } from './pages/Git/GitBranches';
 import { GitChangesPage } from './pages/Git/GitChanges';
@@ -24,7 +29,8 @@ export function DevStationRoutes({ agentState }) {
       item.path !== '/projects' &&
       item.path !== '/workspaces' &&
       item.path !== '/environment' &&
-      item.path !== '/git'
+      item.path !== '/git' &&
+      item.path !== '/api-workbench'
   );
 
   return (
@@ -44,6 +50,13 @@ export function DevStationRoutes({ agentState }) {
         <Route path="/git/:repositoryId/branches" element={<GitBranchesPage />} />
         <Route path="/git/:repositoryId/remotes" element={<GitRemotesPage />} />
         <Route path="/git/:repositoryId/tags" element={<GitTagsPage />} />
+        <Route path="/api-workbench" element={<APIWorkbenchPage />} />
+        <Route path="/api-workbench/collections" element={<CollectionsPage />} />
+        <Route path="/api-workbench/collections/:collectionId" element={<CollectionsPage />} />
+        <Route path="/api-workbench/requests/:requestId" element={<APIWorkbenchPage />} />
+        <Route path="/api-workbench/environments" element={<EnvironmentsPage />} />
+        <Route path="/api-workbench/history" element={<HistoryPage />} />
+        <Route path="/api-workbench/import-export" element={<ImportExportPage />} />
         {plannedItems.map((item) => (
           <Route
             key={item.id}

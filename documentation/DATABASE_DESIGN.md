@@ -9,6 +9,7 @@
   - `0001_phase1_system_tables.py`: `app_settings`, `agent_sessions`
   - `0002_phase2_projects_workspaces.py`: `projects`, `project_technologies`, `workspaces`, `workspace_projects`, `activities`
   - `0003_phase5_git_repositories.py`: `repositories`
+  - `0004_phase6_api_workbench.py`: `api_secrets`, `api_collections`, `api_folders`, `api_saved_requests`, `api_environments`, `api_environment_variables`, `api_request_history`
 - **Runtime Path:** `%USERPROFILE%\.devstation\devstation.db`
 - **Pragmas Enabled:** `PRAGMA foreign_keys=ON;` and `PRAGMA journal_mode=WAL;`
 
@@ -48,6 +49,15 @@ Auditable log of real operations (`project.registered`, `project.updated`, `proj
 ### `repositories` (Phase 5)
 Registered local Git repositories linked optionally to a `Project` (`ON DELETE SET NULL`). Never stores credentials.
 - `id` (PK), `project_id` (FK -> `projects.id`, indexed), `repository_path` (unique, indexed), `normalized_path` (unique, indexed), `repository_name` (indexed), `current_branch`, `default_branch`, `latest_commit_hash`, `latest_commit_message`, `last_scanned_at`, `created_at`, `updated_at`.
+
+### API Workbench Tables (Phase 6)
+- **`api_secrets`**: Stores Windows DPAPI-encrypted secret blobs (`id`, `encrypted_blob`, `masked_hint`, timestamps). Never exposes raw values in queries or JSON responses.
+- **`api_collections`**: Saved HTTP request collections (`id`, `name`, `description`, `workspace_id` FK -> `workspaces.id` `ON DELETE SET NULL`, timestamps).
+- **`api_folders`**: Self-referential folder tree inside collections (`id`, `collection_id` FK -> `api_collections.id` `ON DELETE CASCADE`, `parent_folder_id` FK -> `api_folders.id` `ON DELETE CASCADE`, `name`, `position`, timestamps).
+- **`api_saved_requests`**: Reusable HTTP request specs (`id`, `collection_id` FK -> `api_collections.id` `ON DELETE CASCADE`, `folder_id` FK -> `api_folders.id` `ON DELETE SET NULL`, `name`, `method`, `url`, `request_configuration` JSON storing `secret_ref`, `position`, timestamps).
+- **`api_environments`**: Variable scopes (`id`, `name`, `description`, `is_active`, `scope` [`global` | `environment` | `collection`], `collection_id` FK -> `api_collections.id` `ON DELETE CASCADE`, timestamps).
+- **`api_environment_variables`**: Scoped variables (`id`, `environment_id` FK -> `api_environments.id` `ON DELETE CASCADE`, `key`, `plain_value`, `secret_id` FK -> `api_secrets.id` `ON DELETE SET NULL`, `is_sensitive`, unique `(environment_id, key)`, timestamps).
+- **`api_request_history`**: Redacted execution logs capped to 500 entries (`id`, `saved_request_id` FK `ON DELETE SET NULL`, `collection_id` FK `ON DELETE SET NULL`, `request_name`, `method`, `redacted_url`, `status_code`, `duration_ms`, `response_size`, `response_content_type`, `execution_status`, `error_message`, `redacted_request_snapshot` JSON, `assertions_summary` JSON, `executed_at`).
 
 ---
 

@@ -41,7 +41,14 @@ Security controls enforced from Phase 1 onward:
    - Require explicit confirmation for discarding changes, force-deleting branches, amending commits, and `--force-with-lease` pushes.
    - Never delete repository files on disk when unregistering a repository.
 
-9. **Future Phase Controls**
+9. **API Workbench Safeguards (Phase 6)**
+   - Restrict outbound URLs to `http://` and `https://`; enforce SSRF protections including blocking `169.254.0.0/16` metadata/link-local targets in all contexts and blocking loopback/private ranges for `remote_web` paired clients.
+   - Re-resolve DNS and validate IPs before connection and on every HTTP redirect hop (`MAX_REDIRECT_HOPS = 5`).
+   - Enforce TLS verification by default and require explicit confirmation (`confirm_insecure_tls: true`) before disabling verification.
+   - Encrypt sensitive API environment variables and request credentials using Windows DPAPI (`api_secrets`) and redact credentials from history snapshots, URLs, headers, and logs.
+   - Bound execution responses to `2 MB`, treat HTML responses as escaped source text only (never active DOM execution), validate imported Postman/OpenAPI specs without executing imported scripts/requests, and restrict multipart uploads via `devstation:dialog:select-files`.
+
+10. **Future Phase Controls**
    - Restrict filesystem operations to user-approved project roots with path traversal validation.
    - Never expose arbitrary shell execution endpoints to the renderer.
    - Never execute project scripts automatically during project discovery.

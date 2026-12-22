@@ -37,8 +37,8 @@ DevStation strictly separates responsibilities across four layers:
 - **`scripts/launch-electron.js`**: Wrapper invoked by `npm run dev:desktop` that clears `ELECTRON_RUN_AS_NODE` from inherited IDE terminal environments before spawning `electron`.
 - **`desktop/main/window.js`**: Creates `BrowserWindow` with `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`, navigation allowlisting, and popup denial. Loads `http://127.0.0.1:5173` in development and `frontend/dist/index.html` in production.
 - **`desktop/main/agentManager.js`**: Probes `http://127.0.0.1:8765/api/v1/health` before spawning `agent/venv/Scripts/python.exe -m uvicorn main:app` so externally started agents are reused rather than duplicated. Uses `taskkill /pid <pid> /T /F` on Windows during shutdown for desktop-owned agent processes.
-- **`desktop/preload/index.js`**: Exposes only `window.devstationDesktop` (`isDesktop`, `getAppInfo`, `getAgentStatus`, `restartAgent`, `selectDirectory`, `openExternalUrl`).
-- **`desktop/main/ipc/index.js`**: Handles allowlisted `devstation:*` channels including the native directory picker (`devstation:dialog:select-directory`) and HTTPS-only external documentation links (`devstation:shell:open-external`).
+- **`desktop/preload/index.js`**: Exposes only `window.devstationDesktop` (`isDesktop`, `getAppInfo`, `getAgentStatus`, `restartAgent`, `selectDirectory`, `selectFiles`, `openExternalUrl`).
+- **`desktop/main/ipc/index.js`**: Handles allowlisted `devstation:*` channels including native directory/file pickers (`devstation:dialog:select-directory`, `devstation:dialog:select-files`) and HTTPS-only external documentation links (`devstation:shell:open-external`).
 
 ---
 
@@ -55,7 +55,9 @@ DevStation strictly separates responsibilities across four layers:
 - **`agent/config.py`**: `pydantic-settings` configuration with `DEVSTATION_*` prefix, loopback binding (`127.0.0.1:8765`), and user-profile data path resolution.
 - **`agent/database/`**: Declarative base (`TimestampMixin`), engine configuration (`PRAGMA foreign_keys=ON`, `PRAGMA journal_mode=WAL`), Alembic migration runner (`alembic/` revisions `0001` and `0002`), session dependency (`get_db`), and health probe (`check_database_health`).
 - **`agent/src/core/`**: Rotating file logger with sensitive credential redaction and centralized JSON exception handlers.
-- **`agent/src/routes/` & `agent/src/services/`**: Thin HTTP/WS routes delegating to `health_service`, `project_service`, `discovery_service`, `git_service`, `system_actions`, `workspace_service`, and `environment_service`.
+- **`agent/src/routes/` & `agent/src/services/`**: Thin HTTP/WS routes delegating to `health_service`, `project_service`, `discovery_service`, `git_service`, `system_actions`, `workspace_service`, `environment_service`, `api_request_service`, `api_collection_service`, `api_environment_service`, `api_history_service`, `api_test_service`, and `api_import_export_service`.
 - **`agent/src/integrations/environment/`**: Modular tool detector registry (`BaseToolDetector`, `DetectorRegistry`, Python, Node, Java, Git, Docker, database, editor, and generic runtime detectors).
 - **`agent/src/integrations/git/`**: Machine-readable Git CLI integration (`git_runner`, `repository_detector`, `status_parser`, `diff_parser`, `git_errors`).
+- **`agent/src/integrations/http/`**: Controlled HTTPX execution client (`http_client`), URL/SSRF/DNS-rebinding/TLS validator (`request_validator`), variable scope resolver (`variable_resolver`), and bounded response parser (`response_parser`).
+- **`agent/src/utils/secret_vault.py`**: Windows DPAPI encryption/decryption and URL/header/body credential redaction utilities.
 - **`agent/src/utils/path_security.py`**: Project directory validation, path traversal prevention, and sensitive file filtering.

@@ -1,0 +1,63 @@
+.ds-req-builder {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.ds-req-builder__name-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.ds-req-builder__name {
+  max-width: 360px;
+  font-weight: 500;
+}
+
+.ds-req-builder__url-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.ds-req-builder__method {
+  width: 112px;
+  flex-shrink: 0;
+  font-weight: 600;
+}
+
+.ds-req-builder__url {
+  flex: 1;
+  min-width: 0;
+}
+
+.ds-req-builder__panel {
+  padding-top: var(--space-2);
+}
+
+.ds-req-settings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-width: 480px;
+}
+
+.ds-req-settings__warn {
+  color: var(--status-error);
+}
+
+@media (max-width: 720px) {
+  .ds-req-builder__url-bar,
+  .ds-req-builder__name-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .ds-req-builder__method,
+  .ds-req-builder__name {
+    width: 100%;
+    max-width: none;
+  }
+}

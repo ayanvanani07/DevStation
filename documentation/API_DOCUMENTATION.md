@@ -158,7 +158,43 @@ Returns service version, API/WebSocket prefixes, and runtime platform metadata.
 
 ---
 
-## 6. WebSocket Endpoints
+## 6. API Workbench Endpoints (`/api/v1/api-workbench`)
+
+| Method | Path | Purpose |
+|---|---|---|
+| `POST` | `/api/v1/api-workbench/execute` | Execute outbound HTTP request with SSRF/TLS/variable/assertion pipeline |
+| `POST` | `/api/v1/api-workbench/validate` | Validate URL, client context, and resolve template variables safely without sending |
+| `GET` | `/api/v1/api-workbench/collections` | List saved API collections with folders and requests (`?search=`) |
+| `POST` | `/api/v1/api-workbench/collections` | Create a collection |
+| `GET` | `/api/v1/api-workbench/collections/{collection_id}` | Get collection details |
+| `PATCH` | `/api/v1/api-workbench/collections/{collection_id}` | Update collection metadata |
+| `DELETE` | `/api/v1/api-workbench/collections/{collection_id}` | Delete collection and nested folders/requests |
+| `POST` | `/api/v1/api-workbench/collections/{collection_id}/folders` | Create folder inside collection |
+| `PATCH` | `/api/v1/api-workbench/collections/{collection_id}/folders/{folder_id}` | Rename/move folder |
+| `DELETE` | `/api/v1/api-workbench/collections/{collection_id}/folders/{folder_id}` | Delete folder |
+| `GET` | `/api/v1/api-workbench/requests` | List saved requests (`?collection_id=&search=`) |
+| `POST` | `/api/v1/api-workbench/requests` | Save a new HTTP request (secrets persisted in DPAPI vault) |
+| `GET` | `/api/v1/api-workbench/requests/{request_id}` | Retrieve saved request with masked secrets |
+| `PATCH` | `/api/v1/api-workbench/requests/{request_id}` | Update saved request |
+| `DELETE` | `/api/v1/api-workbench/requests/{request_id}` | Delete saved request |
+| `POST` | `/api/v1/api-workbench/requests/{request_id}/execute` | Execute a persisted request using vault credentials |
+| `POST` | `/api/v1/api-workbench/requests/{request_id}/duplicate` | Duplicate saved request (copying vault secret safely) |
+| `GET` | `/api/v1/api-workbench/environments` | List API variable environments (sensitive values masked) |
+| `POST` | `/api/v1/api-workbench/environments` | Create environment (`global`, `environment`, `collection`) |
+| `GET` | `/api/v1/api-workbench/environments/{environment_id}` | Get environment details |
+| `PATCH` | `/api/v1/api-workbench/environments/{environment_id}` | Update environment variables |
+| `DELETE` | `/api/v1/api-workbench/environments/{environment_id}` | Delete environment and secrets |
+| `POST` | `/api/v1/api-workbench/environments/{environment_id}/activate` | Set active environment |
+| `GET` | `/api/v1/api-workbench/history` | List redacted execution history (`?method=&search=&limit=`) |
+| `GET` | `/api/v1/api-workbench/history/{history_id}` | Inspect redacted request snapshot |
+| `DELETE` | `/api/v1/api-workbench/history/{history_id}` | Delete history entry |
+| `DELETE` | `/api/v1/api-workbench/history` | Clear execution history |
+| `POST` | `/api/v1/api-workbench/import` | Preview or import Postman Collection v2.1 / OpenAPI 3.x |
+| `POST` | `/api/v1/api-workbench/export` | Export saved collection as Postman v2.1 or OpenAPI 3.0.3 JSON |
+
+---
+
+## 7. WebSocket Endpoints
 
 ### `WS /ws/v1/events`
 Local event channel for real-time agent state updates.

@@ -1,0 +1,38 @@
+.ds-assertions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.ds-assertions__editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.ds-assertions__rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.ds-assertions__row {
+  display: grid;
+  grid-template-columns: 20px 180px 1fr 1fr 32px;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.ds-assertions__results {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border-primary);
+}
+
+@media (max-width: 900px) {
+  .ds-assertions__row {
+    grid-template-columns: 20px 1fr;
+  }
+}

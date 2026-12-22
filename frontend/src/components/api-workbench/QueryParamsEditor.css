@@ -1,0 +1,23 @@
+.ds-kv-editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.ds-kv-editor__empty {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.ds-kv-editor__rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.ds-kv-editor__row {
+  display: grid;
+  grid-template-columns: 20px 1fr 1fr 32px;
+  gap: var(--space-2);
+  align-items: center;
+}

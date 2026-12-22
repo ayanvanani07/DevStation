@@ -1,0 +1,50 @@
+.ds-api-history {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.ds-api-history__filters {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.ds-api-history__name {
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.ds-api-history__url {
+  font-size: 12px;
+  color: var(--text-muted);
+  max-width: 420px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ds-api-history-detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.ds-api-history-detail__meta {
+  display: flex;
+  gap: var(--space-2);
+  font-size: 12px;
+  color: var(--text-secondary);
+  word-break: break-all;
+}
+
+.ds-api-history-detail__pre {
+  margin: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-primary);
+  background: var(--bg-primary);
+  font-size: 12px;
+  max-height: 360px;
+  overflow: auto;
+}

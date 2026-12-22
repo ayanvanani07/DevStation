@@ -34,6 +34,12 @@
   - Commit creation validation, history pagination, commit inspection, branch creation/checkout/comparison/delete protection
   - Remote credential redaction, local bare remote `fetch`/`push`/`pull` conflict detection, non-fast-forward rejection, and tag CRUD
 
+- **Phase 6 Coverage (`test_api_workbench.py`):**
+  - End-to-end execution of `GET`, `POST`, `PUT`, `PATCH`, `DELETE` against a controlled local test server (`ThreadingHTTPServer`) with query params, headers, JSON bodies, form-urlencoded payloads, redirects, HTML notice checks, and declarative assertions
+  - Environment variable resolution (`global < environment < collection`), unresolved variable detection, Windows DPAPI secret storage (`api_secrets`), response masking, and history snapshot redaction
+  - SSRF blocking (`169.254.169.254` in all contexts, loopback/private IPs in `remote_web`, DNS rebinding checks), redirect hop limit, mid-redirect SSRF rejection, `2 MB` response truncation, timeout mapping (`504`), and TLS opt-out confirmation
+  - Collections, folders, saved request reuse/duplication, history CRUD, and Postman v2.1 / OpenAPI 3.x import preview/commit/export
+
 ### Frontend (`frontend/src/test/`)
 - **Framework:** `vitest` + `@testing-library/react` + `@testing-library/jest-dom` + `jsdom`
 - **Phase 1–5 Coverage:**
@@ -42,6 +48,7 @@
   - `WorkspacesPage` & `WorkspaceDetailsPage` creation, adding/removing projects (`Workspaces.test.jsx`)
   - `EnvironmentPage` loading, error/retry, summary cards, search, filters, diagnostics toggle, and manual scan (`Environment.test.jsx`)
   - `GitOverviewPage`, `GitRepositoryPage`, `GitChangesPage`, `GitHistoryPage`, `GitBranchesPage`, `GitRemotesPage`, `GitTagsPage` rendering, `DiffViewer`, error states, and destructive confirmation dialogs (`Git.test.jsx`)
+  - `APIWorkbenchPage`, `CollectionsPage`, `EnvironmentsPage`, `HistoryPage`, and `ImportExportPage` rendering, request editing, execution/error states, secret masking, clear-history confirmation, and import preview (`APIWorkbench.test.jsx`)
 
 ### Desktop & End-to-End Verification
 - Verify `npm run lint` and `npm run build` succeed with zero errors.

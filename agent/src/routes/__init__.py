@@ -2,6 +2,10 @@
 
 from fastapi import APIRouter
 
+from src.routes.api_collection_routes import router as api_collection_router
+from src.routes.api_environment_routes import router as api_environment_router
+from src.routes.api_history_routes import router as api_history_router
+from src.routes.api_workbench_routes import router as api_workbench_router
 from src.routes.environment_routes import router as environment_router
 from src.routes.git_routes import router as git_router
 from src.routes.health import router as health_router
@@ -14,3 +18,7 @@ api_router.include_router(projects_router)
 api_router.include_router(workspaces_router)
 api_router.include_router(environment_router)
 api_router.include_router(git_router)
+api_router.include_router(api_workbench_router)
+api_router.include_router(api_collection_router)
+api_router.include_router(api_environment_router)
+api_router.include_router(api_history_router)

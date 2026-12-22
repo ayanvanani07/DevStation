@@ -31,6 +31,18 @@ function registerIpcHandlers(agentManager) {
     };
   });
 
+  ipcMain.handle('devstation:dialog:select-files', async () => {
+    const parentWindow = BrowserWindow.getFocusedWindow() || BrowserWindow.getAllWindows()[0];
+    const result = await dialog.showOpenDialog(parentWindow, {
+      title: 'Select Attachment Files',
+      properties: ['openFile', 'multiSelections'],
+    });
+    return {
+      canceled: result.canceled,
+      paths: !result.canceled ? result.filePaths : [],
+    };
+  });
+
   ipcMain.handle('devstation:shell:open-external', async (_event, targetUrl) => {
     try {
       const parsed = new URL(String(targetUrl || ''));

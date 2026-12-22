@@ -101,7 +101,7 @@ export const NAVIGATION_SECTIONS = [
         path: '/api-workbench',
         icon: Send,
         phase: 6,
-        implemented: false,
+        implemented: true,
         description: 'Construct HTTP requests, manage environments, and inspect responses.',
       },
       {
@@ -232,6 +232,9 @@ export function findNavItemByPath(pathname) {
   }
   if (pathname.startsWith('/git/')) {
     return ALL_NAV_ITEMS.find((item) => item.id === 'git') || ALL_NAV_ITEMS[0];
+  }
+  if (pathname.startsWith('/api-workbench')) {
+    return ALL_NAV_ITEMS.find((item) => item.id === 'api') || ALL_NAV_ITEMS[0];
   }
   return ALL_NAV_ITEMS[0];
 }
