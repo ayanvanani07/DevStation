@@ -1,4 +1,4 @@
-import { NavLink } from 'react-router-dom';
+import { AnimatedTabs } from '../../motion';
 
 export function AssistantNav() {
   const items = [
@@ -13,17 +13,10 @@ export function AssistantNav() {
   ];
 
   return (
-    <nav className="ds-tabs" aria-label="AI Assistant sections">
-      {items.map((item) => (
-        <NavLink
-          key={item.to}
-          to={item.to}
-          end={item.end}
-          className={({ isActive }) => `ds-tab ${isActive ? 'is-active' : ''}`}
-        >
-          {item.label}
-        </NavLink>
-      ))}
-    </nav>
+    <AnimatedTabs
+      items={items}
+      layoutGroup="assistant-subnav"
+      ariaLabel="AI Assistant sections"
+    />
   );
 }

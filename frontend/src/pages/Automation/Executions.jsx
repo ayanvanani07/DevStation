@@ -1,10 +1,12 @@
+import { motion } from 'motion/react';
 import { AlertTriangle, RotateCw, Square } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
-import { resolveApiBaseUrl } from '../../services/apiClient';
+import { useLiveEvents } from '../../hooks/useLiveEvents';
+import { TRANSITIONS, useMotionPreference } from '../../motion';
 import {
   automationStatusVariant,
   cancelExecution,
@@ -22,6 +24,7 @@ export function ExecutionsPage() {
   const [selected, setSelected] = useState(null);
   const [statusFilter, setStatusFilter] = useState('');
   const [error, setError] = useState(null);
+  const { effectiveReduced } = useMotionPreference();
 
   useEffect(() => {
     let active = true;
@@ -53,42 +56,28 @@ export function ExecutionsPage() {
     };
   }, [executionId]);
 
-  useEffect(() => {
-    if (!selected || !['Running', 'Queued', 'Waiting for Approval'].includes(selected.status)) {
-      return undefined;
+  const activeExecutionRunning = Boolean(
+    selected && ['Running', 'Queued', 'Waiting for Approval'].includes(selected.status)
+  );
+
+  useLiveEvents((msg) => {
+    if (!activeExecutionRunning || !selected) return;
+    if (msg?.execution_id === selected.id) {
+      getExecution(selected.id).then(setSelected).catch(() => {});
     }
-    const baseHttp = resolveApiBaseUrl().replace(/\/api\/v1$/, '');
-    const wsUrl = baseHttp.replace(/^http/, 'ws') + '/ws/v1/events';
-    let socket = null;
-    try {
-      socket = new WebSocket(wsUrl);
-      socket.onmessage = (evt) => {
-        try {
-          const msg = JSON.parse(evt.data);
-          if (msg.execution_id === selected.id) {
-            getExecution(selected.id).then(setSelected).catch(() => {});
-          }
-        } catch {
-          // ignore malformed frames
-        }
-      };
-    } catch {
-      // ignore ws init failure
+  });
+
+  useEffect(() => {
+    if (!activeExecutionRunning || !selected?.id) {
+      return undefined;
     }
     const timer = window.setInterval(() => {
       getExecution(selected.id).then(setSelected).catch(() => {});
     }, 2000);
     return () => {
       window.clearInterval(timer);
-      if (socket) {
-        try {
-          socket.close();
-        } catch {
-          // ignore
-        }
-      }
     };
-  }, [selected]);
+  }, [activeExecutionRunning, selected?.id]);
 
   const reloadList = async (status = statusFilter) => {
     try {
@@ -158,7 +147,21 @@ export function ExecutionsPage() {
 
           <div className="ds-auto-steps">
             {(selected.step_executions || []).map((se) => (
-              <div key={se.id} className="ds-auto-step">
+              <motion.div
+                key={se.id}
+                className="ds-auto-step"
+                initial={effectiveReduced ? false : { opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={TRANSITIONS.fast}
+                style={{
+                  borderColor:
+                    se.status === 'Running'
+                      ? '#f4f4f5'
+                      : se.status === 'Failed'
+                        ? 'rgba(248, 113, 113, 0.45)'
+                        : undefined,
+                }}
+              >
                 <div className="ds-auto-step__head">
                   <div className="ds-auto-step__meta">
                     <span className="ds-auto-step__num">{se.step_order + 1}</span>
@@ -180,7 +183,7 @@ export function ExecutionsPage() {
                 {se.output_reference && (
                   <pre className="ds-quality-output" style={{ maxHeight: 200 }}>{se.output_reference}</pre>
                 )}
-              </div>
+              </motion.div>
             ))}
           </div>
         </Card>

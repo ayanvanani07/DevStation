@@ -5,7 +5,8 @@ import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
-import { apiClient, resolveApiBaseUrl } from '../../services/apiClient';
+import { apiClient } from '../../services/apiClient';
+import { useLiveEvents } from '../../hooks/useLiveEvents';
 import {
   cancelTestRun,
   clearTestHistory,
@@ -100,37 +101,27 @@ export function TestsWorkspacePage() {
     };
   }, [runId]);
 
-  // Connect to /ws/v1/events when running async to stream real-time stdout/stderr lines
+  const activeRunBusy = Boolean(activeRun && ['Queued', 'Running'].includes(activeRun.status));
+
+  useLiveEvents((msg) => {
+    if (!activeRunBusy || !activeRun) return;
+    if (msg?.run_id !== activeRun.id) return;
+    if (msg.type === 'quality.run_output') {
+      setLiveLines((prev) => [...prev.slice(-499), msg.line]);
+    } else if (msg.type === 'quality.run_completed' || msg.type === 'quality.run_canceled') {
+      getTestRun(activeRun.id).then((updated) => {
+        setActiveRun(updated);
+        setRunning(false);
+      });
+      listTestRuns({ limit: 50 }).then((list) => setRuns(Array.isArray(list) ? list : []));
+    }
+  });
+
+  // Fallback status check when WebSocket idle/unavailable during active test run
   useEffect(() => {
-    if (!activeRun || !['Queued', 'Running'].includes(activeRun.status)) {
+    if (!activeRunBusy || !activeRun?.id) {
       return undefined;
     }
-    const baseHttp = resolveApiBaseUrl().replace(/\/api\/v1$/, '');
-    const wsUrl = baseHttp.replace(/^http/, 'ws') + '/ws/v1/events';
-    let socket = null;
-    try {
-      socket = new WebSocket(wsUrl);
-      socket.onmessage = (evt) => {
-        try {
-          const msg = JSON.parse(evt.data);
-          if (msg.run_id !== activeRun.id) return;
-          if (msg.type === 'quality.run_output') {
-            setLiveLines((prev) => [...prev.slice(-499), msg.line]);
-          } else if (msg.type === 'quality.run_completed' || msg.type === 'quality.run_canceled') {
-            getTestRun(activeRun.id).then((updated) => {
-              setActiveRun(updated);
-              setRunning(false);
-            });
-            listTestRuns({ limit: 50 }).then((list) => setRuns(Array.isArray(list) ? list : []));
-          }
-        } catch {
-          // ignore malformed event payload
-        }
-      };
-    } catch {
-      // Fallback polling remains active below if WebSocket unavailable
-    }
-
     const timer = window.setInterval(() => {
       getTestRun(activeRun.id)
         .then((updated) => {
@@ -145,15 +136,8 @@ export function TestsWorkspacePage() {
 
     return () => {
       window.clearInterval(timer);
-      if (socket) {
-        try {
-          socket.close();
-        } catch {
-          // ignore close error
-        }
-      }
     };
-  }, [activeRun]);
+  }, [activeRunBusy, activeRun?.id]);
 
   const reloadHistory = async (nextStatus = statusFilter, nextSearch = searchText) => {
     try {

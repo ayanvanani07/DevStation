@@ -31,19 +31,27 @@ if (!gotLock) {
     }
   });
 
-  app.whenReady().then(async () => {
+  app.whenReady().then(() => {
     app.setName('DevStation');
     registerIpcHandlers(agentManager);
 
-    const agentStartResult = await agentManager.ensureStarted();
-    if (!agentStartResult.started) {
-      console.warn('[desktop] Agent did not become ready during startup:', agentStartResult.error);
-    }
-
+    // Performance: Show the desktop window shell immediately while starting the local
+    // FastAPI agent concurrently so cold boot renders usable feedback instead of blocking.
     mainWindow = createMainWindow(PROJECT_ROOT);
     mainWindow.on('closed', () => {
       mainWindow = null;
     });
+
+    agentManager
+      .ensureStarted()
+      .then((agentStartResult) => {
+        if (!agentStartResult.started) {
+          console.warn('[desktop] Agent did not become ready during startup:', agentStartResult.error);
+        }
+      })
+      .catch((err) => {
+        console.warn('[desktop] Unexpected error starting local agent:', err);
+      });
 
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) {

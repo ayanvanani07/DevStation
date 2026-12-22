@@ -91,7 +91,7 @@ describe('DevStation Frontend Shell', () => {
     expect(retry).toHaveBeenCalledTimes(1);
   });
 
-  it('navigates between Overview, AI Assistant, and planned module placeholder', () => {
+  it('navigates between Overview, AI Assistant, and planned module placeholder', async () => {
     const state = createAgentState();
     render(
       <MemoryRouter initialEntries={['/']}>
@@ -102,7 +102,7 @@ describe('DevStation Frontend Shell', () => {
     const assistantLinks = screen.getAllByRole('link', { name: /ai assistant/i });
     fireEvent.click(assistantLinks[0]);
 
-    expect(screen.getByRole('heading', { name: /AI Developer Assistant/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /AI Developer Assistant/i })).toBeInTheDocument();
 
     const overviewLinks = screen.getAllByRole('link', { name: /^overview$/i });
     fireEvent.click(overviewLinks[0]);

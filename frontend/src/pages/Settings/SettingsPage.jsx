@@ -9,10 +9,12 @@ import {
   RotateCcw,
   Shield,
   ShieldAlert,
+  SlidersHorizontal,
   Trash2,
   UploadCloud,
   X,
 } from 'lucide-react';
+import { MOTION_MODES, useMotionContext } from '../../motion';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
@@ -32,10 +34,12 @@ const TABS = [
   { id: 'network', label: 'Network & Auth Policy', icon: Shield },
   { id: 'backups', label: 'Database Backups', icon: DatabaseBackup },
   { id: 'diagnostics', label: 'Diagnostics & Updates', icon: Activity },
+  { id: 'motion', label: 'Motion & Accessibility', icon: SlidersHorizontal },
 ];
 
 export function SettingsPage({ agentState }) {
   const desktopMode = agentState?.isDesktop ?? isDesktopClient();
+  const { mode: motionMode, setMode: setMotionMode, effectiveReduced } = useMotionContext();
   const [tab, setTab] = useState('pairing');
   const [scopes, setScopes] = useState([]);
   const [pendingPairings, setPendingPairings] = useState([]);
@@ -803,6 +807,43 @@ export function SettingsPage({ agentState }) {
             )}
           </Card>
         </div>
+      )}
+
+      {tab === 'motion' && (
+        <Card
+          title="Motion & Reduced-Motion Accessibility"
+          subtitle="Control nonessential animations across DevStation without hiding progress indicators or status feedback."
+        >
+          <div className="set-list">
+            <div className="set-row">
+              <div>
+                <div className="set-row-title">Active Motion Profile</div>
+                <div className="set-row-meta">
+                  Current effective reduced-motion enforcement: {effectiveReduced ? 'Reduced (Instant Transitions)' : 'Active'}
+                </div>
+              </div>
+              <Badge variant={effectiveReduced ? 'muted' : 'active'}>{motionMode}</Badge>
+            </div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+              {MOTION_MODES.map((m) => (
+                <Button
+                  key={m}
+                  variant={motionMode === m ? 'primary' : 'secondary'}
+                  size="sm"
+                  onClick={() => setMotionMode(m)}
+                >
+                  {m === 'system'
+                    ? 'System Default'
+                    : m === 'reduced'
+                      ? 'Reduced Motion'
+                      : m === 'minimal'
+                        ? 'Minimal (Opacity Only)'
+                        : 'Balanced Motion'}
+                </Button>
+              ))}
+            </div>
+          </div>
+        </Card>
       )}
 
       <ConfirmDialog

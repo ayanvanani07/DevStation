@@ -5,6 +5,8 @@ from __future__ import annotations
 import platform
 import shutil
 import subprocess
+import threading
+import time
 from typing import Dict, List, Optional
 
 import httpx
@@ -25,41 +27,61 @@ from src.ai.schemas import (
 from src.models.ai_assistant import AIModelRecord, AIProviderConfig
 
 
+_GPU_CACHE_LOCK = threading.Lock()
+_GPU_CACHE_DATA: Optional[Dict[str, object]] = None
+_GPU_CACHE_TS: float = 0.0
+_GPU_CACHE_TTL_SECONDS = 15.0
+
+
 def _probe_nvidia_gpu() -> Dict[str, object]:
-    """Safely inspect NVIDIA GPU VRAM, driver & utilization using nvidia-smi if present."""
+    """Safely inspect NVIDIA GPU VRAM, driver & utilization using nvidia-smi with a 15s TTL cache."""
+    global _GPU_CACHE_DATA, _GPU_CACHE_TS
+    now_mono = time.monotonic()
+    with _GPU_CACHE_LOCK:
+        if _GPU_CACHE_DATA is not None and (now_mono - _GPU_CACHE_TS) < _GPU_CACHE_TTL_SECONDS:
+            return dict(_GPU_CACHE_DATA)
+
     exe = shutil.which("nvidia-smi")
     if not exe:
-        return {"detected": False}
-    try:
-        proc = subprocess.run(
-            [
-                exe,
-                "--query-gpu=name,memory.total,memory.free,driver_version,utilization.gpu",
-                "--format=csv,noheader,nounits",
-            ],
-            capture_output=True,
-            text=True,
-            timeout=3,
-            check=False,
-        )
-        if proc.returncode != 0 or not proc.stdout.strip():
-            return {"detected": False}
-        parts = [p.strip() for p in proc.stdout.splitlines()[0].split(",")]
-        if len(parts) < 4:
-            return {"detected": False}
-        vram_total = int(float(parts[1])) if parts[1] else None
-        vram_free = int(float(parts[2])) if parts[2] else None
-        util = float(parts[4]) if len(parts) >= 5 and parts[4] else None
-        return {
-            "detected": True,
-            "name": parts[0],
-            "vram_total_mb": vram_total,
-            "vram_free_mb": vram_free,
-            "driver": parts[3],
-            "util": util,
-        }
-    except Exception:
-        return {"detected": False}
+        result: Dict[str, object] = {"detected": False}
+    else:
+        try:
+            proc = subprocess.run(
+                [
+                    exe,
+                    "--query-gpu=name,memory.total,memory.free,driver_version,utilization.gpu",
+                    "--format=csv,noheader,nounits",
+                ],
+                capture_output=True,
+                text=True,
+                timeout=3,
+                check=False,
+            )
+            if proc.returncode != 0 or not proc.stdout.strip():
+                result = {"detected": False}
+            else:
+                parts = [p.strip() for p in proc.stdout.splitlines()[0].split(",")]
+                if len(parts) < 4:
+                    result = {"detected": False}
+                else:
+                    vram_total = int(float(parts[1])) if parts[1] else None
+                    vram_free = int(float(parts[2])) if parts[2] else None
+                    util = float(parts[4]) if len(parts) >= 5 and parts[4] else None
+                    result = {
+                        "detected": True,
+                        "name": parts[0],
+                        "vram_total_mb": vram_total,
+                        "vram_free_mb": vram_free,
+                        "driver": parts[3],
+                        "util": util,
+                    }
+        except Exception:
+            result = {"detected": False}
+
+    with _GPU_CACHE_LOCK:
+        _GPU_CACHE_DATA = dict(result)
+        _GPU_CACHE_TS = time.monotonic()
+    return dict(result)
 
 
 def detect_hardware_profile() -> HardwareProfileSchema:

@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.0.0-rc.1+ui-motion] — UI/UX Performance & Motion Engineering Upgrade (2026-12-23)
+
+### Added & Improved
+- **Centralized Motion System (`frontend/src/motion/`):** Integrated `motion` (`MotionConfig`, `AnimatePresence`, `AnimatedPage`, `AnimatedModal`, `AnimatedDrawer`, `AnimatedDropdown`, `AnimatedAccordion`, `AnimatedTabs`, `ToastProvider`, `TopProgressBar` via `nprogress`, `EmptyState` with lazy `dotLottie`, `AnimatedCounter`, and domain skeleton variants).
+- **Code Splitting & Bundle Optimization (`App.jsx`, `vite.config.js`):** Lazy-loaded module routes with Rollup vendor chunking, reducing the primary entry JS chunk from `1,354.13 KB` down to `76.91 KB` with zero Vite chunk size warnings.
+- **Public Product Showcase (`/showcase`):** Lazy-loaded `GSAP + ScrollTrigger` storytelling route respecting reduced-motion settings and cleaning up contexts cleanly.
+- **Runtime Performance:** Consolidated duplicate `/ws/v1/events` WebSockets onto `useLiveEvents.js`, batched terminal fallback updates (`32ms`), cached `nvidia-smi` GPU probing (`15s` TTL), and decoupled Electron window creation from synchronous agent startup blocking.
+- **Accessibility:** Added user-selectable `System Default | Reduced | Minimal | Balanced` motion profiles under Settings alongside OS `prefers-reduced-motion` support and Escape/focus-restoring dialogs.
+
 ## [1.0.0-rc.1+phase21-universal] — Phase 21 Universal AI: Free, Local-First Developer & Software Control (2026-12-22)
 
 ### Added

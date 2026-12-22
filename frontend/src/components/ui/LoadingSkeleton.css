@@ -78,7 +78,50 @@
 .ds-skel-label {
   font-size: 12px;
   color: var(--text-secondary);
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 8px;
+}
+
+.ds-skel-timeline-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 6px 0;
+}
+
+.ds-skel-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--border-secondary);
+  margin-top: 3px;
+}
+
+.ds-skel-chart {
+  min-height: 180px;
+}
+
+.ds-skel-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  height: 120px;
+  margin-top: 10px;
+}
+
+.ds-skel-bar {
+  flex: 1;
+  border-radius: 4px 4px 0 0;
+  background: var(--surface-secondary);
+}
+
+.ds-skel-workflow {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ds-skel-workflow-node {
+  max-width: 460px;
 }

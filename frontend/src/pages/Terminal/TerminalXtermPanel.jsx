@@ -25,6 +25,8 @@ export function TerminalXtermPanel({
   const termRef = useRef(null);
   const fitRef = useRef(null);
   const wsRef = useRef(null);
+  const pendingFallbackRef = useRef('');
+  const flushTimerRef = useRef(null);
 
   const [wsStatus, setWsStatus] = useState('connecting');
   const [xtermReady, setXtermReady] = useState(false);
@@ -115,7 +117,18 @@ export function TerminalXtermPanel({
         if (termRef.current) {
           termRef.current.write(text);
         }
-        setFallbackLog((prev) => (prev + text).slice(-16000));
+        // Batch fallback text state updates every ~32ms so heavy PTY output never triggers per-line React re-renders
+        pendingFallbackRef.current += text;
+        if (!flushTimerRef.current) {
+          flushTimerRef.current = window.setTimeout(() => {
+            const chunk = pendingFallbackRef.current;
+            pendingFallbackRef.current = '';
+            flushTimerRef.current = null;
+            if (chunk) {
+              setFallbackLog((prev) => (prev + chunk).slice(-16000));
+            }
+          }, 32);
+        }
       },
       onExit: (msg) => {
         setWsStatus('exited');
@@ -139,6 +152,10 @@ export function TerminalXtermPanel({
     wsRef.current = ws;
 
     return () => {
+      if (flushTimerRef.current) {
+        window.clearTimeout(flushTimerRef.current);
+        flushTimerRef.current = null;
+      }
       if (resizeObserver) resizeObserver.disconnect();
       if (ws) {
         try {
