@@ -4,6 +4,7 @@ import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
+import { LoadingSkeleton } from '../../components/ui/LoadingSkeleton';
 import { normalizeApiError } from '../../services/apiClient';
 import { fetchProcesses, stopOwnedProcess } from '../../services/terminalServerService';
 import './ProcessesPorts.css';
@@ -76,7 +77,7 @@ export function ProcessesPage() {
           </p>
         </div>
         <Button variant="secondary" size="sm" onClick={load} disabled={loading}>
-          <RefreshCw size={14} /> Refresh
+          <RefreshCw size={14} className={loading ? 'ds-spin' : ''} /> Refresh
         </Button>
       </div>
 
@@ -109,61 +110,65 @@ export function ProcessesPage() {
         </div>
       </Card>
 
-      <Card title={`Active Processes (${data.total || 0} · ${data.devstation_owned_count || 0} owned by DevStation)`}>
-        <div className="ds-pp-table-wrap">
-          <table className="ds-pp-table">
-            <thead>
-              <tr>
-                <th>Process</th>
-                <th>PID</th>
-                <th>Category</th>
-                <th>CPU %</th>
-                <th>Memory</th>
-                <th>Project</th>
-                <th>Ownership / Control</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(data.items || data.processes || []).map((proc) => (
-                <tr key={proc.pid}>
-                  <td>
-                    <div className="ds-pp-name">
-                      <Cpu size={13} /> <strong>{proc.name}</strong>
-                    </div>
-                    {proc.command_summary && (
-                      <code className="ds-pp-cmd">{proc.command_summary}</code>
-                    )}
-                  </td>
-                  <td>{proc.pid}</td>
-                  <td>
-                    <Badge variant="neutral">{proc.category}</Badge>
-                  </td>
-                  <td>{proc.cpu_percent?.toFixed?.(1) ?? '0.0'}%</td>
-                  <td>{proc.memory_mb?.toFixed?.(1) ?? '0.0'} MB</td>
-                  <td>{proc.project_name || '—'}</td>
-                  <td>
-                    {proc.owned_by_devstation || proc.can_stop ? (
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        onClick={() => setConfirmStop(proc)}
-                      >
-                        <Square size={11} /> Stop Owned
-                      </Button>
-                    ) : (
-                      <Badge variant="neutral">
-                        {proc.is_protected || proc.category === 'system' || proc.pid === 0 || proc.pid === 4
-                          ? 'System Protected'
-                          : 'External (Read-only)'}
-                      </Badge>
-                    )}
-                  </td>
+      {loading ? (
+        <LoadingSkeleton variant="table" count={6} label="Inspecting active OS processes..." />
+      ) : (
+        <Card title={`Active Processes (${data.total || 0} · ${data.devstation_owned_count || 0} owned by DevStation)`}>
+          <div className="ds-pp-table-wrap">
+            <table className="ds-pp-table">
+              <thead>
+                <tr>
+                  <th>Process</th>
+                  <th>PID</th>
+                  <th>Category</th>
+                  <th>CPU %</th>
+                  <th>Memory</th>
+                  <th>Project</th>
+                  <th>Ownership / Control</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </Card>
+              </thead>
+              <tbody>
+                {(data.items || data.processes || []).map((proc) => (
+                  <tr key={proc.pid}>
+                    <td>
+                      <div className="ds-pp-name">
+                        <Cpu size={13} /> <strong>{proc.name}</strong>
+                      </div>
+                      {proc.command_summary && (
+                        <code className="ds-pp-cmd">{proc.command_summary}</code>
+                      )}
+                    </td>
+                    <td>{proc.pid}</td>
+                    <td>
+                      <Badge variant="neutral">{proc.category}</Badge>
+                    </td>
+                    <td>{proc.cpu_percent?.toFixed?.(1) ?? '0.0'}%</td>
+                    <td>{proc.memory_mb?.toFixed?.(1) ?? '0.0'} MB</td>
+                    <td>{proc.project_name || '—'}</td>
+                    <td>
+                      {proc.owned_by_devstation || proc.can_stop ? (
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => setConfirmStop(proc)}
+                        >
+                          <Square size={11} /> Stop Owned
+                        </Button>
+                      ) : (
+                        <Badge variant="neutral">
+                          {proc.is_protected || proc.category === 'system' || proc.pid === 0 || proc.pid === 4
+                            ? 'System Protected'
+                            : 'External (Read-only)'}
+                        </Badge>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      )}
 
       <ConfirmDialog
         open={Boolean(confirmStop)}

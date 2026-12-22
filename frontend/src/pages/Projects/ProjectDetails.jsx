@@ -282,6 +282,8 @@ export function ProjectDetailsPage() {
         ))}
       </nav>
 
+      <div key={activeTab} className="ds-section-animate">
+
       {activeTab === 'overview' && (
         <div className="ds-detail-grid">
           <Card title="Summary" subtitle="Stored project metadata">
@@ -626,6 +628,7 @@ export function ProjectDetailsPage() {
           )}
         </Card>
       )}
+      </div>
 
       <ProjectFormModal
         open={editOpen}

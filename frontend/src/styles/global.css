@@ -70,3 +70,181 @@ pre,
 ::-webkit-scrollbar-thumb:hover {
   background: var(--border-secondary);
 }
+
+/* Global Motion & Loading Animations */
+@keyframes ds-page-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.994);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes ds-section-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes ds-card-cascade {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes ds-backdrop-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes ds-modal-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes ds-route-sweep {
+  0% {
+    transform: scaleX(0);
+    opacity: 0.9;
+  }
+  65% {
+    transform: scaleX(0.88);
+    opacity: 0.8;
+  }
+  100% {
+    transform: scaleX(1);
+    opacity: 0;
+  }
+}
+
+@keyframes ds-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+@keyframes ds-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes ds-pulse-ring {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.45);
+  }
+  60% {
+    box-shadow: 0 0 0 5px rgba(16, 185, 129, 0);
+  }
+}
+
+.ds-page-transition {
+  animation: ds-page-enter 320ms var(--ease-out-expo) both;
+}
+
+.ds-section-animate {
+  animation: ds-section-enter 260ms var(--ease-smooth) both;
+}
+
+.ds-tabs + *,
+.ds-detail-grid,
+.ds-servers-summary,
+.ds-servers-grid,
+.ds-terminal-body,
+.ds-terminal-drawer {
+  animation: ds-section-enter 260ms var(--ease-smooth) both;
+}
+
+.ds-servers-grid > .ds-card,
+.ds-servers-summary > .ds-card,
+.ds-detail-grid > .ds-card,
+.ds-projects__grid > * {
+  animation: ds-card-cascade 320ms var(--ease-out-expo) both;
+}
+
+.ds-servers-grid > .ds-card:nth-child(2),
+.ds-servers-summary > .ds-card:nth-child(2),
+.ds-detail-grid > .ds-card:nth-child(2),
+.ds-projects__grid > *:nth-child(2) {
+  animation-delay: 40ms;
+}
+
+.ds-servers-grid > .ds-card:nth-child(3),
+.ds-servers-summary > .ds-card:nth-child(3),
+.ds-detail-grid > .ds-card:nth-child(3),
+.ds-projects__grid > *:nth-child(3) {
+  animation-delay: 80ms;
+}
+
+.ds-servers-grid > .ds-card:nth-child(4),
+.ds-servers-summary > .ds-card:nth-child(4),
+.ds-detail-grid > .ds-card:nth-child(4),
+.ds-projects__grid > *:nth-child(4) {
+  animation-delay: 120ms;
+}
+
+.ds-servers-grid > .ds-card:nth-child(n + 5),
+.ds-projects__grid > *:nth-child(n + 5) {
+  animation-delay: 150ms;
+}
+
+.ds-tab,
+.ds-btn,
+.ds-input,
+.ds-banner {
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast),
+    transform var(--transition-fast),
+    opacity var(--transition-fast);
+}
+
+.ds-banner {
+  animation: ds-section-enter 220ms var(--ease-smooth) both;
+}
+
+.ds-dot--online {
+  animation: ds-pulse-ring 2s ease-out infinite;
+}
+
+.ds-spin {
+  animation: ds-spin 900ms linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

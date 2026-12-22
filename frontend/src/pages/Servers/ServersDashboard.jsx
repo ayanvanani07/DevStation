@@ -18,6 +18,7 @@ import { Modal } from '../../components/common/Modal';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
+import { LoadingSkeleton } from '../../components/ui/LoadingSkeleton';
 import { normalizeApiError } from '../../services/apiClient';
 import { fetchProjects } from '../../services/projectService';
 import {
@@ -243,7 +244,7 @@ export function ServersDashboardPage() {
             <Plus size={14} /> Register Server
           </Button>
           <Button variant="secondary" size="sm" onClick={loadServers} disabled={loading}>
-            <RefreshCw size={14} /> Refresh
+            <RefreshCw size={14} className={loading ? 'ds-spin' : ''} /> Refresh
           </Button>
         </div>
       </div>
@@ -271,7 +272,7 @@ export function ServersDashboardPage() {
       </div>
 
       {loading ? (
-        <Card>Loading registered local servers...</Card>
+        <LoadingSkeleton variant="cards" count={4} label="Loading registered local servers..." />
       ) : servers.length === 0 ? (
         <Card className="ds-empty-box">
           <h3>No Local Servers Registered</h3>

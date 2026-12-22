@@ -104,7 +104,11 @@
   font-size: 13px;
   font-weight: 500;
   border: 1px solid transparent;
-  transition: background-color var(--transition-fast), color var(--transition-fast);
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast),
+    border-color var(--transition-fast),
+    transform var(--transition-fast);
 }
 
 .ds-sidebar--collapsed .ds-sidebar__link {
@@ -115,6 +119,7 @@
 .ds-sidebar__link:hover {
   background-color: var(--surface-primary);
   color: var(--text-primary);
+  transform: translateX(2px);
 }
 
 .ds-sidebar__link--active {

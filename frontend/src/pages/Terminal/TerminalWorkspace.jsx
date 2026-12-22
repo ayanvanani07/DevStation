@@ -19,6 +19,7 @@ import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
+import { LoadingSkeleton } from '../../components/ui/LoadingSkeleton';
 import { normalizeApiError } from '../../services/apiClient';
 import { fetchProjects } from '../../services/projectService';
 import {
@@ -305,7 +306,7 @@ export function TerminalWorkspacePage() {
             <Settings size={14} /> Profiles
           </Button>
           <Button variant="secondary" size="sm" onClick={loadWorkspace} disabled={loading}>
-            <RefreshCw size={14} /> Refresh
+            <RefreshCw size={14} className={loading ? 'ds-spin' : ''} /> Refresh
           </Button>
         </div>
       </div>
@@ -503,7 +504,10 @@ export function TerminalWorkspacePage() {
         </div>
       )}
 
-      <div className="ds-terminal-body">
+      {loading && sessions.length === 0 ? (
+        <LoadingSkeleton variant="cards" count={3} label="Detecting Windows shells and loading terminal workspace..." />
+      ) : (
+        <div className="ds-terminal-body">
         <div
           className={`ds-terminal-stage ds-terminal-stage--${layoutMode}`}
           style={
@@ -559,7 +563,7 @@ export function TerminalWorkspacePage() {
         </div>
 
         {sidePanel !== 'none' && (
-          <Card className="ds-terminal-sidebar">
+          <Card key={sidePanel} className="ds-terminal-sidebar ds-section-animate">
             {sidePanel === 'presets' ? (
               <div className="ds-terminal-drawer">
                 <div className="ds-terminal-drawer__head">
@@ -658,6 +662,7 @@ export function TerminalWorkspacePage() {
           </Card>
         )}
       </div>
+      )}
 
       <TerminalProfileModal
         open={profileModalOpen}

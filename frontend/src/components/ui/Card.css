@@ -4,6 +4,15 @@
   border-radius: var(--radius-md);
   display: flex;
   flex-direction: column;
+  transition:
+    border-color var(--transition-base),
+    background-color var(--transition-base),
+    transform var(--transition-base),
+    box-shadow var(--transition-base);
+}
+
+.ds-card:hover {
+  border-color: var(--border-secondary);
 }
 
 .ds-card__header {

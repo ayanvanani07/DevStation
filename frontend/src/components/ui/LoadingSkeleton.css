@@ -1,0 +1,84 @@
+.ds-skel-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  animation: ds-section-enter 220ms var(--ease-smooth) both;
+}
+
+.ds-skel-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 14px;
+}
+
+.ds-skel-card {
+  padding: 16px;
+  background-color: var(--surface-primary);
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-md);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ds-skel-line {
+  height: 12px;
+  border-radius: 6px;
+  background: linear-gradient(
+    90deg,
+    #18181b 0%,
+    #27272a 45%,
+    #3f3f46 50%,
+    #27272a 55%,
+    #18181b 100%
+  );
+  background-size: 200% 100%;
+  animation: ds-shimmer 1.5s ease-in-out infinite;
+}
+
+.ds-skel-line--title {
+  height: 16px;
+  width: 55%;
+}
+
+.ds-skel-line--wide {
+  width: 90%;
+}
+
+.ds-skel-line--mid {
+  width: 70%;
+}
+
+.ds-skel-line--short {
+  width: 40%;
+}
+
+.ds-skel-table {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  background-color: var(--surface-primary);
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-md);
+}
+
+.ds-skel-row {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border-primary);
+}
+
+.ds-skel-row:last-child {
+  border-bottom: none;
+}
+
+.ds-skel-label {
+  font-size: 12px;
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}

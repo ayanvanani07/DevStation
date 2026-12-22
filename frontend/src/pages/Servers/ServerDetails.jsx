@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router-dom';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
+import { LoadingSkeleton } from '../../components/ui/LoadingSkeleton';
 import { normalizeApiError } from '../../services/apiClient';
 import {
   fetchLocalServer,
@@ -62,7 +63,7 @@ export function ServerDetailsPage() {
     }
   }
 
-  if (loading) return <Card>Loading server details...</Card>;
+  if (loading) return <LoadingSkeleton variant="cards" count={2} label="Loading server details..." />;
   if (!server) return <Card>{error || 'Server not found.'}</Card>;
 
   return (

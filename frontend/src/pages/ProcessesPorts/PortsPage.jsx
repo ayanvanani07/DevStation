@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
+import { LoadingSkeleton } from '../../components/ui/LoadingSkeleton';
 import { normalizeApiError } from '../../services/apiClient';
 import { checkPortConflict, fetchListeningPorts } from '../../services/terminalServerService';
 import './ProcessesPorts.css';
@@ -72,7 +73,7 @@ export function PortsPage() {
           </p>
         </div>
         <Button variant="secondary" size="sm" onClick={load} disabled={loading}>
-          <RefreshCw size={14} /> Refresh
+          <RefreshCw size={14} className={loading ? 'ds-spin' : ''} /> Refresh
         </Button>
       </div>
 
@@ -120,47 +121,51 @@ export function PortsPage() {
         </div>
       </Card>
 
-      <Card title={`Active Listening Sockets (${ports.length})`}>
-        <div className="ds-pp-table-wrap">
-          <table className="ds-pp-table">
-            <thead>
-              <tr>
-                <th>Port</th>
-                <th>Protocol</th>
-                <th>Bind Address</th>
-                <th>Process</th>
-                <th>PID</th>
-                <th>DevStation Server</th>
-                <th>Project</th>
-              </tr>
-            </thead>
-            <tbody>
-              {ports.map((item, idx) => (
-                <tr key={`${item.protocol}-${item.local_address}-${item.port}-${item.pid}-${idx}`}>
-                  <td><strong>:{item.port}</strong></td>
-                  <td><Badge variant="neutral">{item.protocol}</Badge></td>
-                  <td><code>{item.local_address}</code></td>
-                  <td>
-                    {item.process_name || 'Unknown'}{' '}
-                    {item.owned_by_devstation && <Badge variant="success">DevStation</Badge>}
-                  </td>
-                  <td>{item.pid || '—'}</td>
-                  <td>
-                    {item.associated_server_id ? (
-                      <Link to={`/servers/${item.associated_server_id}`}>
-                        {item.associated_server_name}
-                      </Link>
-                    ) : (
-                      '—'
-                    )}
-                  </td>
-                  <td>{item.associated_project_name || '—'}</td>
+      {loading ? (
+        <LoadingSkeleton variant="table" count={5} label="Scanning listening TCP/UDP ports..." />
+      ) : (
+        <Card title={`Active Listening Sockets (${ports.length})`}>
+          <div className="ds-pp-table-wrap">
+            <table className="ds-pp-table">
+              <thead>
+                <tr>
+                  <th>Port</th>
+                  <th>Protocol</th>
+                  <th>Bind Address</th>
+                  <th>Process</th>
+                  <th>PID</th>
+                  <th>DevStation Server</th>
+                  <th>Project</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </Card>
+              </thead>
+              <tbody>
+                {ports.map((item, idx) => (
+                  <tr key={`${item.protocol}-${item.local_address}-${item.port}-${item.pid}-${idx}`}>
+                    <td><strong>:{item.port}</strong></td>
+                    <td><Badge variant="neutral">{item.protocol}</Badge></td>
+                    <td><code>{item.local_address}</code></td>
+                    <td>
+                      {item.process_name || 'Unknown'}{' '}
+                      {item.owned_by_devstation && <Badge variant="success">DevStation</Badge>}
+                    </td>
+                    <td>{item.pid || '—'}</td>
+                    <td>
+                      {item.associated_server_id ? (
+                        <Link to={`/servers/${item.associated_server_id}`}>
+                          {item.associated_server_name}
+                        </Link>
+                      ) : (
+                        '—'
+                      )}
+                    </td>
+                    <td>{item.associated_project_name || '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      )}
     </div>
   );
 }

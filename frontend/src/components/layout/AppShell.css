@@ -16,6 +16,19 @@
   flex: 1;
   padding: var(--space-6);
   overflow-y: auto;
+  position: relative;
+}
+
+.ds-shell__route-bar {
+  position: sticky;
+  top: calc(-1 * var(--space-6));
+  height: 2px;
+  margin-bottom: -2px;
+  background: linear-gradient(90deg, rgba(244, 244, 245, 0.2), #f4f4f5, rgba(244, 244, 245, 0.2));
+  transform-origin: left center;
+  animation: ds-route-sweep 420ms var(--ease-out-expo) both;
+  pointer-events: none;
+  z-index: 20;
 }
 
 .ds-shell__container {

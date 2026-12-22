@@ -7,9 +7,16 @@
   font-weight: 500;
   cursor: pointer;
   border: 1px solid var(--border-primary);
-  transition: background-color var(--transition-fast), border-color var(--transition-fast),
-    color var(--transition-fast);
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast),
+    transform var(--transition-fast);
   white-space: nowrap;
+}
+
+.ds-btn:active:not(:disabled) {
+  transform: scale(0.98);
 }
 
 .ds-btn:disabled {

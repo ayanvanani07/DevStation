@@ -5,6 +5,7 @@ import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
+import { LoadingSkeleton } from '../../components/ui/LoadingSkeleton';
 import { normalizeApiError } from '../../services/apiClient';
 import {
   createServerGroup,
@@ -169,7 +170,7 @@ export function ServerGroupsPage() {
       </Card>
 
       {loading ? (
-        <Card>Loading server groups...</Card>
+        <LoadingSkeleton variant="cards" count={2} label="Loading server groups..." />
       ) : (
         <div className="ds-servers-grid">
           {groups.map((grp) => (
