@@ -1,0 +1,211 @@
+import { Save } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Button } from '../../components/ui/Button';
+import { Card } from '../../components/ui/Card';
+import { LoadingSkeleton } from '../../components/ui/LoadingSkeleton';
+import {
+  fetchAISettings,
+  normalizeApiError,
+  updateAISettings,
+} from '../../services/aiService';
+import { AssistantNav } from './AssistantNav';
+import './Assistant.css';
+
+export function AssistantSettingsPage() {
+  const [settings, setSettings] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState(null);
+  const [notice, setNotice] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    fetchAISettings()
+      .then((data) => {
+        if (!active) return;
+        setSettings(data);
+        setLoading(false);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setError(normalizeApiError(err));
+        setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  async function handleSave(e) {
+    e.preventDefault();
+    if (!settings) return;
+    setSaving(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const updated = await updateAISettings({
+        enabled: settings.enabled,
+        temperature: Number(settings.temperature),
+        max_tokens: Number(settings.max_tokens),
+        timeout_seconds: Number(settings.timeout_seconds),
+        stream_enabled: settings.stream_enabled,
+        allow_external_providers: settings.allow_external_providers,
+        allow_project_context: settings.allow_project_context,
+        redact_secrets: settings.redact_secrets,
+        max_context_chars: Number(settings.max_context_chars),
+        retention_days: Number(settings.retention_days),
+        monthly_token_limit: settings.monthly_token_limit ? Number(settings.monthly_token_limit) : 0,
+      });
+      setSettings(updated);
+      setNotice('AI Assistant preferences saved.');
+    } catch (err) {
+      setError(normalizeApiError(err));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="ds-ai-page">
+      <div className="ds-page-header">
+        <div>
+          <h1 className="ds-page-title">AI Settings &amp; Privacy</h1>
+          <p className="ds-page-subtitle">
+            Control whether AI is active, restrict inference to local providers only, enforce secret redaction, and configure retention limits.
+          </p>
+        </div>
+      </div>
+
+      <AssistantNav />
+
+      {error && <div className="ds-banner ds-banner--error">{error}</div>}
+      {notice && <div className="ds-banner ds-banner--info">{notice}</div>}
+
+      {loading || !settings ? (
+        <LoadingSkeleton variant="cards" count={2} label="Loading AI privacy & model settings..." />
+      ) : (
+        <Card title="Privacy, Limits & Generation Defaults">
+          <form className="ds-server-form" onSubmit={handleSave}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <label className="ds-checkbox">
+                <input
+                  type="checkbox"
+                  checked={settings.enabled}
+                  onChange={(e) => setSettings((p) => ({ ...p, enabled: e.target.checked }))}
+                />
+                <span>Enable AI Assistant features across DevStation</span>
+              </label>
+              <label className="ds-checkbox">
+                <input
+                  type="checkbox"
+                  checked={settings.allow_external_providers}
+                  onChange={(e) => setSettings((p) => ({ ...p, allow_external_providers: e.target.checked }))}
+                />
+                <span>Allow external AI API providers (uncheck to strictly enforce local-only Ollama inference)</span>
+              </label>
+              <label className="ds-checkbox">
+                <input
+                  type="checkbox"
+                  checked={settings.allow_project_context}
+                  onChange={(e) => setSettings((p) => ({ ...p, allow_project_context: e.target.checked }))}
+                />
+                <span>Allow explicit user-selected project files, Git diffs, and logs in AI prompts</span>
+              </label>
+              <label className="ds-checkbox">
+                <input
+                  type="checkbox"
+                  checked={settings.redact_secrets}
+                  onChange={(e) => setSettings((p) => ({ ...p, redact_secrets: e.target.checked }))}
+                />
+                <span>Automatically scan and redact detected secrets/tokens before sending AI context</span>
+              </label>
+              <label className="ds-checkbox">
+                <input
+                  type="checkbox"
+                  checked={settings.stream_enabled}
+                  onChange={(e) => setSettings((p) => ({ ...p, stream_enabled: e.target.checked }))}
+                />
+                <span>Stream responses progressively over Server-Sent Events</span>
+              </label>
+            </div>
+
+            <div className="ds-form-grid">
+              <label className="ds-field">
+                <span>Temperature</span>
+                <input
+                  type="number"
+                  step="0.1"
+                  min={0}
+                  max={2}
+                  className="ds-input"
+                  value={settings.temperature}
+                  onChange={(e) => setSettings((p) => ({ ...p, temperature: e.target.value }))}
+                />
+              </label>
+              <label className="ds-field">
+                <span>Max Output Tokens</span>
+                <input
+                  type="number"
+                  min={64}
+                  max={32768}
+                  className="ds-input"
+                  value={settings.max_tokens}
+                  onChange={(e) => setSettings((p) => ({ ...p, max_tokens: e.target.value }))}
+                />
+              </label>
+              <label className="ds-field">
+                <span>Timeout (seconds)</span>
+                <input
+                  type="number"
+                  min={5}
+                  max={180}
+                  className="ds-input"
+                  value={settings.timeout_seconds}
+                  onChange={(e) => setSettings((p) => ({ ...p, timeout_seconds: e.target.value }))}
+                />
+              </label>
+              <label className="ds-field">
+                <span>Max Context Characters</span>
+                <input
+                  type="number"
+                  min={1000}
+                  max={200000}
+                  className="ds-input"
+                  value={settings.max_context_chars}
+                  onChange={(e) => setSettings((p) => ({ ...p, max_context_chars: e.target.value }))}
+                />
+              </label>
+              <label className="ds-field">
+                <span>Monthly Token Limit Warning (0 = none)</span>
+                <input
+                  type="number"
+                  min={0}
+                  className="ds-input"
+                  value={settings.monthly_token_limit ?? 0}
+                  onChange={(e) => setSettings((p) => ({ ...p, monthly_token_limit: e.target.value }))}
+                />
+              </label>
+              <label className="ds-field">
+                <span>Retention (days)</span>
+                <input
+                  type="number"
+                  min={1}
+                  max={3650}
+                  className="ds-input"
+                  value={settings.retention_days}
+                  onChange={(e) => setSettings((p) => ({ ...p, retention_days: e.target.value }))}
+                />
+              </label>
+            </div>
+
+            <div>
+              <Button type="submit" variant="primary" size="sm" disabled={saving}>
+                <Save size={14} /> {saving ? 'Saving...' : 'Save AI Settings'}
+              </Button>
+            </div>
+          </form>
+        </Card>
+      )}
+    </div>
+  );
+}

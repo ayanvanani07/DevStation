@@ -1,0 +1,267 @@
+import { Check, PlugZap, Plus, Trash2 } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { ConfirmDialog } from '../../components/common/ConfirmDialog';
+import { Badge } from '../../components/ui/Badge';
+import { Button } from '../../components/ui/Button';
+import { Card } from '../../components/ui/Card';
+import { LoadingSkeleton } from '../../components/ui/LoadingSkeleton';
+import {
+  createAIProvider,
+  deleteAIProvider,
+  fetchAIProviders,
+  fetchProviderTypes,
+  normalizeApiError,
+  testAIProvider,
+  updateAIProvider,
+} from '../../services/aiService';
+import { AssistantNav } from './AssistantNav';
+import './Assistant.css';
+
+export function ProvidersPage() {
+  const [providers, setProviders] = useState([]);
+  const [types, setTypes] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [testingId, setTestingId] = useState(null);
+  const [error, setError] = useState(null);
+  const [notice, setNotice] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+
+  const [form, setForm] = useState({
+    name: '',
+    provider_type: 'ollama',
+    base_url: 'http://127.0.0.1:11434',
+    api_key: '',
+    default_model: '',
+    is_default: true,
+  });
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([fetchAIProviders(), fetchProviderTypes().catch(() => [])])
+      .then(([provList, typeList]) => {
+        if (!active) return;
+        setProviders(provList || []);
+        setTypes(typeList || []);
+        setLoading(false);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setError(normalizeApiError(err));
+        setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  async function handleAddProvider(e) {
+    e.preventDefault();
+    setError(null);
+    setNotice(null);
+    try {
+      const created = await createAIProvider({
+        name: form.name.trim(),
+        provider_type: form.provider_type,
+        base_url: form.base_url.trim() || null,
+        api_key: form.api_key.trim() || null,
+        default_model: form.default_model.trim() || null,
+        is_default: form.is_default,
+      });
+      setProviders((prev) => [...prev, created]);
+      setForm({
+        name: '',
+        provider_type: 'ollama',
+        base_url: 'http://127.0.0.1:11434',
+        api_key: '',
+        default_model: '',
+        is_default: false,
+      });
+      setNotice(`Registered provider '${created.name}'. Click "Test Connection" to discover models.`);
+    } catch (err) {
+      setError(normalizeApiError(err));
+    }
+  }
+
+  async function handleTest(prov) {
+    setTestingId(prov.id);
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await testAIProvider(prov.id);
+      const updated = await fetchAIProviders();
+      setProviders(updated || []);
+      if (res.connected) {
+        setNotice(`${prov.name}: ${res.message}`);
+      } else {
+        setError(`${prov.name}: ${res.message}`);
+      }
+    } catch (err) {
+      setError(normalizeApiError(err));
+    } finally {
+      setTestingId(null);
+    }
+  }
+
+  return (
+    <div className="ds-ai-page">
+      <div className="ds-page-header">
+        <div>
+          <h1 className="ds-page-title">AI Providers &amp; Models</h1>
+          <p className="ds-page-subtitle">
+            Connect local Ollama or external providers (OpenAI, Anthropic, Gemini, OpenAI-compatible). Keys are encrypted via Windows DPAPI and never shown after saving.
+          </p>
+        </div>
+      </div>
+
+      <AssistantNav />
+
+      {error && <div className="ds-banner ds-banner--error" role="alert">{error}</div>}
+      {notice && <div className="ds-banner ds-banner--info" role="status">{notice}</div>}
+
+      <Card title="Register AI Provider">
+        <form className="ds-server-form" onSubmit={handleAddProvider}>
+          <div className="ds-form-grid">
+            <label className="ds-field">
+              <span>Display Name</span>
+              <input
+                className="ds-input"
+                value={form.name}
+                onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
+                placeholder="e.g. Local Ollama"
+                required
+              />
+            </label>
+            <label className="ds-field">
+              <span>Provider Adapter</span>
+              <select
+                className="ds-input"
+                value={form.provider_type}
+                onChange={(e) => {
+                  const pt = e.target.value;
+                  const meta = types.find((t) => t.provider_type === pt);
+                  setForm((p) => ({
+                    ...p,
+                    provider_type: pt,
+                    base_url: meta?.default_base_url || '',
+                  }));
+                }}
+              >
+                <option value="ollama">Ollama (Local)</option>
+                <option value="openai">OpenAI</option>
+                <option value="anthropic">Anthropic Claude</option>
+                <option value="gemini">Google Gemini</option>
+                <option value="openai_compatible">OpenAI-Compatible</option>
+              </select>
+            </label>
+            <label className="ds-field">
+              <span>Base URL</span>
+              <input
+                className="ds-input mono"
+                value={form.base_url}
+                onChange={(e) => setForm((p) => ({ ...p, base_url: e.target.value }))}
+              />
+            </label>
+          </div>
+          <div className="ds-form-grid">
+            <label className="ds-field">
+              <span>API Key (DPAPI Vault Encrypted; blank for Ollama)</span>
+              <input
+                type="password"
+                className="ds-input mono"
+                value={form.api_key}
+                onChange={(e) => setForm((p) => ({ ...p, api_key: e.target.value }))}
+                placeholder="Never exposed after saving"
+              />
+            </label>
+            <label className="ds-field">
+              <span>Default Model (optional before test)</span>
+              <input
+                className="ds-input mono"
+                value={form.default_model}
+                onChange={(e) => setForm((p) => ({ ...p, default_model: e.target.value }))}
+                placeholder="llama3.2 / gpt-4o / claude-sonnet-4"
+              />
+            </label>
+          </div>
+          <label className="ds-checkbox">
+            <input
+              type="checkbox"
+              checked={form.is_default}
+              onChange={(e) => setForm((p) => ({ ...p, is_default: e.target.checked }))}
+            />
+            <span>Set as default AI provider</span>
+          </label>
+          <div>
+            <Button type="submit" variant="primary" size="sm">
+              <Plus size={14} /> Add Provider
+            </Button>
+          </div>
+        </form>
+      </Card>
+
+      {loading ? (
+        <LoadingSkeleton variant="cards" count={2} label="Loading configured AI providers..." />
+      ) : providers.length === 0 ? (
+        <Card className="ds-empty-box">No AI providers configured yet. Add Ollama or an API provider above.</Card>
+      ) : (
+        <div className="ds-servers-grid">
+          {providers.map((prov) => (
+            <Card key={prov.id} className="ds-server-card">
+              <div className="ds-server-card__top">
+                <div>
+                  <strong className="ds-server-card__title">{prov.name}</strong>
+                  <div className="ds-muted-text mono">
+                    {prov.provider_type} · {prov.is_local ? 'Local' : 'External'} · {prov.base_url}
+                  </div>
+                </div>
+                <Badge variant={prov.status === 'connected' ? 'success' : prov.status === 'error' ? 'error' : 'neutral'}>
+                  {prov.status}
+                </Badge>
+              </div>
+              <div className="ds-server-card__meta">
+                <span>Key: {prov.api_key_configured ? 'Encrypted in DPAPI Vault' : 'None'}</span>
+                <span>Models Discovered: {prov.available_models?.length || 0}</span>
+                {prov.is_default && <Badge variant="active">Default</Badge>}
+              </div>
+              {prov.last_error && <div className="ds-banner ds-banner--error">{prov.last_error}</div>}
+              <div className="ds-server-card__actions">
+                <Button variant="primary" size="sm" onClick={() => handleTest(prov)} disabled={testingId === prov.id}>
+                  <PlugZap size={12} /> {testingId === prov.id ? 'Testing...' : 'Test & Discover Models'}
+                </Button>
+                {!prov.is_default && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={async () => {
+                      await updateAIProvider(prov.id, { is_default: true });
+                      setProviders(await fetchAIProviders());
+                    }}
+                  >
+                    <Check size={12} /> Make Default
+                  </Button>
+                )}
+                <Button variant="ghost" size="sm" onClick={() => setDeleteTarget(prov)}>
+                  <Trash2 size={13} />
+                </Button>
+              </div>
+            </Card>
+          ))}
+        </div>
+      )}
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Delete AI Provider?"
+        message={`Remove "${deleteTarget?.name || ''}" and delete its stored DPAPI secret?`}
+        confirmLabel="Delete Provider"
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={async () => {
+          if (!deleteTarget) return;
+          await deleteAIProvider(deleteTarget.id);
+          setProviders((prev) => prev.filter((p) => p.id !== deleteTarget.id));
+          setDeleteTarget(null);
+        }}
+      />
+    </div>
+  );
+}

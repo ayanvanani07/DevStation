@@ -480,7 +480,33 @@ Returns service version, API/WebSocket prefixes, and runtime platform metadata.
 
 ---
 
-## 16. WebSocket Endpoints
+## 16. AI Assistant Endpoints (`/api/v1/ai`, Phase 21)
+
+| Method | Path | Purpose |
+|---|---|---|
+| `GET` | `/api/v1/ai/providers/types` | List supported provider adapters (`ollama`, `openai`, `anthropic`, `gemini`, `openai_compatible`) |
+| `GET` / `POST` | `/api/v1/ai/providers` | List or register AI providers (encrypts API keys via DPAPI vault) |
+| `PATCH` / `DELETE` | `/api/v1/ai/providers/{provider_id}` | Update provider settings or delete provider + vaulted key |
+| `POST` | `/api/v1/ai/providers/{provider_id}/test` | Probe provider health and discover live available models |
+| `GET` | `/api/v1/ai/models` / `/api/v1/ai/models/available` | List discovered models across enabled providers |
+| `GET` | `/api/v1/ai/modes` | List all 8 specialized assistant modes |
+| `GET` / `PUT` | `/api/v1/ai/settings` | Inspect or update AI enabled toggle, local-only mode, redaction, and token thresholds |
+| `GET` / `POST` | `/api/v1/ai/conversations` | Search/list or create project/workspace-aware AI conversations |
+| `GET` / `PATCH` / `DELETE` | `/api/v1/ai/conversations/{id}` | Inspect messages, rename/switch mode/model, or delete a conversation |
+| `GET` | `/api/v1/ai/conversations/{id}/export` | Export conversation transcript as Markdown |
+| `POST` | `/api/v1/ai/conversations/{id}/messages` | Execute synchronous AI completion |
+| `POST` | `/api/v1/ai/conversations/{id}/stream` | Stream completion chunks over Server-Sent Events (`data: {"type": "meta\|delta\|done\|error"}`) |
+| `POST` | `/api/v1/ai/conversations/{id}/cancel` | Cancel an active streaming response |
+| `GET` | `/api/v1/ai/context/projects` | List registered DevStation projects and workspaces selectable as AI context |
+| `POST` | `/api/v1/ai/context/preview` | Preview bounded, secret-redacted context and excluded files before sending |
+| `GET` / `POST` | `/api/v1/ai/tools` / `/api/v1/ai/tools/{tool_id}/execute` | Inspect approved AI tools; execute read-only tools or queue side-effect approvals |
+| `POST` | `/api/v1/ai/edits/propose` | Generate unified diff preview and create pending file-edit approval request |
+| `GET` / `POST` | `/api/v1/ai/approvals` / `/api/v1/ai/approvals/{id}/{approve,reject}` | Review and approve (with pre-write `.bak` backup) or reject pending AI actions |
+| `GET` | `/api/v1/ai/usage` / `/api/v1/ai/usage/history` | View token/latency aggregates, monthly limit warnings, and request history |
+
+---
+
+## 17. WebSocket Endpoints
 
 ### `WS /ws/v1/events`
 Local event channel for real-time agent state updates.

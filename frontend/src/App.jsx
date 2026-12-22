@@ -54,6 +54,10 @@ import { QualityProfilesPage } from './pages/Quality/QualityProfiles';
 import { TestsWorkspacePage } from './pages/Quality/TestsWorkspace';
 import { SnippetsManagerPage } from './pages/Snippets/SnippetsManager';
 import { SettingsPage } from './pages/Settings';
+import { AssistantWorkspacePage } from './pages/Assistant/AssistantWorkspace';
+import { ProvidersPage as AIProvidersPage } from './pages/Assistant/ProvidersPage';
+import { HistoryUsagePage as AIHistoryUsagePage } from './pages/Assistant/HistoryUsagePage';
+import { AssistantSettingsPage } from './pages/Assistant/AssistantSettingsPage';
 import { DeveloperUtilityPage } from './pages/Utilities/DeveloperUtilityPage';
 import {
   ActivityTimeline,
@@ -103,6 +107,7 @@ export function DevStationRoutes({ agentState }) {
       item.path !== '/automation' &&
       item.path !== '/monitoring' &&
       item.path !== '/activity' &&
+      item.path !== '/assistant' &&
       item.path !== '/settings'
   );
 
@@ -205,6 +210,11 @@ export function DevStationRoutes({ agentState }) {
         <Route path="/monitoring/alerts" element={<AlertsPage />} />
         <Route path="/monitoring/settings" element={<MonitoringSettings />} />
         <Route path="/activity" element={<ActivityTimeline />} />
+        <Route path="/assistant" element={<AssistantWorkspacePage />} />
+        <Route path="/assistant/chat/:conversationId" element={<AssistantWorkspacePage />} />
+        <Route path="/assistant/providers" element={<AIProvidersPage />} />
+        <Route path="/assistant/history" element={<AIHistoryUsagePage />} />
+        <Route path="/assistant/settings" element={<AssistantSettingsPage />} />
         <Route path="/settings" element={<SettingsPage agentState={agentState} />} />
         {plannedItems.map((item) => (
           <Route

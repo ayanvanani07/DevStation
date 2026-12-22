@@ -1,7 +1,9 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+import { Bot } from 'lucide-react';
 import { describe, expect, it, vi } from 'vitest';
 import { DevStationRoutes } from '../App';
+import { ModulePlaceholderPage } from '../pages/ModulePlaceholderPage';
 
 function createAgentState(overrides = {}) {
   return {
@@ -89,7 +91,7 @@ describe('DevStation Frontend Shell', () => {
     expect(retry).toHaveBeenCalledTimes(1);
   });
 
-  it('navigates between Overview and planned module routes', () => {
+  it('navigates between Overview, AI Assistant, and planned module placeholder', () => {
     const state = createAgentState();
     render(
       <MemoryRouter initialEntries={['/']}>
@@ -100,11 +102,30 @@ describe('DevStation Frontend Shell', () => {
     const assistantLinks = screen.getAllByRole('link', { name: /ai assistant/i });
     fireEvent.click(assistantLinks[0]);
 
-    expect(screen.getByText('Planned · Not Implemented')).toBeInTheDocument();
-    expect(screen.getByText(/Scheduled for Phase/i)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /AI Developer Assistant/i })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('link', { name: /back to overview/i }));
+    const overviewLinks = screen.getAllByRole('link', { name: /^overview$/i });
+    fireEvent.click(overviewLinks[0]);
     expect(screen.getByText('Agent Service')).toBeInTheDocument();
+  });
+
+  it('renders ModulePlaceholderPage for planned future modules', () => {
+    render(
+      <MemoryRouter>
+        <ModulePlaceholderPage
+          module={{
+            id: 'test-future',
+            label: 'Future Plugin System',
+            icon: Bot,
+            phase: 99,
+            description: 'Upcoming modular extension framework.',
+          }}
+        />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByText('Planned · Not Implemented')).toBeInTheDocument();
+    expect(screen.getByText(/Scheduled for Phase 99/i)).toBeInTheDocument();
   });
 
   it('toggles sidebar collapsed state', () => {

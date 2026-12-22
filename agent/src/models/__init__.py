@@ -1,6 +1,14 @@
 """SQLAlchemy models package."""
 
 from src.models.activity import Activity
+from src.models.ai_assistant import (
+    AIApprovalRequest,
+    AIConversation,
+    AIMessage,
+    AIProviderConfig,
+    AISettings,
+    AIUsageRecord,
+)
 from src.models.api_workbench import (
     ApiCollection,
     ApiEnvironment,
@@ -75,6 +83,12 @@ from src.models.workspace import Workspace, WorkspaceProject
 __all__ = [
     "Activity",
     "ActivityEvent",
+    "AIApprovalRequest",
+    "AIConversation",
+    "AIMessage",
+    "AIProviderConfig",
+    "AISettings",
+    "AIUsageRecord",
     "AgentSession",
     "ApiCollection",
     "ApiEnvironment",

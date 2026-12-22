@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.0-rc.1+phase21] — Phase 21: Optional & Modular AI Developer Assistant (2026-12-22)
+
+### Added
+- **Multi-Provider AI Engine (`agent/src/ai/providers/`):** Modular adapters for local Ollama (`/api/tags`, `/api/chat`), OpenAI, OpenAI-compatible endpoints, Anthropic Claude, and Google Gemini using Windows DPAPI encryption (`secret_vault.py`) for API keys, honest live model discovery, sanitized provider error reporting, SSE streaming, cancellation, and token/latency tracking (`ai_usage_records`).
+- **Project-Aware Context, Specialized Modes & Tool Approvals:** Controlled context retrieval across registered projects, workspaces, files, Git diffs, terminal output, local server logs, test results, and docs with secret scanning (`redact_ai_secrets`), `.env`/binary/traversal exclusions, `<untrusted_project_context>` prompt boundaries, 8 specialized modes, read-only inspection tools (`projects.list`, `projects.read_file`, `projects.search`, `git.*`, `servers.list`, `servers.logs`, `tests.recent`, `databases.list_connections`, `api.list_collections`, `automation.list_workflows`), and mandatory human approval gates with unified diff previews + `%USERPROFILE%\.devstation\ai-backups\` backups for file edits and side-effect tools.
+- **Database Schema `0013` & Web Scopes:** Alembic `0013_ai_assistant.py` (`ai_provider_configs`, `ai_settings`, `ai_conversations`, `ai_messages`, `ai_usage_records`, `ai_approval_requests`) and Phase 14 paired scopes (`ai.read`, `ai.chat`, `ai.execute`, `ai.manage`).
+- **AI Assistant UI (`/assistant*`):** `AssistantWorkspacePage`, `ProvidersPage`, `HistoryUsagePage`, and `AssistantSettingsPage` in monochrome plain CSS with conversation sidebar, context preview modal, approval cards, and privacy toggles.
+
 ## [1.0.0-rc.1+phase4] — Phase 4 Completion: Terminal Workspace, Local Servers, Groups & Ports (2026-12-22)
 
 ### Added

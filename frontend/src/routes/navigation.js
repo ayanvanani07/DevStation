@@ -220,9 +220,9 @@ export const NAVIGATION_SECTIONS = [
         label: 'AI Assistant',
         path: '/assistant',
         icon: Bot,
-        phase: 15,
-        implemented: false,
-        description: 'Optional local/external AI helper for explanations and workflows.',
+        phase: 21,
+        implemented: true,
+        description: 'Optional local/external AI developer assistant with project context and tool approvals.',
       },
     ],
   },
@@ -231,6 +231,9 @@ export const NAVIGATION_SECTIONS = [
 export const ALL_NAV_ITEMS = NAVIGATION_SECTIONS.flatMap((section) => section.items);
 
 export function findNavItemByPath(pathname) {
+  if (pathname.startsWith('/assistant')) {
+    return ALL_NAV_ITEMS.find((item) => item.id === 'assistant') || ALL_NAV_ITEMS[0];
+  }
   const exact = ALL_NAV_ITEMS.find((item) => item.path === pathname);
   if (exact) return exact;
   if (pathname.startsWith('/projects/')) {

@@ -178,6 +178,30 @@ IMPLEMENTED_SCOPES: Dict[str, ScopeDefinition] = {
         description="Inspect active listening TCP/UDP ports and diagnose port conflicts.",
         risk_level="read",
     ),
+    "ai.read": ScopeDefinition(
+        scope="ai.read",
+        label="AI Assistant Read",
+        description="View AI conversations, discovered models, context previews, and usage stats.",
+        risk_level="read",
+    ),
+    "ai.chat": ScopeDefinition(
+        scope="ai.chat",
+        label="AI Assistant Chat",
+        description="Create AI conversations and stream/send prompts using configured providers.",
+        risk_level="write",
+    ),
+    "ai.execute": ScopeDefinition(
+        scope="ai.execute",
+        label="AI Tool & Edit Proposals",
+        description="Invoke read-only DevStation AI tools and propose side-effect edits for approval.",
+        risk_level="write",
+    ),
+    "ai.manage": ScopeDefinition(
+        scope="ai.manage",
+        label="AI Providers, Approvals & Settings",
+        description="Configure AI API keys/providers, privacy settings, and approve/reject pending AI actions.",
+        risk_level="high_risk",
+    ),
 }
 
 DEFAULT_SAFE_WEB_SCOPES: List[str] = [
@@ -321,6 +345,21 @@ def resolve_required_policy(method: str, path: str) -> Tuple[bool, Optional[str]
 
     if norm_path.startswith("/api/v1/processes"):
         return False, ("processes.read" if upper_method in {"GET", "HEAD"} else "processes.manage"), False
+
+    if norm_path.startswith("/api/v1/ai"):
+        if (
+            norm_path.startswith("/api/v1/ai/providers")
+            or norm_path.startswith("/api/v1/ai/settings")
+            or "/approvals/" in norm_path
+        ) and upper_method not in {"GET", "HEAD"}:
+            return False, "ai.manage", False
+        if norm_path.startswith("/api/v1/ai/tools") or norm_path.startswith("/api/v1/ai/edits"):
+            return False, ("ai.read" if upper_method in {"GET", "HEAD"} else "ai.execute"), False
+        if norm_path.startswith("/api/v1/ai/conversations") and upper_method not in {"GET", "HEAD"}:
+            return False, "ai.chat", False
+        if norm_path.startswith("/api/v1/ai/context/preview"):
+            return False, "ai.read", False
+        return False, "ai.read", False
 
     # Fail closed on unrecognized API paths
     return False, "system.read", True

@@ -33,7 +33,7 @@ class Settings(BaseSettings):
     app_name: str = "DevStation Agent"
     app_version: str = "1.0.0-rc.1"
     api_version: str = "1.0.0"
-    schema_version: str = "0012"
+    schema_version: str = "0013"
     api_prefix: str = "/api/v1"
     ws_prefix: str = "/ws/v1"
     env: str = "development"

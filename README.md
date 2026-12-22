@@ -1,6 +1,6 @@
 # DevStation
 
-**Version:** 1.0.0-rc.1 (Phases 1–15 Implemented; Optional AI Assistant Post-V1.0 Planned)  
+**Version:** 1.0.0-rc.1 (Phases 1–15 & Phase 21 Optional AI Assistant Implemented)  
 **Platform:** Windows 11 (initial target)  
 **Architecture:** Electron + React (Vite) + Python (FastAPI) + SQLite
 
@@ -26,8 +26,9 @@ DevStation currently includes **Phases 1–15**:
 - **Phase 13 — Monitoring & Activity:** Centralized host system monitoring (`psutil` CPU per-core, RAM/Swap, drives, network speeds, OS uptime), safe DevStation-owned process inspector, honest Phase 4-aware local server monitor, Docker infrastructure monitor, DevStation self-health checks, unified cross-module activity timeline with secret redaction, deduplicated alerts with verified resolution, configurable retention policies, and `/ws/v1/events` live streaming
 - **Phase 14 — Web Pairing & Production Readiness:** Cryptographic browser-to-desktop pairing with desktop approval & least-privilege capability scopes, short-lived HS256 JWTs + HTTP-only rotated refresh cookies + CSRF protection, instant device/WebSocket revocation, Electron CSP hardening, PyInstaller standalone Windows agent binary (`devstation-agent.exe`), NSIS Windows installer (`npm run dist:win`), SQLite online backup/integrity/restore, and live diagnostics
 - **Phase 15 — V1.0 Release Audit & Stabilization (`1.0.0-rc.1`):** Repository-wide defect triage & fixes (Card header action props, zero-scope pairing grant handling, 10 MB ingress cap, Pydantic validation serializer, cross-module integration suite, dependency/license notices, and signed-off checksummed Windows installer build)
+- **Phase 21 — Optional AI Assistant (`/assistant`):** Modular, local-first AI developer workspace supporting local Ollama plus OpenAI, Anthropic, Gemini, and OpenAI-compatible adapters with Windows DPAPI key encryption, live model discovery, secret-redacted project/Git/server/terminal/test context previews, 8 specialized modes, SSE streaming + cancellation, read-only tool inspection, diff-previewed file edits with `.bak` backups behind human approvals, token/usage history, and local-only privacy controls
 
-Optional post-V1.0 modules (AI Assistant) remain marked **Planned** in the UI.
+AI stays completely optional—all core DevStation modules work without any AI provider configured or with AI disabled in settings.
 
 ---
 

@@ -2,6 +2,7 @@
 
 from fastapi import APIRouter
 
+from src.routes.ai_routes import router as ai_router
 from src.routes.api_collection_routes import router as api_collection_router
 from src.routes.api_environment_routes import router as api_environment_router
 from src.routes.api_history_routes import router as api_history_router
@@ -54,3 +55,4 @@ api_router.include_router(pairing_router)
 api_router.include_router(auth_router)
 api_router.include_router(security_router)
 api_router.include_router(system_ops_router)
+api_router.include_router(ai_router)
