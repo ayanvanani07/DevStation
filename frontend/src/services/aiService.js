@@ -204,4 +204,151 @@ export async function fetchAIUsageHistory(limit = 100) {
   return data;
 }
 
+// --- Universal AI: Local Engines, Hardware, Tasks, Permissions, Memory, Browser & MCP ---
+
+export async function fetchLocalEngines() {
+  const { data } = await apiClient.get('/ai/engines');
+  return data;
+}
+
+export async function fetchHardwareProfile() {
+  const { data } = await apiClient.get('/ai/hardware');
+  return data;
+}
+
+export async function fetchModelRecommendations() {
+  const { data } = await apiClient.get('/ai/models/recommendations');
+  return data;
+}
+
+export async function fetchAIModelRecords() {
+  const { data } = await apiClient.get('/ai/models/records');
+  return data;
+}
+
+export async function setOllamaModelMemoryState(payload) {
+  const { data } = await apiClient.post('/ai/models/memory-state', payload, { timeout: 65000 });
+  return data;
+}
+
+export async function fetchAITasks() {
+  const { data } = await apiClient.get('/ai/tasks');
+  return data;
+}
+
+export async function createAITask(payload) {
+  const { data } = await apiClient.post('/ai/tasks', payload, { timeout: 25000 });
+  return data;
+}
+
+export async function executeAITask(taskId) {
+  const { data } = await apiClient.post(`/ai/tasks/${taskId}/execute`, {}, { timeout: 65000 });
+  return data;
+}
+
+export async function cancelAITask(taskId) {
+  const { data } = await apiClient.post(`/ai/tasks/${taskId}/cancel`);
+  return data;
+}
+
+export async function fetchAIToolPermissions() {
+  const { data } = await apiClient.get('/ai/permissions');
+  return data;
+}
+
+export async function updateAIToolPermission(toolId, payload) {
+  const { data } = await apiClient.put(`/ai/permissions/${encodeURIComponent(toolId)}`, payload);
+  return data;
+}
+
+export async function fetchAIToolExecutions(limit = 100) {
+  const { data } = await apiClient.get('/ai/executions', { params: { limit } });
+  return data;
+}
+
+export async function indexProjectContext(projectId) {
+  const { data } = await apiClient.post(`/ai/context/index/${projectId}`, {}, { timeout: 30000 });
+  return data;
+}
+
+export async function searchProjectContext(projectId, q) {
+  const { data } = await apiClient.get(`/ai/context/search/${projectId}`, { params: { q } });
+  return data;
+}
+
+export async function fetchAIMemories(params = {}) {
+  const { data } = await apiClient.get('/ai/memory', { params });
+  return data;
+}
+
+export async function createAIMemory(payload) {
+  const { data } = await apiClient.post('/ai/memory', payload);
+  return data;
+}
+
+export async function updateAIMemory(memoryId, payload) {
+  const { data } = await apiClient.patch(`/ai/memory/${memoryId}`, payload);
+  return data;
+}
+
+export async function deleteAIMemory(memoryId) {
+  const { data } = await apiClient.delete(`/ai/memory/${memoryId}`);
+  return data;
+}
+
+export async function fetchBrowserStatus() {
+  const { data } = await apiClient.get('/ai/browser/status');
+  return data;
+}
+
+export async function fetchBrowserPermissions() {
+  const { data } = await apiClient.get('/ai/browser/permissions');
+  return data;
+}
+
+export async function upsertBrowserPermission(payload) {
+  const { data } = await apiClient.post('/ai/browser/permissions', payload);
+  return data;
+}
+
+export async function deleteBrowserPermission(permId) {
+  const { data } = await apiClient.delete(`/ai/browser/permissions/${permId}`);
+  return data;
+}
+
+export async function executeBrowserAction(payload) {
+  const { data } = await apiClient.post('/ai/browser/action', payload, { timeout: 30000 });
+  return data;
+}
+
+export async function fetchBuiltinSoftwareConnectors() {
+  const { data } = await apiClient.get('/ai/integrations/software');
+  return data;
+}
+
+export async function fetchAIIntegrations() {
+  const { data } = await apiClient.get('/ai/integrations');
+  return data;
+}
+
+export async function registerAIIntegration(payload) {
+  const { data } = await apiClient.post('/ai/integrations', payload);
+  return data;
+}
+
+export async function testAIIntegration(integrationId) {
+  const { data } = await apiClient.post(`/ai/integrations/${integrationId}/test`, {}, { timeout: 15000 });
+  return data;
+}
+
+export async function toggleAIIntegration(integrationId, enabled) {
+  const { data } = await apiClient.patch(`/ai/integrations/${integrationId}`, { enabled });
+  return data;
+}
+
+export async function deleteAIIntegration(integrationId) {
+  const { data } = await apiClient.delete(`/ai/integrations/${integrationId}`);
+  return data;
+}
+
 export { normalizeApiError };

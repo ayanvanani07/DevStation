@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 
 from database.connection import get_session_factory
 from src.ai.context_service import build_context_preview
+from src.ai.local_engine_manager import sync_provider_model_records
 from src.ai.modes import ASSISTANT_MODES, build_system_prompt
 from src.ai.providers.base import AIProviderAdapterError, ProviderChatMessage, ProviderChatRequest
 from src.ai.providers.registry import get_ai_adapter
@@ -93,6 +94,10 @@ def update_ai_settings(db: Session, payload: AISettingsUpdate) -> AISettingsSche
         "max_context_chars",
         "retention_days",
         "monthly_token_limit",
+        "default_execution_mode",
+        "explanation_level",
+        "offline_mode",
+        "fallback_enabled",
     ):
         val = getattr(payload, field)
         if val is not None:
@@ -114,6 +119,10 @@ def _provider_to_schema(row: AIProviderConfig) -> AIProviderSchema:
         is_default=row.is_default,
         is_enabled=row.is_enabled,
         is_local=row.is_local,
+        is_free_tier=row.is_free_tier,
+        priority_order=row.priority_order,
+        rate_limit_rpm=row.rate_limit_rpm,
+        capabilities_json=dict(row.capabilities_json or {}),
         status=row.status,
         last_tested_at=row.last_tested_at,
         last_error=row.last_error,
@@ -136,7 +145,10 @@ def create_provider(db: Session, payload: AIProviderCreate) -> AIProviderSchema:
         raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
 
     base_url = (payload.base_url or adapter.default_base_url).strip().rstrip("/")
-    is_local = adapter.is_local or ("127.0.0.1" in base_url or "localhost" in base_url)
+    is_local = (payload.provider_type in {"ollama", "lmstudio", "llamacpp"}) or (
+        payload.provider_type == "openai_compatible"
+        and ("127.0.0.1" in base_url or "localhost" in base_url)
+    )
     secret_ref = store_secret(db, payload.api_key.strip()) if (payload.api_key and payload.api_key.strip()) else None
 
     if payload.is_default:
@@ -153,6 +165,9 @@ def create_provider(db: Session, payload: AIProviderCreate) -> AIProviderSchema:
         is_default=payload.is_default,
         is_enabled=payload.is_enabled,
         is_local=is_local,
+        is_free_tier=payload.is_free_tier or is_local,
+        priority_order=payload.priority_order,
+        rate_limit_rpm=payload.rate_limit_rpm,
         status="configured",
     )
     db.add(row)
@@ -160,7 +175,7 @@ def create_provider(db: Session, payload: AIProviderCreate) -> AIProviderSchema:
     db.refresh(row)
 
     settings_row = get_or_create_ai_settings(db)
-    if payload.is_default or settings_row.default_provider_id is None:
+    if payload.is_default or (settings_row.default_provider_id is None and is_local):
         settings_row.default_provider_id = row.id
         if row.default_model:
             settings_row.default_model = row.default_model
@@ -177,7 +192,15 @@ def update_provider(db: Session, provider_id: int, payload: AIProviderUpdate) ->
         row.name = payload.name.strip()
     if payload.base_url is not None:
         row.base_url = payload.base_url.strip().rstrip("/")
-        row.is_local = row.provider_type == "ollama" or ("127.0.0.1" in row.base_url or "localhost" in row.base_url)
+        row.is_local = (row.provider_type in {"ollama", "lmstudio", "llamacpp"}) or (
+            "127.0.0.1" in row.base_url or "localhost" in row.base_url
+        )
+    if payload.is_free_tier is not None:
+        row.is_free_tier = payload.is_free_tier
+    if payload.priority_order is not None:
+        row.priority_order = payload.priority_order
+    if payload.rate_limit_rpm is not None:
+        row.rate_limit_rpm = payload.rate_limit_rpm
     if payload.api_key is not None:
         if payload.api_key.strip():
             row.secret_ref = store_secret(db, payload.api_key.strip(), existing_ref=row.secret_ref)
@@ -234,6 +257,7 @@ async def test_provider_connection(db: Session, provider_id: int) -> AIProviderT
         if not row.default_model and models:
             row.default_model = models[0]
         db.commit()
+        await sync_provider_model_records(db, row)
         return AIProviderTestResult(
             provider_id=row.id,
             name=row.name,
@@ -413,32 +437,84 @@ def preview_context(db: Session, payload: ContextPreviewRequest) -> ContextPrevi
     )
 
 
+def resolve_execution_provider_candidates(
+    db: Session,
+    *,
+    explicit_provider_id: Optional[int],
+    settings_row: AISettings,
+) -> List[AIProviderConfig]:
+    """Resolve candidate providers prioritizing local free engines before optional free-tier hosted ones (never silently upgrading to paid APIs)."""
+    if explicit_provider_id:
+        explicit = db.get(AIProviderConfig, explicit_provider_id)
+        if explicit is None:
+            raise HTTPException(status_code=404, detail="Selected AI provider not found.")
+        return [explicit]
+
+    all_enabled = (
+        db.execute(
+            select(AIProviderConfig)
+            .where(AIProviderConfig.is_enabled.is_(True))
+            .order_by(AIProviderConfig.is_default.desc(), AIProviderConfig.priority_order.asc(), AIProviderConfig.id.asc())
+        )
+        .scalars()
+        .all()
+    )
+    local_rank = {"ollama": 0, "lmstudio": 1, "llamacpp": 2}
+    ordered = sorted(
+        all_enabled,
+        key=lambda p: (
+            0 if p.is_local else (1 if p.is_free_tier else 2),
+            0 if (settings_row.default_provider_id and p.id == settings_row.default_provider_id) else 1,
+            local_rank.get(p.provider_type, 5),
+            p.priority_order,
+            p.id,
+        ),
+    )
+    eligible: List[AIProviderConfig] = []
+    for p in ordered:
+        if settings_row.offline_mode and not p.is_local:
+            continue
+        if not p.is_local and not settings_row.allow_external_providers:
+            continue
+        # Never automatically fall back into paid non-free hosted APIs unless explicitly selected by user/default
+        is_explicit_default = bool(settings_row.default_provider_id and p.id == settings_row.default_provider_id) or p.is_default
+        if not p.is_local and not p.is_free_tier and not is_explicit_default:
+            continue
+        eligible.append(p)
+        if not settings_row.fallback_enabled:
+            break
+    return eligible
+
+
 def _resolve_execution_target(
     db: Session,
     conv: AIConversation,
     payload: AISendMessageRequest,
     settings_row: AISettings,
 ) -> tuple[AIProviderConfig, str, str]:
-    pid = payload.provider_id or conv.provider_id or settings_row.default_provider_id
-    prov: Optional[AIProviderConfig] = db.get(AIProviderConfig, pid) if pid else None
-    if prov is None:
-        prov = (
-            db.execute(
-                select(AIProviderConfig)
-                .where(AIProviderConfig.is_enabled.is_(True))
-                .order_by(AIProviderConfig.is_default.desc(), AIProviderConfig.id.asc())
-                .limit(1)
-            )
-            .scalars()
-            .first()
-        )
+    pid = payload.provider_id or conv.provider_id
+    if payload.provider_id is None and pid is not None and settings_row.fallback_enabled:
+        conv_prov = db.get(AIProviderConfig, pid)
+        if conv_prov and not conv_prov.is_local and (settings_row.offline_mode or not settings_row.allow_external_providers):
+            pid = None
+    candidates = resolve_execution_provider_candidates(
+        db,
+        explicit_provider_id=pid,
+        settings_row=settings_row,
+    )
+    prov: Optional[AIProviderConfig] = candidates[0] if candidates else None
     if prov is None:
         raise HTTPException(
             status_code=400,
-            detail="No enabled AI provider is configured. Configure Ollama or another provider in AI Providers.",
+            detail="No enabled eligible AI provider is configured. Configure Ollama, LM Studio, or llama.cpp in AI Providers.",
         )
     if not prov.is_enabled:
         raise HTTPException(status_code=400, detail=f"Provider '{prov.name}' is currently disabled.")
+    if settings_row.offline_mode and not prov.is_local:
+        raise HTTPException(
+            status_code=403,
+            detail="Offline mode is enabled; only local AI providers (Ollama, LM Studio, llama.cpp) are permitted.",
+        )
     if not prov.is_local and not settings_row.allow_external_providers:
         raise HTTPException(
             status_code=403,

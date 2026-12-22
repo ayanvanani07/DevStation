@@ -176,3 +176,76 @@ class OllamaAdapter(BaseAIProviderAdapter):
                 f"Ollama streaming error: {redact_provider_error(str(exc), api_key)}",
                 status_code=503,
             ) from exc
+
+    async def list_model_details(self, *, base_url: str, api_key: Optional[str] = None, timeout_seconds: float = 10.0) -> List[dict]:
+        """Fetch installed Ollama model sizes, families, and quantization tags from /api/tags."""
+        root = (base_url or self.default_base_url).rstrip("/")
+        async with httpx.AsyncClient(timeout=timeout_seconds) as client:
+            resp = await client.get(f"{root}/api/tags", headers=self._headers(api_key))
+        if resp.status_code >= 400:
+            raise AIProviderAdapterError(f"Ollama /api/tags failed ({resp.status_code})", status_code=502)
+        running_names = set()
+        try:
+            for r in await self.list_running_models(base_url=root, api_key=api_key, timeout_seconds=3.0):
+                if r.get("name"):
+                    running_names.add(str(r["name"]))
+        except Exception:
+            pass
+        out = []
+        for m in resp.json().get("models", []):
+            name = str(m.get("name") or "")
+            if not name:
+                continue
+            details = m.get("details") or {}
+            out.append(
+                {
+                    "model_id": name,
+                    "size_bytes": m.get("size"),
+                    "quantization": details.get("quantization_level"),
+                    "parameter_size": details.get("parameter_size"),
+                    "family": details.get("family"),
+                    "is_loaded": name in running_names,
+                }
+            )
+        return out
+
+    async def list_running_models(self, *, base_url: str, api_key: Optional[str] = None, timeout_seconds: float = 4.0) -> List[dict]:
+        root = (base_url or self.default_base_url).rstrip("/")
+        async with httpx.AsyncClient(timeout=timeout_seconds) as client:
+            resp = await client.get(f"{root}/api/ps", headers=self._headers(api_key))
+        if resp.status_code >= 400:
+            return []
+        return list(resp.json().get("models") or [])
+
+    async def set_model_loaded(
+        self,
+        *,
+        base_url: str,
+        model_id: str,
+        load: bool,
+        api_key: Optional[str] = None,
+        num_gpu: Optional[int] = None,
+    ) -> dict:
+        """Warm-load (keep_alive='5m') or unload (keep_alive=0) an Ollama model explicitly."""
+        root = (base_url or self.default_base_url).rstrip("/")
+        payload = {
+            "model": model_id,
+            "prompt": "",
+            "stream": False,
+            "keep_alive": "5m" if load else 0,
+        }
+        if num_gpu is not None:
+            payload["options"] = {"num_gpu": int(num_gpu)}
+        try:
+            async with httpx.AsyncClient(timeout=60.0 if load else 15.0) as client:
+                resp = await client.post(f"{root}/api/generate", headers=self._headers(api_key), json=payload)
+            if resp.status_code >= 400:
+                raise AIProviderAdapterError(f"Ollama load/unload failed ({resp.status_code})", status_code=502)
+            return {"model_id": model_id, "loaded": load, "status": "loaded" if load else "unloaded"}
+        except AIProviderAdapterError:
+            raise
+        except httpx.HTTPError as exc:
+            raise AIProviderAdapterError(
+                f"Ollama load/unload request error: {redact_provider_error(str(exc), api_key)}",
+                status_code=503,
+            ) from exc

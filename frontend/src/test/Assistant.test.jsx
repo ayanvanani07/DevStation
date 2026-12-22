@@ -5,6 +5,10 @@ import { AssistantWorkspacePage } from '../pages/Assistant/AssistantWorkspace';
 import { ProvidersPage } from '../pages/Assistant/ProvidersPage';
 import { HistoryUsagePage } from '../pages/Assistant/HistoryUsagePage';
 import { AssistantSettingsPage } from '../pages/Assistant/AssistantSettingsPage';
+import { TasksPage } from '../pages/Assistant/TasksPage';
+import { ModelsHardwarePage } from '../pages/Assistant/ModelsHardwarePage';
+import { ToolsBrowserMCPPage } from '../pages/Assistant/ToolsBrowserMCPPage';
+import { PermissionsMemoryPage } from '../pages/Assistant/PermissionsMemoryPage';
 import * as aiService from '../services/aiService';
 
 vi.mock('../services/aiService', async (importOriginal) => {
@@ -39,6 +43,33 @@ vi.mock('../services/aiService', async (importOriginal) => {
     rejectAIAction: vi.fn(),
     fetchAIUsage: vi.fn(),
     fetchAIUsageHistory: vi.fn(),
+    fetchLocalEngines: vi.fn(),
+    fetchHardwareProfile: vi.fn(),
+    fetchModelRecommendations: vi.fn(),
+    fetchAIModelRecords: vi.fn(),
+    setOllamaModelMemoryState: vi.fn(),
+    fetchAITasks: vi.fn(),
+    createAITask: vi.fn(),
+    executeAITask: vi.fn(),
+    cancelAITask: vi.fn(),
+    fetchAIToolPermissions: vi.fn(),
+    updateAIToolPermission: vi.fn(),
+    fetchAIToolExecutions: vi.fn(),
+    fetchAIMemories: vi.fn(),
+    createAIMemory: vi.fn(),
+    updateAIMemory: vi.fn(),
+    deleteAIMemory: vi.fn(),
+    fetchBrowserStatus: vi.fn(),
+    fetchBrowserPermissions: vi.fn(),
+    upsertBrowserPermission: vi.fn(),
+    deleteBrowserPermission: vi.fn(),
+    executeBrowserAction: vi.fn(),
+    fetchBuiltinSoftwareConnectors: vi.fn(),
+    fetchAIIntegrations: vi.fn(),
+    registerAIIntegration: vi.fn(),
+    testAIIntegration: vi.fn(),
+    toggleAIIntegration: vi.fn(),
+    deleteAIIntegration: vi.fn(),
   };
 });
 
@@ -261,5 +292,97 @@ describe('Phase 21 AI Assistant Frontend Pages', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: /Save AI Settings/i })).toBeInTheDocument());
     fireEvent.click(screen.getByRole('button', { name: /Save AI Settings/i }));
     await waitFor(() => expect(aiService.updateAISettings).toHaveBeenCalled());
+  });
+
+  it('renders TasksPage and creates + executes a Universal AI task', async () => {
+    aiService.fetchAITasks.mockResolvedValue([]);
+    aiService.createAITask.mockResolvedValue({
+      id: 42,
+      title: 'Inspect ports',
+      task_category: 'servers',
+      execution_mode: 'observe',
+      explanation_level: 'beginner',
+      lifecycle_stage: 'plan',
+      status: 'planned',
+      steps: [
+        { id: 1, step_index: 1, title: 'Inspect listening TCP/UDP ports', tool_id: 'servers.ports', risk_level: 0, status: 'pending' },
+      ],
+    });
+    aiService.executeAITask.mockResolvedValue({
+      id: 42,
+      title: 'Inspect ports',
+      task_category: 'servers',
+      execution_mode: 'observe',
+      explanation_level: 'beginner',
+      lifecycle_stage: 'report',
+      status: 'completed',
+      final_report: 'Completed 1 step cleanly.',
+      steps: [
+        { id: 1, step_index: 1, title: 'Inspect listening TCP/UDP ports', tool_id: 'servers.ports', risk_level: 0, status: 'completed', result_json: { ports: [] } },
+      ],
+    });
+
+    render(
+      <MemoryRouter>
+        <TasksPage />
+      </MemoryRouter>
+    );
+
+    await waitFor(() => expect(screen.getByPlaceholderText(/Inspect my local servers/i)).toBeInTheDocument());
+    fireEvent.change(screen.getByPlaceholderText(/Inspect my local servers/i), { target: { value: 'Inspect ports' } });
+    fireEvent.click(screen.getByRole('button', { name: /Plan Task/i }));
+
+    await waitFor(() => expect(screen.getByRole('button', { name: /Execute Plan/i })).toBeInTheDocument());
+    fireEvent.click(screen.getByRole('button', { name: /Execute Plan/i }));
+    await waitFor(() => expect(aiService.executeAITask).toHaveBeenCalledWith(42));
+  });
+
+  it('renders ModelsHardwarePage, ToolsBrowserMCPPage, and PermissionsMemoryPage cleanly', async () => {
+    aiService.fetchHardwareProfile.mockResolvedValue({
+      os_name: 'Windows 11',
+      cpu_cores_logical: 12,
+      ram_total_mb: 16384,
+      ram_available_mb: 9000,
+      disk_free_gb: 120.5,
+      gpu_detected: true,
+      gpu_name: 'NVIDIA GeForce RTX 2050',
+      gpu_vram_total_mb: 4096,
+      warnings: ['RTX 2050 4 GB VRAM warning'],
+    });
+    aiService.fetchLocalEngines.mockResolvedValue([
+      { engine: 'ollama', label: 'Ollama Local Runtime', default_url: 'http://127.0.0.1:11434', running: false, reachable: false, models: [], notes: 'Offline ready' },
+    ]);
+    aiService.fetchModelRecommendations.mockResolvedValue([
+      { model_id: 'qwen2.5-coder:1.5b', tier: 'Small Q4', fit_mode: 'gpu_fit', estimated_download_gb: 1.1, notes: 'Fast' },
+    ]);
+    aiService.fetchAIModelRecords.mockResolvedValue([]);
+
+    const { unmount: u1 } = render(<MemoryRouter><ModelsHardwarePage /></MemoryRouter>);
+    await waitFor(() => expect(screen.getByText(/NVIDIA GeForce RTX 2050/i)).toBeInTheDocument());
+    expect(screen.getByText('qwen2.5-coder:1.5b')).toBeInTheDocument();
+    u1();
+
+    aiService.fetchBrowserStatus.mockResolvedValue({ browser_available: true, executable: 'msedge.exe' });
+    aiService.fetchBrowserPermissions.mockResolvedValue([]);
+    aiService.fetchBuiltinSoftwareConnectors.mockResolvedValue([
+      { connector_kind: 'git', name: 'Git CLI Integration', installed: true, health: 'available', method: 'Phase 5', supported_operations: ['Status'], limitations: 'Root scoped' },
+    ]);
+    aiService.fetchAIIntegrations.mockResolvedValue([]);
+
+    const { unmount: u2 } = render(<MemoryRouter><ToolsBrowserMCPPage /></MemoryRouter>);
+    await waitFor(() => expect(screen.getByText(/Git CLI Integration/i)).toBeInTheDocument());
+    u2();
+
+    aiService.fetchAIToolPermissions.mockResolvedValue([
+      { tool_id: 'files.delete', risk_level: 3, enabled: true, trusted_auto_approve: false },
+    ]);
+    aiService.fetchAIToolExecutions.mockResolvedValue([]);
+    aiService.fetchAIMemories.mockResolvedValue([
+      { id: 1, memory_type: 'preference', title: 'Rule', content: 'Keep services clean', enabled: true },
+    ]);
+
+    render(<MemoryRouter><PermissionsMemoryPage /></MemoryRouter>);
+    await waitFor(() => expect(screen.getByText(/Always Requires Confirmation/i)).toBeInTheDocument());
+    expect(screen.getByText(/Keep services clean/i)).toBeInTheDocument();
   });
 });

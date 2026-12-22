@@ -8,7 +8,17 @@ from typing import Any, Dict, List, Literal, Optional
 from pydantic import BaseModel, Field
 
 
-ProviderType = Literal["ollama", "openai", "anthropic", "gemini", "openai_compatible"]
+ProviderType = Literal[
+    "ollama",
+    "lmstudio",
+    "llamacpp",
+    "openai_compatible",
+    "groq",
+    "openrouter",
+    "openai",
+    "anthropic",
+    "gemini",
+]
 AssistantMode = Literal[
     "general",
     "code",
@@ -20,6 +30,8 @@ AssistantMode = Literal[
     "learning",
 ]
 ContextScope = Literal["message", "conversation", "project", "workspace"]
+ExecutionMode = Literal["ask", "assist", "agent", "observe"]
+ExplanationLevel = Literal["beginner", "intermediate", "advanced"]
 
 
 class AIProviderCreate(BaseModel):
@@ -30,6 +42,9 @@ class AIProviderCreate(BaseModel):
     default_model: Optional[str] = Field(default=None, max_length=160)
     is_default: bool = False
     is_enabled: bool = True
+    is_free_tier: bool = False
+    priority_order: int = Field(default=100, ge=1, le=1000)
+    rate_limit_rpm: Optional[int] = Field(default=None, ge=1, le=100000)
 
 
 class AIProviderUpdate(BaseModel):
@@ -39,6 +54,9 @@ class AIProviderUpdate(BaseModel):
     default_model: Optional[str] = Field(default=None, max_length=160)
     is_default: Optional[bool] = None
     is_enabled: Optional[bool] = None
+    is_free_tier: Optional[bool] = None
+    priority_order: Optional[int] = Field(default=None, ge=1, le=1000)
+    rate_limit_rpm: Optional[int] = Field(default=None, ge=1, le=100000)
 
 
 class AIProviderSchema(BaseModel):
@@ -52,6 +70,10 @@ class AIProviderSchema(BaseModel):
     is_default: bool
     is_enabled: bool
     is_local: bool
+    is_free_tier: bool = False
+    priority_order: int = 100
+    rate_limit_rpm: Optional[int] = None
+    capabilities_json: Dict[str, Any] = Field(default_factory=dict)
     status: str
     last_tested_at: Optional[datetime] = None
     last_error: Optional[str] = None
@@ -93,6 +115,10 @@ class AISettingsSchema(BaseModel):
     max_context_chars: int
     retention_days: int
     monthly_token_limit: Optional[int] = None
+    default_execution_mode: str = "assist"
+    explanation_level: str = "intermediate"
+    offline_mode: bool = False
+    fallback_enabled: bool = True
     updated_at: datetime
 
 
@@ -110,6 +136,10 @@ class AISettingsUpdate(BaseModel):
     max_context_chars: Optional[int] = Field(default=None, ge=1000, le=200000)
     retention_days: Optional[int] = Field(default=None, ge=1, le=3650)
     monthly_token_limit: Optional[int] = Field(default=None, ge=0)
+    default_execution_mode: Optional[ExecutionMode] = None
+    explanation_level: Optional[ExplanationLevel] = None
+    offline_mode: Optional[bool] = None
+    fallback_enabled: Optional[bool] = None
 
 
 class ContextSelectionConfig(BaseModel):
@@ -230,9 +260,14 @@ class AIToolDefinitionSchema(BaseModel):
     tool_id: str
     category: str
     description: str
+    risk_level: int = 0
     requires_approval: bool
     read_only: bool
+    timeout_seconds: float = 30.0
     parameters_schema: Dict[str, Any] = Field(default_factory=dict)
+    output_schema: Dict[str, Any] = Field(default_factory=dict)
+    enabled: bool = True
+    trusted_auto_approve: bool = False
 
 
 class AIToolExecuteRequest(BaseModel):
@@ -293,3 +328,237 @@ class AIUsageSummarySchema(BaseModel):
     monthly_token_limit: Optional[int] = None
     limit_warning: Optional[str] = None
     by_provider: List[Dict[str, Any]] = Field(default_factory=list)
+
+
+# --- Universal AI: Local Engines, Hardware & Models ---
+
+class AIModelRecordSchema(BaseModel):
+    id: int
+    provider_id: int
+    model_id: str
+    display_name: str
+    is_local: bool
+    is_free: bool
+    size_bytes: Optional[int] = None
+    quantization: Optional[str] = None
+    context_length: Optional[int] = None
+    supports_vision: bool
+    supports_tools: bool
+    supports_streaming: bool
+    estimated_ram_mb: Optional[int] = None
+    estimated_vram_mb: Optional[int] = None
+    is_loaded: bool
+    metadata_json: Dict[str, Any] = Field(default_factory=dict)
+
+
+class LocalEngineStatusSchema(BaseModel):
+    engine: str
+    label: str
+    default_url: str
+    cli_path: Optional[str] = None
+    running: bool
+    reachable: bool
+    models: List[str] = Field(default_factory=list)
+    memory_mb: Optional[float] = None
+    notes: str = ""
+
+
+class HardwareProfileSchema(BaseModel):
+    os_name: str
+    cpu_cores_logical: int
+    cpu_cores_physical: Optional[int] = None
+    ram_total_mb: int
+    ram_available_mb: int
+    disk_free_gb: float
+    gpu_detected: bool
+    gpu_name: Optional[str] = None
+    gpu_vram_total_mb: Optional[int] = None
+    gpu_vram_free_mb: Optional[int] = None
+    gpu_driver: Optional[str] = None
+    gpu_utilization_percent: Optional[float] = None
+    warnings: List[str] = Field(default_factory=list)
+
+
+class ModelRecommendationSchema(BaseModel):
+    model_id: str
+    tier: str
+    fit_mode: str  # gpu_fit | partial_gpu_hybrid | cpu_fallback
+    estimated_download_gb: float
+    recommended_ram_gb: int
+    recommended_vram_gb: Optional[int] = None
+    notes: str
+    warning: Optional[str] = None
+
+
+# --- Universal AI: Tasks, Tools Permissions & Audit ---
+
+class AITaskCreate(BaseModel):
+    user_request: str = Field(..., min_length=2, max_length=16000)
+    title: Optional[str] = Field(default=None, max_length=200)
+    execution_mode: ExecutionMode = "assist"
+    explanation_level: ExplanationLevel = "intermediate"
+    provider_id: Optional[int] = None
+    model_name: Optional[str] = Field(default=None, max_length=160)
+    project_id: Optional[int] = None
+    conversation_id: Optional[int] = None
+    max_steps: int = Field(default=6, ge=1, le=12)
+    auto_plan: bool = True
+
+
+class AITaskStepSchema(BaseModel):
+    id: int
+    task_id: int
+    step_index: int
+    stage: str
+    title: str
+    tool_id: Optional[str] = None
+    risk_level: int
+    arguments_json: Dict[str, Any] = Field(default_factory=dict)
+    status: str
+    approval_id: Optional[int] = None
+    result_json: Optional[Dict[str, Any]] = None
+    error_message: Optional[str] = None
+    executed_at: Optional[datetime] = None
+
+
+class AITaskSchema(BaseModel):
+    id: int
+    title: str
+    user_request: str
+    task_category: str
+    execution_mode: str
+    explanation_level: str
+    lifecycle_stage: str
+    status: str
+    provider_id: Optional[int] = None
+    model_name: Optional[str] = None
+    project_id: Optional[int] = None
+    conversation_id: Optional[int] = None
+    max_steps: int
+    current_step: int
+    plan_json: List[Dict[str, Any]] = Field(default_factory=list)
+    verification_json: Optional[Dict[str, Any]] = None
+    final_report: Optional[str] = None
+    error_message: Optional[str] = None
+    started_at: Optional[datetime] = None
+    completed_at: Optional[datetime] = None
+    created_at: datetime
+    updated_at: datetime
+    steps: List[AITaskStepSchema] = Field(default_factory=list)
+
+
+class AIToolPermissionUpdate(BaseModel):
+    enabled: Optional[bool] = None
+    trusted_auto_approve: Optional[bool] = None
+    notes: Optional[str] = Field(default=None, max_length=300)
+
+
+class AIToolPermissionSchema(BaseModel):
+    tool_id: str
+    category: str
+    description: str
+    risk_level: int
+    requires_approval: bool
+    enabled: bool
+    trusted_auto_approve: bool
+    notes: Optional[str] = None
+
+
+class AIToolExecutionSchema(BaseModel):
+    id: int
+    tool_id: str
+    category: str
+    risk_level: int
+    task_id: Optional[int] = None
+    conversation_id: Optional[int] = None
+    approval_id: Optional[int] = None
+    status: str
+    arguments_json: Dict[str, Any] = Field(default_factory=dict)
+    result_summary_json: Optional[Dict[str, Any]] = None
+    duration_ms: Optional[float] = None
+    error_message: Optional[str] = None
+    executed_at: datetime
+
+
+# --- Universal AI: Memory, Browser Control & Software/MCP Integrations ---
+
+class AIMemoryCreate(BaseModel):
+    memory_type: Literal["preference", "project", "long_term", "task"] = "preference"
+    project_id: Optional[int] = None
+    title: str = Field(..., min_length=1, max_length=160)
+    content: str = Field(..., min_length=1, max_length=8000)
+    enabled: bool = True
+    user_approved: bool = True
+
+
+class AIMemoryUpdate(BaseModel):
+    title: Optional[str] = Field(default=None, min_length=1, max_length=160)
+    content: Optional[str] = Field(default=None, min_length=1, max_length=8000)
+    enabled: Optional[bool] = None
+    user_approved: Optional[bool] = None
+
+
+class AIMemorySchema(BaseModel):
+    id: int
+    memory_type: str
+    project_id: Optional[int] = None
+    title: str
+    content: str
+    enabled: bool
+    user_approved: bool
+    created_at: datetime
+    updated_at: datetime
+
+
+class AIBrowserPermissionCreate(BaseModel):
+    domain_pattern: str = Field(..., min_length=1, max_length=255)
+    allow_read: bool = True
+    allow_interact: bool = False
+    allow_screenshots: bool = True
+    enabled: bool = True
+    notes: Optional[str] = Field(default=None, max_length=300)
+
+
+class AIBrowserPermissionSchema(BaseModel):
+    id: int
+    domain_pattern: str
+    allow_read: bool
+    allow_interact: bool
+    allow_screenshots: bool
+    enabled: bool
+    notes: Optional[str] = None
+    created_at: datetime
+    updated_at: datetime
+
+
+class BrowserActionRequest(BaseModel):
+    action: Literal["open", "inspect", "click", "fill", "screenshot", "console_errors"]
+    url: str = Field(..., min_length=4, max_length=1024)
+    selector: Optional[str] = Field(default=None, max_length=300)
+    value: Optional[str] = Field(default=None, max_length=4000)
+    confirmed: bool = False
+
+
+class AIIntegrationCreate(BaseModel):
+    integration_type: Literal["software", "mcp"]
+    connector_kind: str = Field(..., min_length=1, max_length=48)
+    name: str = Field(..., min_length=1, max_length=120)
+    endpoint_or_command: Optional[str] = Field(default=None, max_length=512)
+    enabled: bool = True
+    permissions_json: Dict[str, Any] = Field(default_factory=dict)
+
+
+class AIIntegrationSchema(BaseModel):
+    id: int
+    integration_type: str
+    connector_kind: str
+    name: str
+    endpoint_or_command: Optional[str] = None
+    enabled: bool
+    health_status: str
+    permissions_json: Dict[str, Any] = Field(default_factory=dict)
+    tools_json: List[Dict[str, Any]] = Field(default_factory=list)
+    last_checked_at: Optional[datetime] = None
+    last_error: Optional[str] = None
+    created_at: datetime
+    updated_at: datetime

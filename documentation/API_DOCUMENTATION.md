@@ -480,26 +480,35 @@ Returns service version, API/WebSocket prefixes, and runtime platform metadata.
 
 ---
 
-## 16. AI Assistant Endpoints (`/api/v1/ai`, Phase 21)
+## 16. Universal AI Assistant Endpoints (`/api/v1/ai`, Phase 21)
 
 | Method | Path | Purpose |
 |---|---|---|
-| `GET` | `/api/v1/ai/providers/types` | List supported provider adapters (`ollama`, `openai`, `anthropic`, `gemini`, `openai_compatible`) |
-| `GET` / `POST` | `/api/v1/ai/providers` | List or register AI providers (encrypts API keys via DPAPI vault) |
-| `PATCH` / `DELETE` | `/api/v1/ai/providers/{provider_id}` | Update provider settings or delete provider + vaulted key |
-| `POST` | `/api/v1/ai/providers/{provider_id}/test` | Probe provider health and discover live available models |
+| `GET` | `/api/v1/ai/providers/types` | List local free engines (`ollama`, `lmstudio`, `llamacpp`), compatible & optional hosted adapters |
+| `GET` / `POST` | `/api/v1/ai/providers` | List or register AI providers (DPAPI vault encryption, never auto-defaults paid APIs) |
+| `PATCH` / `DELETE` | `/api/v1/ai/providers/{provider_id}` | Update provider settings, priority, or delete provider + vaulted key |
+| `POST` | `/api/v1/ai/providers/{provider_id}/test` | Probe provider health, discover live available models & sync `ai_models` |
+| `GET` | `/api/v1/ai/engines` / `/api/v1/ai/hardware` | Probe local Ollama/LM Studio/llama.cpp runtimes and CPU/RAM/GPU VRAM metrics |
+| `GET` | `/api/v1/ai/models/recommendations` / `/api/v1/ai/models/records` | Conservative hardware-aware local model sizing & discovered model records |
+| `POST` | `/api/v1/ai/models/memory-state` | Explicitly load or unload Ollama model memory (`keep_alive`) |
 | `GET` | `/api/v1/ai/models` / `/api/v1/ai/models/available` | List discovered models across enabled providers |
 | `GET` | `/api/v1/ai/modes` | List all 8 specialized assistant modes |
-| `GET` / `PUT` | `/api/v1/ai/settings` | Inspect or update AI enabled toggle, local-only mode, redaction, and token thresholds |
+| `GET` / `PUT` | `/api/v1/ai/settings` | Toggle AI enabled, `offline_mode`, `fallback_enabled`, execution mode & token thresholds |
 | `GET` / `POST` | `/api/v1/ai/conversations` | Search/list or create project/workspace-aware AI conversations |
 | `GET` / `PATCH` / `DELETE` | `/api/v1/ai/conversations/{id}` | Inspect messages, rename/switch mode/model, or delete a conversation |
 | `GET` | `/api/v1/ai/conversations/{id}/export` | Export conversation transcript as Markdown |
-| `POST` | `/api/v1/ai/conversations/{id}/messages` | Execute synchronous AI completion |
-| `POST` | `/api/v1/ai/conversations/{id}/stream` | Stream completion chunks over Server-Sent Events (`data: {"type": "meta\|delta\|done\|error"}`) |
+| `POST` | `/api/v1/ai/conversations/{id}/messages` | Execute synchronous AI completion with local-first fallback |
+| `POST` | `/api/v1/ai/conversations/{id}/stream` | Stream completion chunks over Server-Sent Events |
 | `POST` | `/api/v1/ai/conversations/{id}/cancel` | Cancel an active streaming response |
-| `GET` | `/api/v1/ai/context/projects` | List registered DevStation projects and workspaces selectable as AI context |
-| `POST` | `/api/v1/ai/context/preview` | Preview bounded, secret-redacted context and excluded files before sending |
-| `GET` / `POST` | `/api/v1/ai/tools` / `/api/v1/ai/tools/{tool_id}/execute` | Inspect approved AI tools; execute read-only tools or queue side-effect approvals |
+| `GET` / `POST` | `/api/v1/ai/tasks` / `/api/v1/ai/tasks/{id}/{execute,cancel}` | Plan, execute (10-stage lifecycle), resume after approval, or cancel autonomous tasks |
+| `GET` / `POST` | `/api/v1/ai/context/projects` / `/api/v1/ai/context/preview` | Inspect and preview secret-redacted project/workspace context |
+| `POST` / `GET` | `/api/v1/ai/context/index/{project_id}` / `/api/v1/ai/context/search/{project_id}` | Local `.gitignore`-aware project chunk indexing & search (no paid embeddings) |
+| `GET` / `POST` | `/api/v1/ai/tools` / `/api/v1/ai/tools/{tool_id}/execute` | Inspect Level 0–3 tool catalog; execute directly or gate behind approvals |
+| `GET` / `PUT` | `/api/v1/ai/permissions` / `/api/v1/ai/permissions/{tool_id}` | Configure per-tool permissions (Level 3 immutable confirmation) |
+| `GET` | `/api/v1/ai/executions` | Immutable tool execution audit trail |
+| `GET` / `POST` / `PATCH` / `DELETE` | `/api/v1/ai/memory` / `/api/v1/ai/memory/{id}` | Scoped user-controlled AI memory (rejects embedded credentials) |
+| `GET` / `POST` / `DELETE` | `/api/v1/ai/browser/{status,permissions,action}` | Allowlisted headless Chrome/Edge CDP inspection, screenshots & safe DOM actions |
+| `GET` / `POST` / `PATCH` / `DELETE` | `/api/v1/ai/integrations{,/software,/{id}/test}` | Probe software connectors (`vscode`, `git`, `docker`, `terminal`, `database`, `browser`) & MCP servers |
 | `POST` | `/api/v1/ai/edits/propose` | Generate unified diff preview and create pending file-edit approval request |
 | `GET` / `POST` | `/api/v1/ai/approvals` / `/api/v1/ai/approvals/{id}/{approve,reject}` | Review and approve (with pre-write `.bak` backup) or reject pending AI actions |
 | `GET` | `/api/v1/ai/usage` / `/api/v1/ai/usage/history` | View token/latency aggregates, monthly limit warnings, and request history |

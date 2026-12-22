@@ -10,16 +10,34 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from database.connection import get_db
-from src.ai import assistant_service, editing_service, tools_service
+from src.ai import (
+    assistant_service,
+    browser_service,
+    editing_service,
+    integrations_service,
+    local_engine_manager,
+    memory_service,
+    orchestrator_service,
+    retrieval_service,
+    tools_service,
+)
 from src.ai.modes import list_assistant_modes
 from src.ai.providers.registry import list_supported_provider_types
 from src.ai.schemas import (
     AIApprovalSchema,
+    AIBrowserPermissionCreate,
+    AIBrowserPermissionSchema,
     AIConversationCreate,
     AIConversationDetailSchema,
     AIConversationSchema,
     AIConversationUpdate,
+    AIIntegrationCreate,
+    AIIntegrationSchema,
+    AIMemoryCreate,
+    AIMemorySchema,
+    AIMemoryUpdate,
     AIModelEntry,
+    AIModelRecordSchema,
     AIProposedFileEditRequest,
     AIProviderCreate,
     AIProviderSchema,
@@ -28,12 +46,21 @@ from src.ai.schemas import (
     AISendMessageRequest,
     AISettingsSchema,
     AISettingsUpdate,
+    AITaskCreate,
+    AITaskSchema,
     AIToolDefinitionSchema,
     AIToolExecuteRequest,
+    AIToolExecutionSchema,
+    AIToolPermissionSchema,
+    AIToolPermissionUpdate,
     AIUsageRecordSchema,
     AIUsageSummarySchema,
+    BrowserActionRequest,
     ContextPreviewRequest,
     ContextPreviewResponse,
+    HardwareProfileSchema,
+    LocalEngineStatusSchema,
+    ModelRecommendationSchema,
 )
 from src.models.project import Project
 from src.models.workspace import Workspace
@@ -225,8 +252,8 @@ def preview_context(
 # --- Tools, Assisted Edits & Approvals ---
 
 @router.get("/tools", response_model=List[AIToolDefinitionSchema])
-def list_tools() -> List[AIToolDefinitionSchema]:
-    return tools_service.list_registered_tools()
+def list_tools(db: Session = Depends(get_db)) -> List[AIToolDefinitionSchema]:
+    return tools_service.list_registered_tools(db)
 
 
 @router.post("/tools/{tool_id}/execute")
@@ -285,3 +312,200 @@ def get_usage_history(
     db: Session = Depends(get_db),
 ) -> List[AIUsageRecordSchema]:
     return assistant_service.list_usage_history(db, limit=limit)
+
+
+# --- Universal AI: Local Engines, Hardware & Models ---
+
+@router.get("/engines", response_model=List[LocalEngineStatusSchema])
+async def get_local_engines() -> List[LocalEngineStatusSchema]:
+    return await local_engine_manager.detect_local_engines()
+
+
+@router.get("/hardware", response_model=HardwareProfileSchema)
+def get_hardware_profile() -> HardwareProfileSchema:
+    return local_engine_manager.detect_hardware_profile()
+
+
+@router.get("/models/recommendations", response_model=List[ModelRecommendationSchema])
+def get_model_recommendations() -> List[ModelRecommendationSchema]:
+    return local_engine_manager.recommend_models_for_hardware()
+
+
+@router.get("/models/records", response_model=List[AIModelRecordSchema])
+def list_model_records(db: Session = Depends(get_db)) -> List[AIModelRecordSchema]:
+    return local_engine_manager.list_model_records(db)
+
+
+@router.post("/models/memory-state")
+async def set_ollama_model_state(
+    payload: dict,
+    db: Session = Depends(get_db),
+) -> dict:
+    return await local_engine_manager.toggle_ollama_model_memory(
+        db,
+        provider_id=int(payload["provider_id"]),
+        model_id=str(payload["model_id"]),
+        load=bool(payload.get("load", True)),
+        num_gpu=payload.get("num_gpu"),
+    )
+
+
+# --- Universal AI: 10-Stage Autonomous Tasks ---
+
+@router.get("/tasks", response_model=List[AITaskSchema])
+def list_ai_tasks(limit: int = Query(default=50, ge=1, le=200), db: Session = Depends(get_db)) -> List[AITaskSchema]:
+    return orchestrator_service.list_tasks(db, limit=limit)
+
+
+@router.post("/tasks", response_model=AITaskSchema, status_code=201)
+async def create_and_plan_task(payload: AITaskCreate, db: Session = Depends(get_db)) -> AITaskSchema:
+    return await orchestrator_service.create_and_plan_task(db, payload)
+
+
+@router.get("/tasks/{task_id}", response_model=AITaskSchema)
+def get_ai_task(task_id: int, db: Session = Depends(get_db)) -> AITaskSchema:
+    return orchestrator_service.get_task(db, task_id)
+
+
+@router.post("/tasks/{task_id}/execute", response_model=AITaskSchema)
+async def execute_ai_task(task_id: int, db: Session = Depends(get_db)) -> AITaskSchema:
+    return await orchestrator_service.execute_task(db, task_id)
+
+
+@router.post("/tasks/{task_id}/cancel", response_model=AITaskSchema)
+def cancel_ai_task(task_id: int, db: Session = Depends(get_db)) -> AITaskSchema:
+    return orchestrator_service.cancel_task(db, task_id)
+
+
+# --- Universal AI: Permissions & Tool Execution Audit ---
+
+@router.get("/permissions", response_model=List[AIToolPermissionSchema])
+def list_permissions(db: Session = Depends(get_db)) -> List[AIToolPermissionSchema]:
+    return tools_service.list_tool_permissions(db)
+
+
+@router.put("/permissions/{tool_id}", response_model=AIToolPermissionSchema)
+def update_permission(
+    tool_id: str,
+    payload: AIToolPermissionUpdate,
+    db: Session = Depends(get_db),
+) -> AIToolPermissionSchema:
+    return tools_service.update_tool_permission(db, tool_id, payload)
+
+
+@router.get("/executions", response_model=List[AIToolExecutionSchema])
+def list_tool_executions(limit: int = Query(default=100, ge=1, le=500), db: Session = Depends(get_db)) -> List[AIToolExecutionSchema]:
+    return tools_service.list_tool_executions(db, limit=limit)
+
+
+# --- Universal AI: Local Project Indexing & Retrieval ---
+
+@router.post("/context/index/{project_id}")
+def index_project_context(project_id: int, db: Session = Depends(get_db)) -> dict:
+    return retrieval_service.index_project_chunks(db, project_id)
+
+
+@router.get("/context/search/{project_id}")
+def search_project_context(
+    project_id: int,
+    q: str = Query(..., min_length=1),
+    limit: int = Query(default=6, ge=1, le=20),
+    db: Session = Depends(get_db),
+) -> List[dict]:
+    return retrieval_service.retrieve_relevant_chunks(db, project_id, q, limit=limit)
+
+
+# --- Universal AI: User-Controlled Memory ---
+
+@router.get("/memory", response_model=List[AIMemorySchema])
+def list_ai_memories(
+    memory_type: Optional[str] = Query(default=None),
+    project_id: Optional[int] = Query(default=None),
+    db: Session = Depends(get_db),
+) -> List[AIMemorySchema]:
+    return memory_service.list_memories(db, memory_type=memory_type, project_id=project_id)
+
+
+@router.post("/memory", response_model=AIMemorySchema, status_code=201)
+def create_ai_memory(payload: AIMemoryCreate, db: Session = Depends(get_db)) -> AIMemorySchema:
+    return memory_service.create_memory(db, payload)
+
+
+@router.patch("/memory/{memory_id}", response_model=AIMemorySchema)
+def update_ai_memory(memory_id: int, payload: AIMemoryUpdate, db: Session = Depends(get_db)) -> AIMemorySchema:
+    return memory_service.update_memory(db, memory_id, payload)
+
+
+@router.delete("/memory/{memory_id}")
+def delete_ai_memory(memory_id: int, db: Session = Depends(get_db)) -> dict:
+    return memory_service.delete_memory(db, memory_id)
+
+
+# --- Universal AI: Authorized Website & Browser Control ---
+
+@router.get("/browser/status")
+def browser_status() -> dict:
+    exe = browser_service.detect_browser_executable()
+    return {"browser_available": bool(exe), "executable": exe}
+
+
+@router.get("/browser/permissions", response_model=List[AIBrowserPermissionSchema])
+def list_browser_permissions(db: Session = Depends(get_db)) -> List[AIBrowserPermissionSchema]:
+    return browser_service.list_browser_permissions(db)
+
+
+@router.post("/browser/permissions", response_model=AIBrowserPermissionSchema, status_code=201)
+def upsert_browser_permission(
+    payload: AIBrowserPermissionCreate,
+    db: Session = Depends(get_db),
+) -> AIBrowserPermissionSchema:
+    return browser_service.upsert_browser_permission(db, payload)
+
+
+@router.delete("/browser/permissions/{perm_id}")
+def delete_browser_permission(perm_id: int, db: Session = Depends(get_db)) -> dict:
+    return browser_service.delete_browser_permission(db, perm_id)
+
+
+@router.post("/browser/action")
+async def run_browser_action(payload: BrowserActionRequest, db: Session = Depends(get_db)) -> dict:
+    return await browser_service.execute_browser_action(db, payload)
+
+
+# --- Universal AI: Software Integrations & MCP Ecosystem ---
+
+@router.get("/integrations/software")
+def list_builtin_software(db: Session = Depends(get_db)) -> List[dict]:
+    return integrations_service.probe_builtin_software_connectors(db)
+
+
+@router.get("/integrations", response_model=List[AIIntegrationSchema])
+def list_ai_integrations(db: Session = Depends(get_db)) -> List[AIIntegrationSchema]:
+    return integrations_service.list_integrations(db)
+
+
+@router.post("/integrations", response_model=AIIntegrationSchema, status_code=201)
+def register_ai_integration(
+    payload: AIIntegrationCreate,
+    db: Session = Depends(get_db),
+) -> AIIntegrationSchema:
+    return integrations_service.register_integration(db, payload)
+
+
+@router.post("/integrations/{integration_id}/test", response_model=AIIntegrationSchema)
+async def test_ai_integration(integration_id: int, db: Session = Depends(get_db)) -> AIIntegrationSchema:
+    return await integrations_service.test_and_discover_integration(db, integration_id)
+
+
+@router.patch("/integrations/{integration_id}", response_model=AIIntegrationSchema)
+def toggle_ai_integration(
+    integration_id: int,
+    payload: dict,
+    db: Session = Depends(get_db),
+) -> AIIntegrationSchema:
+    return integrations_service.toggle_integration(db, integration_id, bool(payload.get("enabled", True)))
+
+
+@router.delete("/integrations/{integration_id}")
+def delete_ai_integration(integration_id: int, db: Session = Depends(get_db)) -> dict:
+    return integrations_service.delete_integration(db, integration_id)

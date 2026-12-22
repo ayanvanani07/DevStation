@@ -58,6 +58,10 @@ import { AssistantWorkspacePage } from './pages/Assistant/AssistantWorkspace';
 import { ProvidersPage as AIProvidersPage } from './pages/Assistant/ProvidersPage';
 import { HistoryUsagePage as AIHistoryUsagePage } from './pages/Assistant/HistoryUsagePage';
 import { AssistantSettingsPage } from './pages/Assistant/AssistantSettingsPage';
+import { TasksPage as AITasksPage } from './pages/Assistant/TasksPage';
+import { ModelsHardwarePage as AIModelsHardwarePage } from './pages/Assistant/ModelsHardwarePage';
+import { ToolsBrowserMCPPage as AIToolsBrowserMCPPage } from './pages/Assistant/ToolsBrowserMCPPage';
+import { PermissionsMemoryPage as AIPermissionsMemoryPage } from './pages/Assistant/PermissionsMemoryPage';
 import { DeveloperUtilityPage } from './pages/Utilities/DeveloperUtilityPage';
 import {
   ActivityTimeline,
@@ -212,7 +216,11 @@ export function DevStationRoutes({ agentState }) {
         <Route path="/activity" element={<ActivityTimeline />} />
         <Route path="/assistant" element={<AssistantWorkspacePage />} />
         <Route path="/assistant/chat/:conversationId" element={<AssistantWorkspacePage />} />
+        <Route path="/assistant/tasks" element={<AITasksPage />} />
         <Route path="/assistant/providers" element={<AIProvidersPage />} />
+        <Route path="/assistant/models" element={<AIModelsHardwarePage />} />
+        <Route path="/assistant/tools" element={<AIToolsBrowserMCPPage />} />
+        <Route path="/assistant/permissions" element={<AIPermissionsMemoryPage />} />
         <Route path="/assistant/history" element={<AIHistoryUsagePage />} />
         <Route path="/assistant/settings" element={<AssistantSettingsPage />} />
         <Route path="/settings" element={<SettingsPage agentState={agentState} />} />

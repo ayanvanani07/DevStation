@@ -55,6 +55,10 @@ export function AssistantSettingsPage() {
         max_context_chars: Number(settings.max_context_chars),
         retention_days: Number(settings.retention_days),
         monthly_token_limit: settings.monthly_token_limit ? Number(settings.monthly_token_limit) : 0,
+        default_execution_mode: settings.default_execution_mode,
+        explanation_level: settings.explanation_level,
+        offline_mode: settings.offline_mode,
+        fallback_enabled: settings.fallback_enabled,
       });
       setSettings(updated);
       setNotice('AI Assistant preferences saved.');
@@ -122,6 +126,22 @@ export function AssistantSettingsPage() {
               <label className="ds-checkbox">
                 <input
                   type="checkbox"
+                  checked={Boolean(settings.offline_mode)}
+                  onChange={(e) => setSettings((p) => ({ ...p, offline_mode: e.target.checked }))}
+                />
+                <span>Strict Offline Mode (block all external network AI providers; local runtimes only)</span>
+              </label>
+              <label className="ds-checkbox">
+                <input
+                  type="checkbox"
+                  checked={Boolean(settings.fallback_enabled ?? true)}
+                  onChange={(e) => setSettings((p) => ({ ...p, fallback_enabled: e.target.checked }))}
+                />
+                <span>Local-first intelligent fallback (Ollama &rarr; LM Studio &rarr; llama.cpp; never auto-upgrades to paid APIs)</span>
+              </label>
+              <label className="ds-checkbox">
+                <input
+                  type="checkbox"
                   checked={settings.stream_enabled}
                   onChange={(e) => setSettings((p) => ({ ...p, stream_enabled: e.target.checked }))}
                 />
@@ -130,6 +150,31 @@ export function AssistantSettingsPage() {
             </div>
 
             <div className="ds-form-grid">
+              <label className="ds-field">
+                <span>Default Execution Mode</span>
+                <select
+                  className="ds-input"
+                  value={settings.default_execution_mode || 'assist'}
+                  onChange={(e) => setSettings((p) => ({ ...p, default_execution_mode: e.target.value }))}
+                >
+                  <option value="ask">Ask (Answer only, zero tools)</option>
+                  <option value="observe">Observe (Read-only inspection only)</option>
+                  <option value="assist">Assist (Plan + require approval)</option>
+                  <option value="agent">Agent (Run approved low-risk steps; gate Level 2/3)</option>
+                </select>
+              </label>
+              <label className="ds-field">
+                <span>Explanation Level</span>
+                <select
+                  className="ds-input"
+                  value={settings.explanation_level || 'intermediate'}
+                  onChange={(e) => setSettings((p) => ({ ...p, explanation_level: e.target.value }))}
+                >
+                  <option value="beginner">Beginner (Step-by-step)</option>
+                  <option value="intermediate">Intermediate</option>
+                  <option value="advanced">Advanced (Concise technical)</option>
+                </select>
+              </label>
               <label className="ds-field">
                 <span>Temperature</span>
                 <input

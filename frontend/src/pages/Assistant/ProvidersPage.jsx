@@ -146,11 +146,15 @@ export function ProvidersPage() {
                   }));
                 }}
               >
-                <option value="ollama">Ollama (Local)</option>
-                <option value="openai">OpenAI</option>
-                <option value="anthropic">Anthropic Claude</option>
-                <option value="gemini">Google Gemini</option>
-                <option value="openai_compatible">OpenAI-Compatible</option>
+                <option value="ollama">Ollama (Local Free Engine)</option>
+                <option value="lmstudio">LM Studio (Local Server)</option>
+                <option value="llamacpp">llama.cpp Server (Local)</option>
+                <option value="openai_compatible">OpenAI-Compatible Endpoint</option>
+                <option value="groq">Groq (Optional Hosted)</option>
+                <option value="openrouter">OpenRouter (Optional Hosted)</option>
+                <option value="gemini">Google Gemini (Optional Hosted)</option>
+                <option value="openai">OpenAI (Optional Paid)</option>
+                <option value="anthropic">Anthropic Claude (Optional Paid)</option>
               </select>
             </label>
             <label className="ds-field">
@@ -221,6 +225,7 @@ export function ProvidersPage() {
               <div className="ds-server-card__meta">
                 <span>Key: {prov.api_key_configured ? 'Encrypted in DPAPI Vault' : 'None'}</span>
                 <span>Models Discovered: {prov.available_models?.length || 0}</span>
+                <span>{prov.is_local ? 'Zero-cost Local' : (prov.is_free_tier ? 'Free-Tier Marked' : 'External API')}</span>
                 {prov.is_default && <Badge variant="active">Default</Badge>}
               </div>
               {prov.last_error && <div className="ds-banner ds-banner--error">{prov.last_error}</div>}

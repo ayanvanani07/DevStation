@@ -350,15 +350,24 @@ def resolve_required_policy(method: str, path: str) -> Tuple[bool, Optional[str]
         if (
             norm_path.startswith("/api/v1/ai/providers")
             or norm_path.startswith("/api/v1/ai/settings")
+            or norm_path.startswith("/api/v1/ai/permissions")
+            or norm_path.startswith("/api/v1/ai/browser/permissions")
+            or norm_path.startswith("/api/v1/ai/integrations")
+            or norm_path.startswith("/api/v1/ai/memory")
+            or norm_path.startswith("/api/v1/ai/models/")
             or "/approvals/" in norm_path
         ) and upper_method not in {"GET", "HEAD"}:
             return False, "ai.manage", False
-        if norm_path.startswith("/api/v1/ai/tools") or norm_path.startswith("/api/v1/ai/edits"):
+        if (
+            norm_path.startswith("/api/v1/ai/tools")
+            or norm_path.startswith("/api/v1/ai/edits")
+            or norm_path.startswith("/api/v1/ai/tasks")
+            or norm_path.startswith("/api/v1/ai/browser")
+            or norm_path.startswith("/api/v1/ai/context/index")
+        ):
             return False, ("ai.read" if upper_method in {"GET", "HEAD"} else "ai.execute"), False
         if norm_path.startswith("/api/v1/ai/conversations") and upper_method not in {"GET", "HEAD"}:
             return False, "ai.chat", False
-        if norm_path.startswith("/api/v1/ai/context/preview"):
-            return False, "ai.read", False
         return False, "ai.read", False
 
     # Fail closed on unrecognized API paths

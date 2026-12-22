@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.0.0-rc.1+phase21-universal] — Phase 21 Universal AI: Free, Local-First Developer & Software Control (2026-12-22)
+
+### Added
+- **Zero-Mandatory-Paid-API & Local Engine Manager (`agent/src/ai/local_engine_manager.py`, `llamacpp_adapter.py`, `lmstudio`):** Probes Ollama (`11434`), LM Studio (`1234`), and llama.cpp server (`8080`), inspects real host CPU/RAM and NVIDIA GPU VRAM (`nvidia-smi`), gives conservative model sizing guidance (never overstating 4 GB VRAM capacity), supports Ollama memory load/unload (`keep_alive`), and prioritizes local free engines ahead of optional free-tier hosted endpoints with `offline_mode`.
+- **10-Stage Autonomous Task Orchestrator (`orchestrator_service.py`):** Structured `AITask` / `AITaskStep` lifecycle (`understand -> classify -> gather_context -> plan -> validate_permissions -> await_approval -> execute -> observe -> verify -> report`) across `Ask`, `Observe`, `Assist`, and `Agent` modes with Beginner/Intermediate/Advanced explanation levels, small-model JSON action protocol fallback, bounded retries, and cancellation.
+- **Universal Tool Registry, Risk Levels 0–3, Retrieval & Memory (`tools_service.py`, `retrieval_service.py`, `memory_service.py`):** Expanded toolset across Projects/FS (`files.mkdir`, `files.create`, `files.rename`, `files.delete` with `.bak` backup), Terminal, Servers/Ports, Git, read-only SQL DB queries, API Workbench, Tests, and Automation Workflows with immutable Level 3 confirmation, execution audit log (`ai_tool_executions`), `.gitignore`-aware local project chunk retrieval, and credential-rejecting `AIMemory`.
+- **Website CDP Control, Software Connectors & MCP (`browser_service.py`, `integrations_service.py`):** Allowlist-restricted Chrome/Edge CDP inspection/screenshots/safe DOM actions blocking cookies & password fields, real probes for VS Code/Git/Docker/Terminal/DB/Browser, and HTTP/Stdio MCP server tool discovery.
+- **Database `0014` & Unified `/assistant/*` UI:** Alembic `0014_universal_ai.py` and dedicated routes `/assistant/tasks`, `/assistant/models`, `/assistant/tools`, `/assistant/permissions`.
+
 ## [1.0.0-rc.1+phase21] — Phase 21: Optional & Modular AI Developer Assistant (2026-12-22)
 
 ### Added
