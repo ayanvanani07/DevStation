@@ -1,5 +1,14 @@
 # Changelog
 
+## [Phase 10] - 2026-12-22 — Testing & Code Quality Management
+
+### Added
+- **Database & Migrations (`agent/src/models/quality.py`, `agent/alembic/versions/0007_phase10_testing_quality.py`):** Added `TestRun`, `TestFinding`, `CoverageReport`, `QualityFinding`, `QualityProfile`, and `QualityExecution`.
+- **Quality Tool Detection, Process Runner & Parsers (`agent/src/integrations/quality/`, `agent/src/core/ws_events.py`):** Implemented read-only tool detection across JavaScript/TypeScript, Python, PHP, Java, Go, and Rust; argument-array subprocess management with `/ws/v1/events` streaming, timeouts, DevStation-owned PID cancellation, secret redaction, and retention bounds; plus JUnit XML, Vitest/Jest JSON, Coverage.py JSON, Cobertura XML, LCOV, ESLint/Ruff/Flake8/Pylint/Clippy/go-vet, and `tsc`/mypy/Pyright/PHPStan parsers.
+- **Backend Services & API (`agent/src/routes/quality.py`, `agent/src/services/*`):** Added `/api/v1/quality/*` routes and services for tool discovery/scan, sync & async test execution/cancel/rerun/history, coverage retrieval/execution, lint analysis & findings filtering, confirmation-gated formatting, type checking, reusable quality profiles, and transparent `Healthy` / `Needs Attention` / `Failing` / `Not Checked` dashboard status calculation.
+- **Frontend (`frontend/src/pages/Quality/`, `frontend/src/services/qualityService.js`):** Implemented `/quality`, `/quality/projects`, `/quality/projects/:projectId`, `/quality/tests`, `/quality/tests/:runId`, `/quality/coverage`, `/quality/analysis`, `/quality/profiles`, and `/testing` redirect (`QualityDashboardPage`, `ProjectQualityPage`, `TestsWorkspacePage`, `CoverageWorkspacePage`, `AnalysisWorkspacePage`, `QualityProfilesPage`).
+- **Tests & Docs:** Added `agent/tests/test_quality.py`, `frontend/src/test/Quality.test.jsx`, and `documentation/PHASE_10_TESTING_CODE_QUALITY.md`, and updated architecture, API, security, roadmap, and testing documentation.
+
 ## [Phase 9] - 2026-12-22 — Docker & DevOps Management
 
 ### Added

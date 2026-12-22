@@ -58,6 +58,12 @@
   - `daemon_stopped` `503` reporting across container/image/volume/network operations and context switch `409` confirmation gating
   - Mocked CLI integration tests covering container lifecycle (`start`/`stop`/`restart`/`pause`/`unpause`/force-remove confirmation), bounded logs, real stats parsing, in-container exec, image pull/inspect/remove, volume permanent data-loss confirmation, network IPAM inspection/removal, and Compose discovery, validation, `up`/`down` confirmation, and logs
 
+- **Phase 10 Coverage (`test_quality.py`):**
+  - Controlled Python + pytest fixture integration testing real `pytest` execution, JUnit XML failure parsing, secret redaction in stdout, `Not Checked` → `Failing` → `Healthy` status calculation, re-run, and history filtering/deletion
+  - Real async `pytest` subprocess cancellation (`POST /tests/{run_id}/cancel`), path traversal blocking, shell injection rejection, and `409` custom command confirmation gate
+  - Verification that config files (`ruff.toml`, `package.json`) without installed executables report `installed: false` and return `400` instead of faking passes
+  - Direct parser tests for LCOV, Coverage.py JSON, Cobertura XML, ESLint JSON, and TypeScript (`tsc`) errors, plus mocked JS/TS pipeline covering `format/check` vs confirmed `format/run`, empty-output `Unknown` status handling, and Quality Profile creation & execution
+
 ### Frontend (`frontend/src/test/`)
 - **Framework:** `vitest` + `@testing-library/react` + `@testing-library/jest-dom` + `jsdom`
 - **Phase 1–5 Coverage:**
@@ -70,6 +76,7 @@
   - `DatabasesDashboardPage` and `DatabaseWorkspacePage` rendering, test-before-save workflow, explorer inspection, non-auto-executing saved query load, SQL execution + NULL/pagination display, and destructive confirmation dialog (`Databases.test.jsx`)
   - `HostingDashboardPage`, `HostingProvidersPage`, `HostedProjectsPage`, `HostedProjectDetailPage`, `DeploymentsPage`, and `DeploymentDetailPage` rendering, explicit deployment confirmation modal, error states, and disabled unsupported provider actions (`Hosting.test.jsx`)
   - `DockerDashboardPage`, `ContainersPage`, `ContainerDetailPage`, `ImagesPage`, `VolumesPage`, `NetworksPage`, and `ComposePage` rendering, context switch confirmation, running-container force-remove confirmation, redacted env vars, logs/stats/exec terminal, volume permanent deletion confirmation, and Compose `up` confirmation workflow (`Docker.test.jsx`)
+  - `QualityDashboardPage`, `ProjectQualityPage`, `TestsWorkspacePage`, `CoverageWorkspacePage`, `AnalysisWorkspacePage`, and `QualityProfilesPage` rendering, detected/missing tool display, formatting `ConfirmDialog`, test failure stack trace rendering, coverage breakdown metrics, analysis findings, and profile execution (`Quality.test.jsx`)
 
 ### Desktop & End-to-End Verification
 - Verify `npm run lint` and `npm run build` succeed with zero errors.

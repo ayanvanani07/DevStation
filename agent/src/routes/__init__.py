@@ -13,6 +13,7 @@ from src.routes.git_routes import router as git_router
 from src.routes.health import router as health_router
 from src.routes.hosting import router as hosting_router
 from src.routes.projects import router as projects_router
+from src.routes.quality import router as quality_router
 from src.routes.workspaces import router as workspaces_router
 
 api_router = APIRouter()
@@ -28,3 +29,4 @@ api_router.include_router(api_history_router)
 api_router.include_router(databases_router)
 api_router.include_router(hosting_router)
 api_router.include_router(docker_router)
+api_router.include_router(quality_router)

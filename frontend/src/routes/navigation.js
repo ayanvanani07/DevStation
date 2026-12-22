@@ -140,11 +140,11 @@ export const NAVIGATION_SECTIONS = [
       {
         id: 'testing',
         label: 'Testing & Quality',
-        path: '/testing',
+        path: '/quality',
         icon: FlaskConical,
         phase: 10,
-        implemented: false,
-        description: 'Configure and run test suites, linters, and code quality checks.',
+        implemented: true,
+        description: 'Detect project tools, execute tests, analyze coverage, lint, type check, and run quality profiles.',
       },
       {
         id: 'docs',
@@ -244,6 +244,9 @@ export function findNavItemByPath(pathname) {
   }
   if (pathname.startsWith('/docker')) {
     return ALL_NAV_ITEMS.find((item) => item.id === 'docker') || ALL_NAV_ITEMS[0];
+  }
+  if (pathname.startsWith('/quality') || pathname.startsWith('/testing')) {
+    return ALL_NAV_ITEMS.find((item) => item.id === 'testing') || ALL_NAV_ITEMS[0];
   }
   return ALL_NAV_ITEMS[0];
 }

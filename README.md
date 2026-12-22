@@ -1,6 +1,6 @@
 # DevStation
 
-**Version:** 0.1.0 (Phases 1–3 & 5–9 Active: Shell, Projects & Workspaces, Environment, Git, API Workbench, Databases, Hosting & Deployment, Docker & DevOps)  
+**Version:** 0.1.0 (Phases 1–3 & 5–10 Active: Shell, Projects & Workspaces, Environment, Git, API Workbench, Databases, Hosting & Deployment, Docker & DevOps, Testing & Code Quality)  
 **Platform:** Windows 11 (initial target)  
 **Architecture:** Electron + React (Vite) + Python (FastAPI) + SQLite
 
@@ -10,7 +10,7 @@ DevStation is a local-first, modular personal developer command center that unif
 
 ## Current Phase Status
 
-DevStation currently includes **Phases 1–3 and 5–9**:
+DevStation currently includes **Phases 1–3 and 5–10**:
 - **Phase 1 — Foundation:** Electron desktop shell with strict sandbox/preload isolation, FastAPI loopback agent (`http://127.0.0.1:8765`), SQLite runtime persistence in `%USERPROFILE%\.devstation\devstation.db`, and monochrome React shell
 - **Phase 2 — Projects & Workspaces:** Read-only project technology scanner, safe path browsing, and multi-workspace grouping
 - **Phase 3 — Environment Manager:** Runtime/SDK diagnostics for Python, Node.js, Git, Docker, editors, build tools, and databases
@@ -19,8 +19,9 @@ DevStation currently includes **Phases 1–3 and 5–9**:
 - **Phase 7 — Database Management:** SQLite, PostgreSQL (`psycopg`), and MySQL (`pymysql`) connections, schema/table explorer, line-numbered SQL editor, paginated/exportable results grid, query history, saved queries, read-only enforcement, and destructive SQL confirmations
 - **Phase 8 — Hosting & Deployment:** Vercel, Netlify, and GitHub Pages integrations, DPAPI-encrypted API tokens, remote project import/sync, normalized deployment status & history, deployment confirmation workflows, build logs, capability-gated cancellation, and remote environment variable management
 - **Phase 9 — Docker & DevOps:** Controlled Docker Engine & Docker Compose CLI integration with live CLI/daemon diagnostics, context switching, container lifecycle/stats/logs/exec (`sh`, `ash`, `bash`, `pwsh`), image pull/inspect/remove, volume & network creation/removal with data-loss confirmation, and Compose discovery/execution across registered projects
+- **Phase 10 — Testing & Code Quality:** Project-specific tool detection across Python, JS/TS, PHP, Java, Go, and Rust, live/cancelable test execution with structured JUnit XML / Vitest JSON / Jest JSON parsing, bounded log retention & secret redaction, Coverage.py/Cobertura/LCOV inspection, static lint & type-check analysis, confirmation-gated formatting, transparent `Healthy`/`Needs Attention`/`Failing`/`Not Checked` health calculation, and reusable quality profiles
 
-Modules scheduled for remaining phases (Terminal/Servers, Testing, Docs/Utilities, Automation, Monitoring, Web Pairing, Optional AI) are clearly marked **Planned** in the UI.
+Modules scheduled for remaining phases (Terminal/Servers, Docs/Utilities, Automation, Monitoring, Web Pairing, Optional AI) are clearly marked **Planned** in the UI.
 
 ---
 

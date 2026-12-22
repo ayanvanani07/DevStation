@@ -67,7 +67,15 @@ Security controls enforced from Phase 1 onward:
    - Discover Compose files read-only inside registered DevStation project roots (`compose.yaml`, `compose.yml`, `docker-compose.yaml`, `docker-compose.yml`) without automatically executing or pulling services.
    - Require explicit confirmation (`409` -> confirmation flags) before context switching, container removal / force-removal, image removal, permanent volume deletion, network removal, and `docker compose up` / `down`.
 
-13. **Future Phase Controls**
+13. **Testing & Code Quality Safeguards (Phase 10)**
+   - Restrict all test, coverage, lint, format, and type-check invocations to registered DevStation project roots (`validate_project_directory`) and validate optional file/directory targets via `resolve_safe_subpath`.
+   - Execute commands strictly using argument arrays (`subprocess.Popen(..., shell=False)`); reject shell metacharacters (`;`, `&`, `|`, `>`, `<`, `$`, `` ` ``) and enforce custom command allowlisting against detected project tools plus explicit `409` user confirmation (`confirm_custom_command: true`).
+   - Never run project scripts or quality profiles automatically during project registration or tool discovery, and never mark missing executables as installed from config files alone.
+   - Require explicit `409` confirmation (`confirm_format: true`) before formatter writes modify source files.
+   - Track DevStation-owned subprocess PIDs exclusively for cancellation/timeout termination, bound retained stdout/stderr excerpts (`128 KB` per stream, max `100` runs per project), and redact tokens/passwords from logs and outputs.
+   - **Execution Boundary Disclosure:** Project tests and linters run with the current local Windows user's permissions without an OS sandbox; treat untrusted test suites accordingly (or execute them inside Docker).
+
+14. **Future Phase Controls**
    - Restrict filesystem operations to user-approved project roots with path traversal validation.
    - Never expose arbitrary shell execution endpoints to the renderer.
    - Never execute project scripts automatically during project discovery.

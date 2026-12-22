@@ -297,7 +297,37 @@ Returns service version, API/WebSocket prefixes, and runtime platform metadata.
 
 ---
 
-## 10. WebSocket Endpoints
+## 10. Testing & Code Quality Endpoints (Phase 10)
+
+| Method | Path | Description |
+|---|---|---|
+| `GET` | `/api/v1/quality/dashboard` | List registered projects with transparent `Healthy`, `Needs Attention`, `Failing`, or `Not Checked` status, recent tests, executions, and activity |
+| `GET` | `/api/v1/quality/projects/{project_id}/summary` | Retrieve single-project quality breakdown and contributing checks |
+| `GET` | `/api/v1/quality/projects/{project_id}/tools` | Retrieve detected/missing testing, linting, formatting, coverage, and type-checking tools |
+| `POST` | `/api/v1/quality/projects/{project_id}/scan` | Force a fresh read-only project tool scan |
+| `POST` | `/api/v1/quality/projects/{project_id}/tests/run` | Execute project tests synchronously or `async_run: true` (requires `confirm_custom_command: true` if `custom_command` is set) |
+| `GET` | `/api/v1/quality/tests` | List persisted test runs (`?project_id=`, `?status=`, `?search=`, `?limit=`) |
+| `GET` | `/api/v1/quality/tests/{run_id}` | Inspect test run counts, bounded redacted stdout/stderr, and failed test findings |
+| `POST` | `/api/v1/quality/tests/{run_id}/cancel` | Cancel an active DevStation-owned test subprocess |
+| `POST` | `/api/v1/quality/tests/{run_id}/rerun` | Re-run an equivalent historical test configuration |
+| `DELETE` | `/api/v1/quality/tests/{run_id}` | Delete a single test history record |
+| `DELETE` | `/api/v1/quality/tests` | Clear test execution history (`?project_id=` optional) |
+| `GET` | `/api/v1/quality/projects/{project_id}/coverage` | Retrieve latest parsed coverage summary (Coverage.py JSON, Cobertura XML, LCOV, Istanbul summary) with stale check |
+| `POST` | `/api/v1/quality/projects/{project_id}/coverage/run` | Execute real coverage collection via installed coverage tool |
+| `POST` | `/api/v1/quality/projects/{project_id}/lint/run` | Run installed linter read-only and persist normalized findings |
+| `GET` | `/api/v1/quality/projects/{project_id}/findings` | Query normalized lint/type findings (`?check_kind=`, `?tool_name=`, `?severity=`, `?file_path=`, `?search=`) |
+| `POST` | `/api/v1/quality/projects/{project_id}/format/check` | Dry-run code formatting check without altering files |
+| `POST` | `/api/v1/quality/projects/{project_id}/format/run` | Apply code formatting changes inside project root (`confirm_format: true` required) |
+| `POST` | `/api/v1/quality/projects/{project_id}/types/run` | Execute installed type checker (`tsc`, `mypy`, `pyright`, `phpstan`) |
+| `GET` | `/api/v1/quality/profiles` | List saved quality profiles |
+| `POST` | `/api/v1/quality/profiles` | Create a reusable quality check profile |
+| `PATCH` | `/api/v1/quality/profiles/{profile_id}` | Update a quality check profile |
+| `DELETE` | `/api/v1/quality/profiles/{profile_id}` | Delete a quality check profile |
+| `POST` | `/api/v1/quality/profiles/{profile_id}/run` | Run configured quality checks sequentially (requires `confirm_custom_command: true` if profile defines custom commands) |
+
+---
+
+## 11. WebSocket Endpoints
 
 ### `WS /ws/v1/events`
 Local event channel for real-time agent state updates.

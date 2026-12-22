@@ -23,6 +23,14 @@ from src.models.hosting import (
     HostingConnection,
 )
 from src.models.project import Project, ProjectTechnology
+from src.models.quality import (
+    CoverageReport,
+    QualityExecution,
+    QualityFinding,
+    QualityProfile,
+    TestFinding,
+    TestRun,
+)
 from src.models.repository import Repository
 from src.models.system import AgentSession, AppSetting
 from src.models.workspace import Workspace, WorkspaceProject
@@ -38,6 +46,7 @@ __all__ = [
     "ApiSavedRequest",
     "ApiSecret",
     "AppSetting",
+    "CoverageReport",
     "DatabaseConnection",
     "DatabaseQueryHistory",
     "Deployment",
@@ -47,8 +56,13 @@ __all__ = [
     "HostingConnection",
     "Project",
     "ProjectTechnology",
+    "QualityExecution",
+    "QualityFinding",
+    "QualityProfile",
     "SavedQuery",
     "Repository",
+    "TestFinding",
+    "TestRun",
     "Workspace",
     "WorkspaceProject",
 ]

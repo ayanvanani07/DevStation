@@ -1,9 +1,10 @@
 """DevStation local FastAPI agent entrypoint."""
 
+import asyncio
 import logging
 import os
 import uuid
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from datetime import datetime, timezone
 
 import uvicorn
@@ -14,6 +15,7 @@ from config import settings
 from database.connection import get_session_factory, init_database
 from src.core.exceptions import register_exception_handlers
 from src.core.logging import configure_logging
+from src.core.ws_events import ws_event_hub
 from src.models.system import AgentSession
 from src.routes import api_router
 
@@ -102,8 +104,10 @@ def create_app() -> FastAPI:
 
     @app.websocket(f"{settings.ws_prefix}/events")
     async def events_websocket(websocket: WebSocket) -> None:
-        """Authenticated/local WebSocket event stream for live agent status updates."""
+        """Authenticated/local WebSocket event stream for live agent status and quality events."""
         await websocket.accept()
+        loop = asyncio.get_running_loop()
+        queue = ws_event_hub.subscribe(loop)
         await websocket.send_json(
             {
                 "type": "agent.connected",
@@ -111,6 +115,13 @@ def create_app() -> FastAPI:
                 "timestamp": datetime.now(timezone.utc).isoformat(),
             }
         )
+
+        async def _forward_events() -> None:
+            while True:
+                event = await queue.get()
+                await websocket.send_json(event)
+
+        forward_task = asyncio.create_task(_forward_events())
         try:
             while True:
                 message = await websocket.receive_text()
@@ -123,6 +134,11 @@ def create_app() -> FastAPI:
                     )
         except WebSocketDisconnect:
             logger.debug("WebSocket client disconnected from %s/events", settings.ws_prefix)
+        finally:
+            forward_task.cancel()
+            with suppress(asyncio.CancelledError):
+                await forward_task
+            ws_event_hub.unsubscribe(queue)
 
     return app
 

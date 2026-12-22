@@ -33,6 +33,12 @@ import { ModulePlaceholderPage } from './pages/ModulePlaceholderPage';
 import { OverviewPage } from './pages/OverviewPage';
 import { ProjectDetailsPage } from './pages/Projects/ProjectDetails';
 import { ProjectsPage } from './pages/Projects/Projects';
+import { AnalysisWorkspacePage } from './pages/Quality/AnalysisWorkspace';
+import { CoverageWorkspacePage } from './pages/Quality/CoverageWorkspace';
+import { ProjectQualityPage } from './pages/Quality/ProjectQuality';
+import { QualityDashboardPage } from './pages/Quality/QualityDashboard';
+import { QualityProfilesPage } from './pages/Quality/QualityProfiles';
+import { TestsWorkspacePage } from './pages/Quality/TestsWorkspace';
 import { WorkspaceDetailsPage } from './pages/Workspaces/WorkspaceDetails';
 import { WorkspacesPage } from './pages/Workspaces/Workspaces';
 import { ALL_NAV_ITEMS } from './routes/navigation';
@@ -48,7 +54,8 @@ export function DevStationRoutes({ agentState }) {
       item.path !== '/api-workbench' &&
       item.path !== '/databases' &&
       item.path !== '/hosting' &&
-      item.path !== '/docker'
+      item.path !== '/docker' &&
+      item.path !== '/quality'
   );
 
   return (
@@ -93,6 +100,15 @@ export function DevStationRoutes({ agentState }) {
         <Route path="/docker/networks" element={<NetworksPage />} />
         <Route path="/docker/compose" element={<ComposePage />} />
         <Route path="/docker/compose/:projectId" element={<ComposePage />} />
+        <Route path="/quality" element={<QualityDashboardPage />} />
+        <Route path="/quality/projects" element={<ProjectQualityPage />} />
+        <Route path="/quality/projects/:projectId" element={<ProjectQualityPage />} />
+        <Route path="/quality/tests" element={<TestsWorkspacePage />} />
+        <Route path="/quality/tests/:runId" element={<TestsWorkspacePage />} />
+        <Route path="/quality/coverage" element={<CoverageWorkspacePage />} />
+        <Route path="/quality/analysis" element={<AnalysisWorkspacePage />} />
+        <Route path="/quality/profiles" element={<QualityProfilesPage />} />
+        <Route path="/testing" element={<Navigate to="/quality" replace />} />
         {plannedItems.map((item) => (
           <Route
             key={item.id}
