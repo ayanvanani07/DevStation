@@ -52,7 +52,7 @@ def list_processes(
     category: str = Query(default="all"),
     search: Optional[str] = Query(default=None),
     sort_by: str = Query(default="cpu"),
-    limit: int = Query(default=100, ge=1, le=300),
+    limit: int = Query(default=60, ge=1, le=200),
     db: Session = Depends(get_db),
 ) -> ProcessListResponse:
     return process_monitor.list_processes(

@@ -142,7 +142,7 @@ export function ProcessesPage() {
                   <td>{proc.memory_mb?.toFixed?.(1) ?? '0.0'} MB</td>
                   <td>{proc.project_name || '—'}</td>
                   <td>
-                    {proc.owned_by_devstation ? (
+                    {proc.owned_by_devstation || proc.can_stop ? (
                       <Button
                         variant="secondary"
                         size="sm"
@@ -152,7 +152,7 @@ export function ProcessesPage() {
                       </Button>
                     ) : (
                       <Badge variant="neutral">
-                        {proc.category === 'system' || proc.pid === 0 || proc.pid === 4
+                        {proc.is_protected || proc.category === 'system' || proc.pid === 0 || proc.pid === 4
                           ? 'System Protected'
                           : 'External (Read-only)'}
                       </Badge>

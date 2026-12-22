@@ -308,8 +308,16 @@ def list_processes(
 
     bounded_pairs = candidates[: max(1, min(limit, 250))]
     items: List[ProcessInfoSchema] = []
+    detail_probes = 0
     for proc, schema, _ in bounded_pairs:
-        if include_details and not schema.is_protected:
+        should_probe = (
+            include_details
+            and not schema.is_protected
+            and (schema.owned_by_devstation or schema.category in {"node", "python", "java", "docker", "database", "development", "devstation"})
+            and detail_probes < 30
+        )
+        if should_probe:
+            detail_probes += 1
             try:
                 schema.exe_path = proc.exe()
             except (psutil.NoSuchProcess, psutil.AccessDenied, psutil.ZombieProcess):
