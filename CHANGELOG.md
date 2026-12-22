@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.0-rc.1+phase4] — Phase 4 Completion: Terminal Workspace, Local Servers, Groups & Ports (2026-12-22)
+
+### Added
+- **Interactive Terminal Workspace (`/terminal`):** Multi-session ConPTY (`pywinpty`) + `@xterm/xterm` + `@xterm/addon-fit` workspaces streaming over `/ws/v1/terminal/{session_uid}`, Windows shell probing (CMD, Windows PowerShell, PowerShell 7, Git Bash, WSL distros), split layouts, tab rename/reorder, approval-gated terminal profiles, technology presets, and secret-redacted command history.
+- **Local Server Manager & Server Groups (`/servers`, `/server-groups`):** Read-only project dev-script discovery, controlled argument-array process launch & tree termination, Alembic `0012` persistence, rotating bounded logs (`2 MB` x 3) + live SSE streaming/export, periodic HTTP/HTTPS/TCP health checks integrated into Phase 13 alerts, and topologically sorted dependency stacks.
+- **Ports & Owned Process Controls (`/ports`, `/processes`):** Real listening TCP/UDP socket mapping, non-destructive port conflict checks suggesting free ports, and confirmation-gated stopping strictly restricted to DevStation-owned subprocesses.
+- **Project, Workspace & Monitoring Integration:** Live `/api/v1/monitoring/servers` wired to SQLite `LocalServer` state plus Terminal & Server controls embedded in `ProjectDetails` and `WorkspaceDetails`.
+
 ## [1.0.0-rc.1] — Phase 15: V1.0 Release Audit, Stabilization & Release Candidate (2026-12-22)
 
 ### Fixed

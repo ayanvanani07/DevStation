@@ -106,6 +106,10 @@ def build_agent() -> None:
         "psycopg",
         "--collect-submodules",
         "pymysql",
+        "--collect-submodules",
+        "winpty",
+        "--collect-data",
+        "winpty",
         str(AGENT_DIR / "main.py"),
     ]
     print("Running PyInstaller build:", " ".join(cmd))

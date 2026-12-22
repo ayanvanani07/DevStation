@@ -113,7 +113,8 @@ def test_servers_honest_phase4_and_docker_monitoring(client, monkeypatch: pytest
     srv_resp = client.get("/api/v1/monitoring/servers")
     assert srv_resp.status_code == 200
     srv = srv_resp.json()
-    assert srv["phase4_implemented"] is False
+    assert srv["phase4_implemented"] is True
+    assert srv["status"] == "available"
     assert srv["servers"] == []
 
     # Mock Docker daemon running with 1 running container & stats

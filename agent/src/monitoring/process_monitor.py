@@ -84,6 +84,11 @@ def unregister_owned_process(pid: int) -> None:
         _OWNED_PROCESSES.pop(int(pid), None)
 
 
+def list_owned_pids() -> Dict[int, Dict[str, object]]:
+    """Return a snapshot map of currently active DevStation-owned PIDs."""
+    return _collect_owned_pid_map()
+
+
 def sanitize_command_line(cmdline: Optional[List[str]]) -> Optional[str]:
     """Return a bounded, secret-redacted command summary suitable for UI display."""
     if not cmdline:

@@ -1,0 +1,66 @@
+.ds-pp-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.ds-pp-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.ds-pp-filters .ds-input {
+  min-width: 200px;
+  flex: 1;
+}
+
+.ds-pp-probe {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  max-width: 380px;
+}
+
+.ds-pp-table-wrap {
+  overflow-x: auto;
+}
+
+.ds-pp-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.ds-pp-table th,
+.ds-pp-table td {
+  text-align: left;
+  padding: 10px 12px;
+  border-bottom: 1px solid #27272a;
+  vertical-align: top;
+}
+
+.ds-pp-table th {
+  color: #a1a1aa;
+  font-weight: 500;
+  font-size: 12px;
+}
+
+.ds-pp-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ds-pp-cmd {
+  display: block;
+  margin-top: 4px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: #a1a1aa;
+  max-width: 340px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

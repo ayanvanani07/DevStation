@@ -97,7 +97,13 @@ Security controls enforced from Phase 1 onward:
    - Require single-use rate-limited pairing challenges (`180s` TTL, stored as `SHA-256` hashes) and explicit desktop approval before issuing scoped short-lived HS256 JWTs + HTTP-only rotated refresh cookies + CSRF double-submit verification.
    - Enforce implemented scopes server-side on every request and WebSocket frame (`?token=` URL queries rejected with `403`, device revocation immediately terminates active WebSockets), block desktop-only endpoints (`backups`, `pairing approve`, `devices`, `open-folder`, `open-editor`) from web clients (`403`), and ship `devstation-agent.exe` without `venv`, `.env`, or dev databases.
 
-18. **Future Phase Controls**
+18. **Terminal Workspace & Local Server Safeguards (Phase 4)**
+   - Run all ConPTY (`pywinpty`) terminal sessions and local server processes strictly inside the FastAPI agent; the sandboxed Electron renderer never accesses Node `child_process` or arbitrary local binaries.
+   - Launch local servers using `shlex.split(..., posix=False)` argument arrays and `subprocess.Popen(..., shell=False)` inside validated non-system directories; validate executable existence before launch.
+   - Redact tokens, passwords, env secrets, and URL credentials (`[REDACTED]`) before saving commands to `TerminalCommandHistory`, require explicit `startup_approved: true` confirmation on profile startup scripts, and never auto-kill external processes on port conflicts.
+   - Protect Phase 4 HTTP routes and `/ws/v1/terminal/{session_uid}` with dedicated scopes (`terminal.read`, `terminal.execute`, `servers.read`, `servers.manage`, `ports.read`). For full details see [SECURITY_TERMINAL_SERVER.md](./SECURITY_TERMINAL_SERVER.md).
+
+19. **Future Phase Controls**
    - Restrict filesystem operations to user-approved project roots with path traversal validation.
    - Never expose arbitrary shell execution endpoints to the renderer.
    - Never execute project scripts automatically during project discovery.

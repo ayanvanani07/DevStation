@@ -97,11 +97,11 @@ describe('DevStation Frontend Shell', () => {
       </MemoryRouter>
     );
 
-    const terminalLinks = screen.getAllByRole('link', { name: /terminal/i });
-    fireEvent.click(terminalLinks[0]);
+    const assistantLinks = screen.getAllByRole('link', { name: /ai assistant/i });
+    fireEvent.click(assistantLinks[0]);
 
     expect(screen.getByText('Planned · Not Implemented')).toBeInTheDocument();
-    expect(screen.getByText(/Scheduled for Phase 4/i)).toBeInTheDocument();
+    expect(screen.getByText(/Scheduled for Phase/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('link', { name: /back to overview/i }));
     expect(screen.getByText('Agent Service')).toBeInTheDocument();

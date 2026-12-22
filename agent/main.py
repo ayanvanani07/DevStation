@@ -24,6 +24,10 @@ from src.models.system import AgentSession
 from src.monitoring import monitoring_collector
 from src.routes import api_router
 from src.security.auth_service import authenticate_websocket, enforce_http_policy
+from src.servers.health_checker import server_health_monitor
+from src.servers.server_lifecycle import managed_server_registry, reconcile_server_states
+from src.terminal.pty_session import pty_session_registry
+from src.terminal.terminal_service import reconcile_terminal_sessions
 
 logger = logging.getLogger("devstation.main")
 
@@ -40,6 +44,8 @@ async def lifespan(app: FastAPI):
 
     SessionLocal = get_session_factory()
     with SessionLocal() as db:
+        reconcile_terminal_sessions(db)
+        reconcile_server_states(db)
         db.add(
             AgentSession(
                 session_id=session_id,
@@ -62,11 +68,15 @@ async def lifespan(app: FastAPI):
 
     workflow_scheduler.start()
     monitoring_collector.start()
+    server_health_monitor.start()
     try:
         yield
     finally:
+        server_health_monitor.stop()
         monitoring_collector.stop()
         workflow_scheduler.stop()
+        pty_session_registry.shutdown_all()
+        managed_server_registry.shutdown_all()
         try:
             with SessionLocal() as db:
                 record = (
@@ -222,6 +232,102 @@ def create_app() -> FastAPI:
             with suppress(asyncio.CancelledError):
                 await forward_task
             ws_event_hub.unsubscribe(queue)
+
+    @app.websocket(f"{settings.ws_prefix}/terminal/{{session_uid}}")
+    async def terminal_websocket(websocket: WebSocket, session_uid: str) -> None:
+        """Interactive PTY WebSocket stream for a single live DevStation terminal session."""
+        try:
+            principal = authenticate_websocket(websocket)
+            await websocket.accept()
+        except HTTPException as exc:
+            if exc.status_code == 401:
+                await websocket.accept()
+                await websocket.send_json({"type": "auth.required"})
+                try:
+                    raw = await asyncio.wait_for(websocket.receive_text(), timeout=5.0)
+                    data = json.loads(raw)
+                    if not isinstance(data, dict) or data.get("type") != "auth" or not data.get("token"):
+                        raise ValueError("Missing auth frame")
+                    principal = authenticate_websocket(websocket, initial_auth_token=str(data["token"]))
+                except Exception:
+                    await websocket.close(code=4001, reason="Authentication failed")
+                    return
+            else:
+                await websocket.close(code=4003, reason=str(exc.detail))
+                return
+
+        if not (
+            principal.is_desktop
+            or "terminal.read" in principal.scopes
+            or "terminal.execute" in principal.scopes
+        ):
+            await websocket.send_json({"type": "error", "message": "Missing terminal.read or terminal.execute scope."})
+            await websocket.close(code=4003, reason="Forbidden")
+            return
+
+        live = pty_session_registry.get(session_uid)
+        if live is None:
+            await websocket.send_json({"type": "error", "message": "Terminal session is not active."})
+            await websocket.close(code=4404, reason="Terminal session not found")
+            return
+
+        loop = asyncio.get_running_loop()
+        queue = live.subscribe(loop)
+        await websocket.send_json(
+            {
+                "type": "terminal.ready",
+                "session_uid": session_uid,
+                "pty_backend": live.pty_backend,
+                "pid": live.pid,
+                "cols": live.cols,
+                "rows": live.rows,
+            }
+        )
+        history_buf = live.recent_output()
+        if history_buf:
+            await websocket.send_json({"type": "output", "data": history_buf})
+
+        async def _forward_pty() -> None:
+            try:
+                while True:
+                    evt = await queue.get()
+                    await websocket.send_json(evt)
+            except (WebSocketDisconnect, RuntimeError):
+                return
+
+        forward_task = asyncio.create_task(_forward_pty())
+        try:
+            while True:
+                raw_msg = await websocket.receive_text()
+                if raw_msg == "ping":
+                    await websocket.send_json({"type": "pong"})
+                    continue
+                try:
+                    msg = json.loads(raw_msg)
+                except ValueError:
+                    continue
+                if not isinstance(msg, dict):
+                    continue
+                mtype = msg.get("type")
+                if not (principal.is_desktop or "terminal.execute" in principal.scopes):
+                    await websocket.send_json({"type": "error", "message": "Read-only client cannot write terminal input."})
+                    continue
+                if mtype == "input" and isinstance(msg.get("data"), str):
+                    if live.is_alive():
+                        live.write_input(msg["data"])
+                elif mtype == "resize":
+                    cols = int(msg.get("cols") or live.cols)
+                    rows = int(msg.get("rows") or live.rows)
+                    live.resize(max(20, min(cols, 400)), max(5, min(rows, 160)))
+                elif mtype == "signal" and msg.get("signal") == "SIGINT":
+                    live.send_interrupt()
+        except WebSocketDisconnect:
+            logger.debug("Terminal WebSocket client disconnected (%s)", session_uid)
+        finally:
+            forward_task.cancel()
+            with suppress(asyncio.CancelledError):
+                await forward_task
+            live.unsubscribe(loop, queue)
 
     return app
 

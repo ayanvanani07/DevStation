@@ -1,4 +1,4 @@
-import { ArrowLeft, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
+import { ArrowLeft, Pencil, Play, Plus, Search, Square, Trash2, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
@@ -7,6 +7,7 @@ import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { WorkspaceFormModal } from '../../components/workspaces/WorkspaceFormModal';
 import { fetchProjects } from '../../services/projectService';
+import { fetchLocalServers, startLocalServer, stopLocalServer } from '../../services/terminalServerService';
 import {
   addProjectsToWorkspace,
   deleteWorkspace,
@@ -22,6 +23,7 @@ export function WorkspaceDetailsPage() {
 
   const [workspace, setWorkspace] = useState(null);
   const [allProjects, setAllProjects] = useState([]);
+  const [workspaceServers, setWorkspaceServers] = useState([]);
   const [search, setSearch] = useState('');
   const [selectedAddId, setSelectedAddId] = useState('');
   const [loading, setLoading] = useState(true);
@@ -50,11 +52,21 @@ export function WorkspaceDetailsPage() {
 
   useEffect(() => {
     let active = true;
-    Promise.all([fetchWorkspaceDetails(workspaceId), fetchProjects()])
-      .then(([wsData, projList]) => {
+    Promise.all([
+      fetchWorkspaceDetails(workspaceId),
+      fetchProjects(),
+      fetchLocalServers().catch(() => []),
+    ])
+      .then(([wsData, projList, srvList]) => {
         if (!active) return;
         setWorkspace(wsData);
         setAllProjects(projList);
+        const memberIds = new Set((wsData.projects || []).map((p) => p.id));
+        setWorkspaceServers(
+          (srvList || []).filter(
+            (s) => s.workspace_id === Number(workspaceId) || (s.project_id && memberIds.has(s.project_id))
+          )
+        );
         setError(null);
         setLoading(false);
       })
@@ -284,6 +296,71 @@ export function WorkspaceDetailsPage() {
                         <X size={13} />
                         <span>Remove</span>
                       </Button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
+
+      <Card
+        title="Workspace Local Servers"
+        subtitle="Servers associated with this workspace or its member projects"
+        action={
+          <Link to="/server-groups" className="ds-btn ds-btn--secondary ds-btn--sm">
+            Server Groups
+          </Link>
+        }
+      >
+        {workspaceServers.length === 0 ? (
+          <div className="ds-projects__state">No local servers associated with projects in this workspace yet.</div>
+        ) : (
+          <div className="ds-table-wrap">
+            <table className="ds-table">
+              <thead>
+                <tr>
+                  <th>Server</th>
+                  <th>Command</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {workspaceServers.map((srv) => (
+                  <tr key={srv.id}>
+                    <td>
+                      <Link to={`/servers/${srv.id}`} className="ds-table__link">
+                        {srv.name}
+                      </Link>
+                    </td>
+                    <td className="mono">{srv.startup_command}</td>
+                    <td><Badge variant={srv.status === 'running' ? 'success' : 'neutral'}>{srv.status}</Badge></td>
+                    <td>
+                      {srv.status === 'running' ? (
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={async () => {
+                            const updated = await stopLocalServer(srv.id);
+                            setWorkspaceServers((prev) => prev.map((s) => (s.id === updated.id ? updated : s)));
+                          }}
+                        >
+                          <Square size={12} /> Stop
+                        </Button>
+                      ) : (
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          onClick={async () => {
+                            const updated = await startLocalServer(srv.id);
+                            setWorkspaceServers((prev) => prev.map((s) => (s.id === updated.id ? updated : s)));
+                          }}
+                        >
+                          <Play size={12} /> Start
+                        </Button>
+                      )}
                     </td>
                   </tr>
                 ))}

@@ -17,11 +17,14 @@ from src.routes.health import router as health_router
 from src.routes.hosting import router as hosting_router
 from src.routes.monitoring import router as monitoring_router
 from src.routes.pairing import router as pairing_router
+from src.routes.ports_processes import router as ports_processes_router
 from src.routes.projects import router as projects_router
 from src.routes.quality import router as quality_router
 from src.routes.security import router as security_router
+from src.routes.servers import router as servers_router
 from src.routes.snippets import router as snippets_router
 from src.routes.system_ops import router as system_ops_router
+from src.routes.terminal import router as terminal_router
 from src.routes.utilities import router as utilities_router
 from src.routes.workspaces import router as workspaces_router
 
@@ -30,6 +33,9 @@ api_router.include_router(health_router, tags=["system"])
 api_router.include_router(projects_router)
 api_router.include_router(workspaces_router)
 api_router.include_router(environment_router)
+api_router.include_router(terminal_router)
+api_router.include_router(servers_router)
+api_router.include_router(ports_processes_router)
 api_router.include_router(git_router)
 api_router.include_router(api_workbench_router)
 api_router.include_router(api_collection_router)

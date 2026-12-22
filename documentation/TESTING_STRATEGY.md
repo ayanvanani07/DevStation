@@ -79,7 +79,10 @@
 - **Phase 13 Coverage (`test_monitoring.py`):**
   - Real `psutil` system resource collection (CPU, RAM, drives, network, host info), graceful degradation when counters raise `PermissionError`, and deterministic snapshot persistence (`/system/sample` & `/system/history`)
   - Command-line secret redaction (`sanitize_command_line`), DevStation-owned PID tracking vs `403` rejection for protected Windows/external processes, `409` confirmation gate, and real owned subprocess stop + activity logging
-  - Honest Phase 4 empty server state (`/monitoring/servers`), Phase 9 Docker summary & container stats mapping, component health diagnostics, cross-module unified activity pagination & secret redaction, alert deduplication & verified resolution (`409` when still breached), preference ordering validation, retention pruning, and `/ws/v1/events` live WebSocket broadcast
+  - Active Phase 4 local server state (`/monitoring/servers` wired to real `LocalServer` SQLite records), Phase 9 Docker summary & container stats mapping, component health diagnostics, cross-module unified activity pagination & secret redaction, alert deduplication & verified resolution (`409` when still breached), preference ordering validation, retention pruning, and `/ws/v1/events` live WebSocket broadcast
+- **Phase 4 Coverage (`test_phase4_terminal_servers.py`):**
+  - Windows shell availability probing (`cmd`, `powershell`, `pwsh`, `git_bash`, `wsl`), interactive terminal session create/rename/resize/execute/interrupt/close, unapproved startup-script rejection (`400`), secret redaction in command history, preset CRUD, and `/ws/v1/terminal/{session_uid}` WebSocket stream
+  - Read-only project server discovery (Vite + FastAPI), real local HTTP server startup, health check pass, port conflict & ownership tracking, rotating log tailing, `ServerGroup` cycle rejection + dependency-ordered startup/shutdown, crash detection raising `MonitoringAlert`, and security scope/path enforcement
 
 - **Phase 14 Coverage (`test_phase14_security.py`):**
   - Single-use short-lived pairing code lifecycle, expiration (`410`), brute-force locking & rate limits (`429`), premature exchange blocking (`409`), explicit desktop approval with scope narrowing, and replay rejection
@@ -101,7 +104,8 @@
   - `QualityDashboardPage`, `ProjectQualityPage`, `TestsWorkspacePage`, `CoverageWorkspacePage`, `AnalysisWorkspacePage`, and `QualityProfilesPage` rendering, detected/missing tool display, formatting `ConfirmDialog`, test failure stack trace rendering, coverage breakdown metrics, analysis findings, and profile execution (`Quality.test.jsx`)
   - `DocumentationDashboardPage`, `DocumentationExplorerPage`, `MarkdownEditorPage` (unsaved indicator + overwrite confirm), `DocumentationGeneratorPage`, `ApiDocumentationViewerPage` (validation + API Workbench handoff), `SnippetsManagerPage`, all 6 dedicated utility pages, plus direct local utility unit assertions (`DocumentationUtilities.test.jsx`)
   - `AutomationDashboardPage`, `WorkflowsListPage` (search & delete confirmation), `WorkflowBuilderPage` (step sequence & dry-run preview), `ExecutionsPage` (step logs), `TemplatesPage`, and `ApprovalsPage` (approve/reject controls) (`Automation.test.jsx`)
-  - `MonitoringDashboard`, `SystemMonitor`, `ProcessMonitor` (owned subprocess stop confirmation), `ServerMonitor` (honest Phase 4 status), `DockerMonitor`, `ActivityTimeline`, `AlertsPage` (verified alert resolution), and `MonitoringSettings` (`Monitoring.test.jsx`)
+  - `MonitoringDashboard`, `SystemMonitor`, `ProcessMonitor` (owned subprocess stop confirmation), `ServerMonitor`, `DockerMonitor`, `ActivityTimeline`, `AlertsPage` (verified alert resolution), and `MonitoringSettings` (`Monitoring.test.jsx`)
+  - `TerminalWorkspacePage`, `ServersDashboardPage`, `ServerGroupsPage`, `PortsPage`, and `ProcessesPage` (`Phase4TerminalServers.test.jsx`)
   - Desktop & Web `SettingsPage` (pairing code generation, incoming approval, device revocation confirm, backup restore confirm, browser pairing flow) and `ErrorBoundary` recovery (`SettingsPhase14.test.jsx`), plus Node desktop security tests (`scripts/test-desktop.js`)
 
 ### Desktop & End-to-End Verification

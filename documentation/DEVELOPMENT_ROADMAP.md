@@ -5,7 +5,7 @@
 | **1** | **Foundation and application shell** | **Completed (v0.1.0)** |
 | **2** | **Projects and workspaces** | **Completed (v0.2.0 / Phase 2)** |
 | **3** | **Environment manager (Python, Node.js, npm, Git, Java, Docker)** | **Completed (Phase 3)** |
-| 4 | Terminal command center and local server management | Planned |
+| **4** | **Terminal command center, local server management, server groups, ports & health checks** | **Completed (Phase 4)** |
 | **5** | **Git CLI integration** | **Completed (Phase 5)** |
 | **6** | **API Workbench & HTTP Request Management** | **Completed (Phase 6)** |
 | **7** | **Database management (SQLite, PostgreSQL, MySQL)** | **Completed (Phase 7)** |

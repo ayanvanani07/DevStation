@@ -148,6 +148,36 @@ IMPLEMENTED_SCOPES: Dict[str, ScopeDefinition] = {
         description="Create, edit, duplicate, delete workflows and enable/disable triggers.",
         risk_level="high_risk",
     ),
+    "terminal.read": ScopeDefinition(
+        scope="terminal.read",
+        label="Terminal Workspace Read",
+        description="Inspect available shells, terminal sessions, profiles, presets, and redacted history.",
+        risk_level="read",
+    ),
+    "terminal.execute": ScopeDefinition(
+        scope="terminal.execute",
+        label="Interactive Terminal Control",
+        description="Open interactive terminal sessions, stream PTY input/output, interrupt processes, and manage profiles.",
+        risk_level="high_risk",
+    ),
+    "servers.read": ScopeDefinition(
+        scope="servers.read",
+        label="Local Servers & Health Read",
+        description="Inspect registered local servers, server groups, health check status, and logs.",
+        risk_level="read",
+    ),
+    "servers.manage": ScopeDefinition(
+        scope="servers.manage",
+        label="Local Server Lifecycle Control",
+        description="Register, start, stop, restart local servers and execute ordered server groups.",
+        risk_level="high_risk",
+    ),
+    "ports.read": ScopeDefinition(
+        scope="ports.read",
+        label="Listening Ports & Conflicts",
+        description="Inspect active listening TCP/UDP ports and diagnose port conflicts.",
+        risk_level="read",
+    ),
 }
 
 DEFAULT_SAFE_WEB_SCOPES: List[str] = [
@@ -279,6 +309,18 @@ def resolve_required_policy(method: str, path: str) -> Tuple[bool, Optional[str]
         ):
             return False, "automation.execute", False
         return False, "automation.manage", False
+
+    if norm_path.startswith("/api/v1/terminal"):
+        return False, ("terminal.read" if upper_method in {"GET", "HEAD"} else "terminal.execute"), False
+
+    if norm_path.startswith("/api/v1/servers") or norm_path.startswith("/api/v1/server-groups"):
+        return False, ("servers.read" if upper_method in {"GET", "HEAD"} else "servers.manage"), False
+
+    if norm_path.startswith("/api/v1/ports"):
+        return False, "ports.read", False
+
+    if norm_path.startswith("/api/v1/processes"):
+        return False, ("processes.read" if upper_method in {"GET", "HEAD"} else "processes.manage"), False
 
     # Fail closed on unrecognized API paths
     return False, "system.read", True

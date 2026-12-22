@@ -408,7 +408,7 @@ Returns service version, API/WebSocket prefixes, and runtime platform metadata.
 | `POST` | `/api/v1/monitoring/system/sample` | Trigger immediate sampling tick and alert rule evaluation |
 | `GET` | `/api/v1/monitoring/processes` | Live filtered/sorted OS process inspector with command sanitization and ownership flags |
 | `POST` | `/api/v1/monitoring/processes/{pid}/stop` | Stop ONLY DevStation-owned child processes (`confirm: true`); blocks OS/external PIDs (`403`) |
-| `GET` | `/api/v1/monitoring/servers` | Managed local server status (honest Phase 4 empty state when Phase 4 is not yet implemented) |
+| `GET` | `/api/v1/monitoring/servers` | Live Phase 4 managed local server status synchronized with SQLite & OS PIDs |
 | `GET` | `/api/v1/monitoring/docker` | Docker Engine health, active context, Compose count, and container resource usage |
 | `GET` | `/api/v1/monitoring/activity` | Unified paginated operational activity timeline (`?source_module=&severity=&project_id=&status=&search=`) |
 | `POST` | `/api/v1/monitoring/activity` | Record a sanitized structured `ActivityEvent` |
@@ -451,12 +451,43 @@ Returns service version, API/WebSocket prefixes, and runtime platform metadata.
 
 ---
 
-## 15. WebSocket Endpoints
+## 15. Terminal Workspace, Local Servers, Groups & Ports (Phase 4)
+
+| Method | Path | Purpose |
+|---|---|---|
+| `GET` | `/api/v1/terminal` | Workspace snapshot (shells, active sessions, profiles, presets, ConPTY capability notes) |
+| `GET` | `/api/v1/terminal/shells` | Probe CMD, Windows PowerShell, PowerShell 7, Git Bash, and WSL distributions |
+| `GET` / `POST` | `/api/v1/terminal/sessions` | List or launch ConPTY/piped interactive shell sessions |
+| `PATCH` / `DELETE` | `/api/v1/terminal/sessions/{session_uid}` | Rename/update layout or safely terminate & close terminal session |
+| `POST` | `/api/v1/terminal/sessions/reorder` | Persist tab sort orders and split group metadata |
+| `POST` | `/api/v1/terminal/sessions/{uid}/{resize,input,execute,interrupt}` | Resize PTY window, send raw input, record redacted command execution, or send `SIGINT` |
+| `GET` / `DELETE` | `/api/v1/terminal/history` | Search or clear redacted command history |
+| `GET` / `POST` / `PATCH` / `DELETE` | `/api/v1/terminal/profiles` | Manage saved shell profiles (startup scripts require `startup_approved: true`) |
+| `GET` / `POST` / `PATCH` / `DELETE` | `/api/v1/terminal/presets` | Manage built-in & custom technology command presets |
+| `GET` | `/api/v1/servers/discover` | Read-only discovery of Vite, Next.js, Angular, Express, FastAPI, Django, Flask, Laravel scripts |
+| `GET` / `POST` | `/api/v1/servers` | List or register local development servers |
+| `GET` / `PATCH` / `DELETE` | `/api/v1/servers/{server_id}` | Inspect, update, or unregister a local server without touching project files |
+| `POST` | `/api/v1/servers/{server_id}/{start,stop,restart,health-check}` | Manage server OS process lifecycle (with pre-start port check) & trigger HTTP/HTTPS/TCP probe |
+| `GET` | `/api/v1/servers/{server_id}/logs{,/export,/stream}` | Search rotating logs, download `.log` file, or stream via Server-Sent Events |
+| `GET` / `POST` / `PATCH` / `DELETE` | `/api/v1/server-groups` | Manage dependency-ordered multi-server stacks |
+| `POST` | `/api/v1/server-groups/{group_id}/{start,stop}` | Orchestrate ordered dependency startup with readiness waits or group shutdown |
+| `GET` | `/api/v1/ports` | List active TCP/UDP listening sockets mapped to processes and registered servers |
+| `GET` | `/api/v1/ports/{port}/check` | Diagnose port conflicts without killing external apps and suggest an open alternative port |
+| `GET` / `POST` | `/api/v1/processes` / `/api/v1/processes/{pid}/stop` | Inspect processes and stop strictly DevStation-owned processes (`confirm: true`) |
+
+---
+
+## 16. WebSocket Endpoints
 
 ### `WS /ws/v1/events`
 Local event channel for real-time agent state updates.
-- On connect: sends `{"type": "agent.connected", "version": "0.1.0", "timestamp": "..."}`.
+- On connect: sends `{"type": "agent.connected", "version": "1.0.0-rc.1", "timestamp": "..."}`.
 - On `"ping"` text frame: replies with `{"type": "pong", "timestamp": "..."}`.
+
+### `WS /ws/v1/terminal/{session_uid}`
+Interactive PTY WebSocket bridge for live terminal sessions.
+- Requires valid desktop token or paired web client with `terminal.read` (`terminal.execute` required for input/resize/SIGINT frames).
+- Emits `terminal.ready`, `output`, `exit`, and `error` JSON frames; accepts `input`, `resize`, `signal`, and `ping` frames.
 
 ---
 

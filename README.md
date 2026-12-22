@@ -1,6 +1,6 @@
 # DevStation
 
-**Version:** 1.0.0-rc.1 (Phases 1–3 & 5–15 Complete; Phases 4 & 15+ Deferred/Planned)  
+**Version:** 1.0.0-rc.1 (Phases 1–15 Implemented; Optional AI Assistant Post-V1.0 Planned)  
 **Platform:** Windows 11 (initial target)  
 **Architecture:** Electron + React (Vite) + Python (FastAPI) + SQLite
 
@@ -10,10 +10,11 @@ DevStation is a local-first, modular personal developer command center that unif
 
 ## Current Phase Status
 
-DevStation currently includes **Phases 1–3 and 5–14**:
+DevStation currently includes **Phases 1–15**:
 - **Phase 1 — Foundation:** Electron desktop shell with strict sandbox/preload isolation, FastAPI loopback agent (`http://127.0.0.1:8765`), SQLite runtime persistence in `%USERPROFILE%\.devstation\devstation.db`, and monochrome React shell
 - **Phase 2 — Projects & Workspaces:** Read-only project technology scanner, safe path browsing, and multi-workspace grouping
 - **Phase 3 — Environment Manager:** Runtime/SDK diagnostics for Python, Node.js, Git, Docker, editors, build tools, and databases
+- **Phase 4 — Terminal Workspace & Local Server Management:** Multi-session interactive ConPTY (`pywinpty`) + `@xterm/xterm` terminal tabs & split panes across CMD, PowerShell, PowerShell 7, Git Bash, and WSL; terminal profiles, tech-aware presets, and secret-redacted command history; read-only local server auto-discovery, argument-array server lifecycle, dependency-ordered Server Groups, rotating `2 MB` x 3 disk logs & SSE streaming, HTTP/HTTPS/TCP health checks with alerts, listening port & conflict diagnostics, and DevStation-owned process stop controls
 - **Phase 5 — Git Management:** Local Git CLI working tree, staging, unified diff viewer, commits, branches, remotes, fetch/pull/push, and tags
 - **Phase 6 — API Workbench:** HTTP client (`GET`/`POST`/`PUT`/`PATCH`/`DELETE`/`HEAD`/`OPTIONS`), DPAPI secret vault, environment scopes, assertions, redacted history, and Postman/OpenAPI import-export
 - **Phase 7 — Database Management:** SQLite, PostgreSQL (`psycopg`), and MySQL (`pymysql`) connections, schema/table explorer, line-numbered SQL editor, paginated/exportable results grid, query history, saved queries, read-only enforcement, and destructive SQL confirmations
@@ -26,7 +27,7 @@ DevStation currently includes **Phases 1–3 and 5–14**:
 - **Phase 14 — Web Pairing & Production Readiness:** Cryptographic browser-to-desktop pairing with desktop approval & least-privilege capability scopes, short-lived HS256 JWTs + HTTP-only rotated refresh cookies + CSRF protection, instant device/WebSocket revocation, Electron CSP hardening, PyInstaller standalone Windows agent binary (`devstation-agent.exe`), NSIS Windows installer (`npm run dist:win`), SQLite online backup/integrity/restore, and live diagnostics
 - **Phase 15 — V1.0 Release Audit & Stabilization (`1.0.0-rc.1`):** Repository-wide defect triage & fixes (Card header action props, zero-scope pairing grant handling, 10 MB ingress cap, Pydantic validation serializer, cross-module integration suite, dependency/license notices, and signed-off checksummed Windows installer build)
 
-Modules remaining out of V1.0 scope (Terminal/Servers Phase 4, Optional AI) are clearly marked **Planned** in the UI.
+Optional post-V1.0 modules (AI Assistant) remain marked **Planned** in the UI.
 
 ---
 

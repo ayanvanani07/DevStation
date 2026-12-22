@@ -4,8 +4,11 @@ import {
   FolderOpen,
   GitBranch,
   Pencil,
+  Play,
   RefreshCw,
+  Square,
   Star,
+  Terminal as TerminalIcon,
   Trash2,
 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
@@ -26,11 +29,19 @@ import {
   toggleProjectFavorite,
   updateProject,
 } from '../../services/projectService';
+import {
+  discoverLocalServers,
+  fetchLocalServers,
+  startLocalServer,
+  stopLocalServer,
+  createLocalServer,
+} from '../../services/terminalServerService';
 import './ProjectDetails.css';
 
 const TABS = [
   { id: 'overview', label: 'Overview' },
   { id: 'technologies', label: 'Technologies' },
+  { id: 'servers', label: 'Terminal & Servers' },
   { id: 'structure', label: 'Project Structure' },
   { id: 'git', label: 'Git Information' },
   { id: 'settings', label: 'Project Settings' },
@@ -43,6 +54,8 @@ export function ProjectDetailsPage() {
 
   const [project, setProject] = useState(null);
   const [gitInfo, setGitInfo] = useState(null);
+  const [projectServers, setProjectServers] = useState([]);
+  const [discoveredServers, setDiscoveredServers] = useState([]);
   const [activeTab, setActiveTab] = useState('overview');
   const [selectedEditor, setSelectedEditor] = useState('');
   const [loading, setLoading] = useState(true);
@@ -217,6 +230,10 @@ export function ProjectDetailsPage() {
             <FolderOpen size={13} />
             <span>Open Folder</span>
           </Button>
+          <Link to={`/terminal?projectId=${project.id}`} className="ds-btn ds-btn--secondary ds-btn--sm">
+            <TerminalIcon size={13} />
+            <span>Open Terminal</span>
+          </Link>
 
           {editors.length > 0 ? (
             <div className="ds-editor-launch">
@@ -428,6 +445,118 @@ export function ProjectDetailsPage() {
             </dl>
           )}
         </Card>
+      )}
+
+      {activeTab === 'servers' && (
+        <div className="ds-detail-grid">
+          <Card
+            title="Project Local Servers"
+            subtitle="Registered dev servers scoped to this project"
+            action={
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={async () => {
+                  const [srvList, candList] = await Promise.all([
+                    fetchLocalServers({ project_id: project.id }),
+                    discoverLocalServers(project.id),
+                  ]);
+                  setProjectServers(srvList || []);
+                  setDiscoveredServers(candList || []);
+                }}
+              >
+                <RefreshCw size={12} /> Scan & Refresh
+              </Button>
+            }
+          >
+            {projectServers.length === 0 ? (
+              <div className="ds-projects__state">
+                No registered local servers for this project yet. Click <strong>Scan &amp; Refresh</strong> above or visit{' '}
+                <Link to="/servers">Local Servers</Link>.
+              </div>
+            ) : (
+              <div className="ds-detail-stack">
+                {projectServers.map((srv) => (
+                  <div key={srv.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 0', borderBottom: '1px solid #27272a' }}>
+                    <div>
+                      <Link to={`/servers/${srv.id}`} className="ds-table__link">
+                        <strong>{srv.name}</strong>
+                      </Link>
+                      <div className="mono" style={{ fontSize: 12 }}>{srv.startup_command}</div>
+                    </div>
+                    <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                      <Badge variant={srv.status === 'running' ? 'success' : 'neutral'}>{srv.status}</Badge>
+                      {srv.status === 'running' ? (
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={async () => {
+                            const updated = await stopLocalServer(srv.id);
+                            setProjectServers((prev) => prev.map((s) => (s.id === updated.id ? updated : s)));
+                          }}
+                        >
+                          <Square size={12} /> Stop
+                        </Button>
+                      ) : (
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          onClick={async () => {
+                            const updated = await startLocalServer(srv.id);
+                            setProjectServers((prev) => prev.map((s) => (s.id === updated.id ? updated : s)));
+                          }}
+                        >
+                          <Play size={12} /> Start
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {discoveredServers.filter((c) => !c.already_registered).length > 0 && (
+              <div style={{ marginTop: 14 }}>
+                <div className="ds-section-heading">Discovered Candidates</div>
+                {discoveredServers
+                  .filter((c) => !c.already_registered)
+                  .map((cand) => (
+                    <div key={cand.startup_command} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 0' }}>
+                      <div>
+                        <strong>{cand.suggested_name}</strong>
+                        <div className="mono" style={{ fontSize: 12 }}>{cand.startup_command}</div>
+                      </div>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={async () => {
+                          const created = await createLocalServer({
+                            name: cand.suggested_name,
+                            project_id: project.id,
+                            server_type: cand.server_type,
+                            working_directory: cand.working_directory,
+                            startup_command: cand.startup_command,
+                            expected_port: cand.expected_port,
+                            health_check_url: cand.health_check_url,
+                          });
+                          setProjectServers((prev) => [...prev, created]);
+                          setDiscoveredServers((prev) =>
+                            prev.map((item) =>
+                              item.startup_command === cand.startup_command
+                                ? { ...item, already_registered: true }
+                                : item
+                            )
+                          );
+                        }}
+                      >
+                        Register
+                      </Button>
+                    </div>
+                  ))}
+              </div>
+            )}
+          </Card>
+        </div>
       )}
 
       {activeTab === 'settings' && (

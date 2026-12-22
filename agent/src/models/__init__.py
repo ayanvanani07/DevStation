@@ -60,6 +60,16 @@ from src.models.security import (
     SystemBackupRecord,
 )
 from src.models.system import AgentSession, AppSetting
+from src.models.terminal_server import (
+    CommandPreset,
+    LocalServer,
+    ServerGroup,
+    ServerGroupMember,
+    ServerLogMetadata,
+    TerminalCommandHistory,
+    TerminalProfile,
+    TerminalSession,
+)
 from src.models.workspace import Workspace, WorkspaceProject
 
 __all__ = [
@@ -82,6 +92,7 @@ __all__ = [
     "AutomationVariable",
     "AutomationWorkflow",
     "CodeSnippet",
+    "CommandPreset",
     "CoverageReport",
     "DatabaseConnection",
     "DatabaseQueryHistory",
@@ -93,6 +104,7 @@ __all__ = [
     "EnvironmentVariableReference",
     "HostedProject",
     "HostingConnection",
+    "LocalServer",
     "MonitoringAlert",
     "MonitoringPreference",
     "PairedDevice",
@@ -105,8 +117,14 @@ __all__ = [
     "QualityProfile",
     "SavedQuery",
     "Repository",
+    "ServerGroup",
+    "ServerGroupMember",
+    "ServerLogMetadata",
     "SystemBackupRecord",
     "SystemMetricSnapshot",
+    "TerminalCommandHistory",
+    "TerminalProfile",
+    "TerminalSession",
     "TestFinding",
     "TestRun",
     "Workspace",

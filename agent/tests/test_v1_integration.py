@@ -80,10 +80,10 @@ def test_scenario_a_c_g_project_git_quality_docs_monitoring(client, tmp_path: Pa
     assert test_run.status_code in (200, 201)
     assert test_run.json()["status"] == "Passed"
 
-    # 4. Monitoring system, honest Phase 4 server status, and unified activity verification
+    # 4. Monitoring system, real Phase 4 server status, and unified activity verification
     assert client.get("/api/v1/monitoring/system").status_code == 200
     srv = client.get("/api/v1/monitoring/servers").json()
-    assert srv["phase4_implemented"] is False
+    assert srv["phase4_implemented"] is True
     feed = client.get(f"/api/v1/monitoring/activity?project_id={proj_id}").json()
     assert any(it["source_module"] == "quality" for it in feed["items"])
 
@@ -214,5 +214,5 @@ def test_scenario_h_defects_empty_scope_payload_limit_and_alembic_upgrade(client
         val = conn.execute(text("SELECT value FROM app_settings WHERE key='keep_me'")).scalar_one()
         rev = conn.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
         assert val == "v1_ok"
-        assert rev == "0011"
+        assert rev == "0012"
     eng.dispose()

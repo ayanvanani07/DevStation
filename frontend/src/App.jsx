@@ -71,6 +71,12 @@ import { SecurityUtilityPage } from './pages/Utilities/SecurityUtilityPage';
 import { TextUtilityPage } from './pages/Utilities/TextUtilityPage';
 import { UtilitiesOverviewPage } from './pages/Utilities/UtilitiesOverview';
 import { YamlUtilityPage } from './pages/Utilities/YamlUtilityPage';
+import { TerminalWorkspacePage } from './pages/Terminal/TerminalWorkspace';
+import { ServersDashboardPage } from './pages/Servers/ServersDashboard';
+import { ServerDetailsPage } from './pages/Servers/ServerDetails';
+import { ServerGroupsPage } from './pages/Servers/ServerGroupsPage';
+import { PortsPage } from './pages/ProcessesPorts/PortsPage';
+import { ProcessesPage } from './pages/ProcessesPorts/ProcessesPage';
 import { WorkspaceDetailsPage } from './pages/Workspaces/WorkspaceDetails';
 import { WorkspacesPage } from './pages/Workspaces/Workspaces';
 import { ALL_NAV_ITEMS } from './routes/navigation';
@@ -82,6 +88,10 @@ export function DevStationRoutes({ agentState }) {
       item.path !== '/projects' &&
       item.path !== '/workspaces' &&
       item.path !== '/environment' &&
+      item.path !== '/terminal' &&
+      item.path !== '/servers' &&
+      item.path !== '/ports' &&
+      item.path !== '/processes' &&
       item.path !== '/git' &&
       item.path !== '/api-workbench' &&
       item.path !== '/databases' &&
@@ -106,6 +116,13 @@ export function DevStationRoutes({ agentState }) {
         <Route path="/workspaces/:workspaceId" element={<WorkspaceDetailsPage />} />
         <Route path="/environment" element={<EnvironmentPage />} />
         <Route path="/environments" element={<Navigate to="/environment" replace />} />
+        <Route path="/terminal" element={<TerminalWorkspacePage />} />
+        <Route path="/terminal/:sessionId" element={<TerminalWorkspacePage />} />
+        <Route path="/servers" element={<ServersDashboardPage />} />
+        <Route path="/servers/:serverId" element={<ServerDetailsPage />} />
+        <Route path="/server-groups" element={<ServerGroupsPage />} />
+        <Route path="/ports" element={<PortsPage />} />
+        <Route path="/processes" element={<ProcessesPage />} />
         <Route path="/git" element={<GitOverviewPage />} />
         <Route path="/git/:repositoryId" element={<GitRepositoryPage />} />
         <Route path="/git/:repositoryId/changes" element={<GitChangesPage />} />
