@@ -6,6 +6,7 @@ from src.routes.api_collection_routes import router as api_collection_router
 from src.routes.api_environment_routes import router as api_environment_router
 from src.routes.api_history_routes import router as api_history_router
 from src.routes.api_workbench_routes import router as api_workbench_router
+from src.routes.automation import router as automation_router
 from src.routes.databases import router as databases_router
 from src.routes.docker import router as docker_router
 from src.routes.documentation import router as documentation_router
@@ -36,3 +37,4 @@ api_router.include_router(quality_router)
 api_router.include_router(documentation_router)
 api_router.include_router(snippets_router)
 api_router.include_router(utilities_router)
+api_router.include_router(automation_router)

@@ -42,6 +42,12 @@ import { MarkdownEditorPage } from './pages/Documentation/MarkdownEditor';
 import { AnalysisWorkspacePage } from './pages/Quality/AnalysisWorkspace';
 import { CoverageWorkspacePage } from './pages/Quality/CoverageWorkspace';
 import { ProjectQualityPage } from './pages/Quality/ProjectQuality';
+import { ApprovalsPage } from './pages/Automation/Approvals';
+import { AutomationDashboardPage } from './pages/Automation/AutomationDashboard';
+import { ExecutionsPage } from './pages/Automation/Executions';
+import { TemplatesPage } from './pages/Automation/Templates';
+import { WorkflowBuilderPage } from './pages/Automation/WorkflowBuilder';
+import { WorkflowsListPage } from './pages/Automation/WorkflowsList';
 import { QualityDashboardPage } from './pages/Quality/QualityDashboard';
 import { QualityProfilesPage } from './pages/Quality/QualityProfiles';
 import { TestsWorkspacePage } from './pages/Quality/TestsWorkspace';
@@ -71,7 +77,8 @@ export function DevStationRoutes({ agentState }) {
       item.path !== '/docker' &&
       item.path !== '/quality' &&
       item.path !== '/documentation' &&
-      item.path !== '/utilities'
+      item.path !== '/utilities' &&
+      item.path !== '/automation'
   );
 
   return (
@@ -142,6 +149,14 @@ export function DevStationRoutes({ agentState }) {
         <Route path="/utilities/text" element={<TextUtilityPage />} />
         <Route path="/utilities/security" element={<SecurityUtilityPage />} />
         <Route path="/utilities/developer" element={<DeveloperUtilityPage />} />
+        <Route path="/automation" element={<AutomationDashboardPage />} />
+        <Route path="/automation/workflows" element={<WorkflowsListPage />} />
+        <Route path="/automation/workflows/new" element={<WorkflowBuilderPage />} />
+        <Route path="/automation/workflows/:workflowId" element={<WorkflowBuilderPage />} />
+        <Route path="/automation/executions" element={<ExecutionsPage />} />
+        <Route path="/automation/executions/:executionId" element={<ExecutionsPage />} />
+        <Route path="/automation/templates" element={<TemplatesPage />} />
+        <Route path="/automation/approvals" element={<ApprovalsPage />} />
         {plannedItems.map((item) => (
           <Route
             key={item.id}

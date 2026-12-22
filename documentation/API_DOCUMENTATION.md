@@ -361,7 +361,43 @@ Returns service version, API/WebSocket prefixes, and runtime platform metadata.
 
 ---
 
-## 12. WebSocket Endpoints
+## 12. Workflow Automation Endpoints (Phase 12)
+
+| Method | Path | Description |
+|---|---|---|
+| `GET` | `/api/v1/automation/dashboard` | Retrieve workflow counts, scheduler state, recent executions, pending approvals, and upcoming schedules |
+| `GET` | `/api/v1/automation/workflows` | List workflows (`?project_id=`, `?enabled=`, `?search=`) |
+| `POST` | `/api/v1/automation/workflows` | Create validated workflow with ordered steps, variables, and triggers |
+| `GET` | `/api/v1/automation/workflows/{workflow_id}` | Retrieve full workflow configuration (sensitive variables masked) |
+| `PUT` | `/api/v1/automation/workflows/{workflow_id}` | Update workflow definition cleanly |
+| `DELETE` | `/api/v1/automation/workflows/{workflow_id}` | Delete workflow and encrypted variable secrets |
+| `POST` | `/api/v1/automation/workflows/{workflow_id}/duplicate` | Duplicate workflow cleanly without copying active schedules |
+| `POST` | `/api/v1/automation/workflows/{workflow_id}/validate` | Validate step actions, variable references, retries, and triggers |
+| `POST` | `/api/v1/automation/workflows/{workflow_id}/dry-run` | Preview affected resources, integrations, and approval gates without execution |
+| `POST` | `/api/v1/automation/workflows/{workflow_id}/execute` | Execute workflow sequentially (sync or `async_run: true`) |
+| `GET` | `/api/v1/automation/executions` | List execution history (`?workflow_id=`, `?status=`, `?limit=`) |
+| `GET` | `/api/v1/automation/executions/{execution_id}` | Inspect step-by-step execution status, outputs, exit codes, and approvals |
+| `POST` | `/api/v1/automation/executions/{execution_id}/cancel` | Cancel an active/paused execution and expire pending approvals |
+| `POST` | `/api/v1/automation/executions/{execution_id}/retry` | Retry a workflow execution as a brand-new execution record |
+| `GET` | `/api/v1/automation/actions` | List registered DevStation workflow action types |
+| `GET` | `/api/v1/automation/actions/{action_type}/schema` | Retrieve schema and safety flags for one registered action type |
+| `GET` | `/api/v1/automation/events` | List supported internal DevStation event trigger subscriptions |
+| `POST` | `/api/v1/automation/events/emit` | Dispatch an internal event to matching enabled workflows |
+| `GET` | `/api/v1/automation/triggers` | List configured workflow triggers |
+| `POST` | `/api/v1/automation/workflows/{workflow_id}/triggers` | Attach a manual, scheduled, or event trigger |
+| `PUT` | `/api/v1/automation/triggers/{trigger_id}` | Update trigger settings |
+| `DELETE` | `/api/v1/automation/triggers/{trigger_id}` | Remove a trigger |
+| `POST` | `/api/v1/automation/triggers/{trigger_id}/enable` | Enable trigger and compute `next_run_at` |
+| `POST` | `/api/v1/automation/triggers/{trigger_id}/disable` | Disable trigger cleanly |
+| `GET` | `/api/v1/automation/approvals` | List approval requests (`?status=`, `?workflow_id=`) |
+| `POST` | `/api/v1/automation/approvals/{approval_id}/approve` | Approve one scoped step and resume execution |
+| `POST` | `/api/v1/automation/approvals/{approval_id}/reject` | Reject pending approval and fail execution cleanly |
+| `GET` | `/api/v1/automation/templates` | List starter workflow templates |
+| `POST` | `/api/v1/automation/templates/{template_id}/install` | Install editable workflow template without auto-running |
+
+---
+
+## 13. WebSocket Endpoints
 
 ### `WS /ws/v1/events`
 Local event channel for real-time agent state updates.

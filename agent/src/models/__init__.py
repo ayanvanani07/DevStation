@@ -10,6 +10,15 @@ from src.models.api_workbench import (
     ApiSavedRequest,
     ApiSecret,
 )
+from src.models.automation import (
+    AutomationApproval,
+    AutomationExecution,
+    AutomationStep,
+    AutomationStepExecution,
+    AutomationTrigger,
+    AutomationVariable,
+    AutomationWorkflow,
+)
 from src.models.database_manager import (
     DatabaseConnection,
     DatabaseQueryHistory,
@@ -52,6 +61,13 @@ __all__ = [
     "ApiSavedRequest",
     "ApiSecret",
     "AppSetting",
+    "AutomationApproval",
+    "AutomationExecution",
+    "AutomationStep",
+    "AutomationStepExecution",
+    "AutomationTrigger",
+    "AutomationVariable",
+    "AutomationWorkflow",
     "CodeSnippet",
     "CoverageReport",
     "DatabaseConnection",

@@ -82,7 +82,12 @@ Security controls enforced from Phase 1 onward:
    - Sanitize rendered Markdown HTML on the backend (escaping raw HTML tags, stripping `<script>`, event handlers, and `javascript:` URIs, and blocking external `http(s)://` images by default unless explicitly permitted).
    - Process all utilities locally without external network transmission, and explicitly warn that JWT structure decoding does NOT verify cryptographic signatures.
 
-15. **Future Phase Controls**
+15. **Workflow Automation Safeguards (Phase 12)**
+   - Allow only registered `action_type` identifiers from `WorkflowActionRegistry`; reject arbitrary Python/JS evaluation, shell metacharacters, and unregistered action types.
+   - Require scoped single-execution approval (`AutomationApproval`) before irreversible or destructive steps (`hosting.trigger_deployment`, `git.commit`, `docker.compose` `down`, custom commands, or approval-flagged steps).
+   - Store sensitive workflow variables via Windows DPAPI (`api_secrets`), return masked values in API payloads, redact secrets across execution logs/outputs, forbid retries on non-idempotent steps, enforce per-workflow/global concurrency limits, and skip stale missed schedules (`>90s`) on restart.
+
+16. **Future Phase Controls**
    - Restrict filesystem operations to user-approved project roots with path traversal validation.
    - Never expose arbitrary shell execution endpoints to the renderer.
    - Never execute project scripts automatically during project discovery.

@@ -1,5 +1,16 @@
 # Changelog
 
+## [Phase 12] - 2026-12-22 — Workflow Automation
+
+### Added
+- **Database & Migrations (`agent/src/models/automation.py`, `agent/alembic/versions/0009_phase12_automation.py`):** Added `AutomationWorkflow`, `AutomationStep`, `AutomationTrigger`, `AutomationVariable`, `AutomationExecution`, `AutomationStepExecution`, and `AutomationApproval`.
+- **Automation Engine & Actions (`agent/src/automation/`):** Implemented modular workflow registry, validator, non-executing dry-run builder, safe static variable resolver with DPAPI secrets & output redaction, sequential step executor with concurrency caps/retries/cancellation/WS streaming, scoped approval service, cron/interval/one-time `WorkflowScheduler` wired into FastAPI `lifespan` (skipping stale missed runs), internal `WorkflowEventService`, and 18 action adapters reusing Phases 3, 5, 6, 8, 9, 10, and DevStation notifications.
+- **API & Frontend (`agent/src/routes/automation.py`, `frontend/src/pages/Automation/`):** Implemented `/api/v1/automation/*` and `/automation`, `/automation/workflows`, `/automation/workflows/new`, `/automation/workflows/:workflowId`, `/automation/executions`, `/automation/executions/:executionId`, `/automation/templates`, and `/automation/approvals`.
+- **Tests & Docs:** Added `agent/tests/test_automation.py`, `frontend/src/test/Automation.test.jsx`, `documentation/PHASE_12_AUDIT.md`, `PHASE_12_WORKFLOW_AUTOMATION.md`, `WORKFLOW_BUILDER.md`, `WORKFLOW_ACTIONS.md`, and `WORKFLOW_SECURITY.md`.
+
+### Fixed
+- Fixed relative import path to `DocNav.css` in `AutomationNav.jsx`, connected `environment_service.scan()` cleanly in `actions/environment.py`, and satisfied ESLint rules in `WorkflowBuilder.jsx`.
+
 ## [Phase 11] - 2026-12-22 — Documentation & Developer Utilities
 
 ### Added

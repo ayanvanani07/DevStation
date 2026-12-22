@@ -176,8 +176,8 @@ export const NAVIGATION_SECTIONS = [
         path: '/automation',
         icon: Workflow,
         phase: 12,
-        implemented: false,
-        description: 'Define approved task workflows, triggers, and execution logs.',
+        implemented: true,
+        description: 'Build, validate, dry-run, schedule, approve, and monitor multi-step developer workflows.',
       },
       {
         id: 'monitoring',
@@ -257,6 +257,9 @@ export function findNavItemByPath(pathname) {
   }
   if (pathname.startsWith('/utilities')) {
     return ALL_NAV_ITEMS.find((item) => item.id === 'utilities') || ALL_NAV_ITEMS[0];
+  }
+  if (pathname.startsWith('/automation')) {
+    return ALL_NAV_ITEMS.find((item) => item.id === 'automation') || ALL_NAV_ITEMS[0];
   }
   return ALL_NAV_ITEMS[0];
 }

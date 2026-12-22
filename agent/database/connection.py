@@ -83,7 +83,9 @@ def _run_alembic_migrations(engine: Engine, database_url: str) -> None:
     existing_tables = set(inspector.get_table_names())
 
     if "alembic_version" not in existing_tables and "app_settings" in existing_tables:
-        if "code_snippets" in existing_tables:
+        if "automation_workflows" in existing_tables:
+            command.stamp(alembic_cfg, "0009")
+        elif "code_snippets" in existing_tables:
             command.stamp(alembic_cfg, "0008")
         elif "test_runs" in existing_tables:
             command.stamp(alembic_cfg, "0007")

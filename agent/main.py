@@ -16,6 +16,7 @@ from database.connection import get_session_factory, init_database
 from src.core.exceptions import register_exception_handlers
 from src.core.logging import configure_logging
 from src.core.ws_events import ws_event_hub
+from src.automation.scheduler import workflow_scheduler
 from src.models.system import AgentSession
 from src.routes import api_router
 
@@ -53,9 +54,11 @@ async def lifespan(app: FastAPI):
         settings.resolved_db_path,
     )
 
+    workflow_scheduler.start()
     try:
         yield
     finally:
+        workflow_scheduler.stop()
         try:
             with SessionLocal() as db:
                 record = (

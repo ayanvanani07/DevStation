@@ -70,6 +70,12 @@
   - Markdown preview XSS sanitization (`<script>`, `javascript:`, external images blocked), offline README template generation with project metadata, and `409` overwrite protection on existing files
   - OpenAPI 3.x validation (rejecting Swagger 2.0 / invalid specs and generating Phase 6 prefill payloads), Code Snippet CRUD/filter/export, and YAML/Hash/Regex/JWT-non-verification server utility endpoints
 
+- **Phase 12 Coverage (`test_automation.py`):**
+  - Validation rejecting unregistered actions, unsafe variable expressions (`{{__import__...}}`), and retries on irreversible operations (`hosting.trigger_deployment`)
+  - Real end-to-end execution combining Phase 3 `env.check_tools` → Phase 10 real `pytest` (`quality.run_tests`) → Phase 12 `notification.emit` (`Activity`), verifying step output passing, DPAPI secret redaction, non-executing dry-run previews, and history-preserving retries
+  - Scoped approval gate workflows (pausing at `Waiting for Approval`, blocking deployment on rejection, resuming safely on explicit approval), async workflow cancellation, custom command shell-injection rejection, and template install without auto-execution
+  - Cron validation (`validate_cron_expression`, `compute_next_cron_run`), disabled trigger isolation, missed-run backlog skipping (`tick_once()`), and internal event trigger dispatch (`POST /events/emit`)
+
 ### Frontend (`frontend/src/test/`)
 - **Framework:** `vitest` + `@testing-library/react` + `@testing-library/jest-dom` + `jsdom`
 - **Phase 1–5 Coverage:**
@@ -84,6 +90,7 @@
   - `DockerDashboardPage`, `ContainersPage`, `ContainerDetailPage`, `ImagesPage`, `VolumesPage`, `NetworksPage`, and `ComposePage` rendering, context switch confirmation, running-container force-remove confirmation, redacted env vars, logs/stats/exec terminal, volume permanent deletion confirmation, and Compose `up` confirmation workflow (`Docker.test.jsx`)
   - `QualityDashboardPage`, `ProjectQualityPage`, `TestsWorkspacePage`, `CoverageWorkspacePage`, `AnalysisWorkspacePage`, and `QualityProfilesPage` rendering, detected/missing tool display, formatting `ConfirmDialog`, test failure stack trace rendering, coverage breakdown metrics, analysis findings, and profile execution (`Quality.test.jsx`)
   - `DocumentationDashboardPage`, `DocumentationExplorerPage`, `MarkdownEditorPage` (unsaved indicator + overwrite confirm), `DocumentationGeneratorPage`, `ApiDocumentationViewerPage` (validation + API Workbench handoff), `SnippetsManagerPage`, all 6 dedicated utility pages, plus direct local utility unit assertions (`DocumentationUtilities.test.jsx`)
+  - `AutomationDashboardPage`, `WorkflowsListPage` (search & delete confirmation), `WorkflowBuilderPage` (step sequence & dry-run preview), `ExecutionsPage` (step logs), `TemplatesPage`, and `ApprovalsPage` (approve/reject controls) (`Automation.test.jsx`)
 
 ### Desktop & End-to-End Verification
 - Verify `npm run lint` and `npm run build` succeed with zero errors.
