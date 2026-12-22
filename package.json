@@ -1,6 +1,6 @@
 {
   "name": "devstation",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "DevStation — Personal Developer Command Center",
   "main": "desktop/main/index.js",
   "private": true,
@@ -11,7 +11,9 @@
     "dev:desktop": "wait-on http-get://127.0.0.1:5173 && node scripts/launch-electron.js .",
     "dev:agent": "agent\\venv\\Scripts\\python.exe -m uvicorn main:app --reload --host 127.0.0.1 --port 8765 --app-dir agent",
     "build": "npm --prefix frontend run build",
-    "pack:desktop": "npm run build && electron-builder --dir",
+    "build:agent": "agent\\venv\\Scripts\\python.exe scripts/build-agent.py",
+    "pack:desktop": "npm run build && npm run build:agent && electron-builder --dir",
+    "dist:win": "npm run build && npm run build:agent && electron-builder --win nsis",
     "lint": "npm --prefix frontend run lint",
     "test:backend": "agent\\venv\\Scripts\\pytest.exe agent/tests -v",
     "test:frontend": "npm --prefix frontend run test",
@@ -26,26 +28,44 @@
   "build": {
     "appId": "com.devstation.app",
     "productName": "DevStation",
+    "asar": true,
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
     "files": [
       "desktop/**/*",
       "frontend/dist/**/*",
+      "build/icon.ico",
       "package.json"
     ],
     "extraResources": [
       {
-        "from": "agent",
-        "to": "agent",
+        "from": "agent/dist/devstation-agent",
+        "to": "agent-bin",
         "filter": [
-          "**/*",
-          "!venv/**",
-          "!logs/**",
-          "!**/__pycache__/**",
-          "!.pytest_cache/**"
+          "**/*"
         ]
       }
     ],
     "win": {
-      "target": "nsis"
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "DevStation",
+      "uninstallDisplayName": "DevStation"
     }
   },
   "devDependencies": {

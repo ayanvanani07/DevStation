@@ -1,6 +1,6 @@
 # DevStation
 
-**Version:** 0.1.0 (Phases 1–3 & 5–13 Active: Shell, Projects & Workspaces, Environment, Git, API Workbench, Databases, Hosting & Deployment, Docker & DevOps, Testing & Code Quality, Documentation & Utilities, Workflow Automation, Monitoring & Activity)  
+**Version:** 0.2.0 (Phases 1–3 & 5–14 Active: Shell, Projects & Workspaces, Environment, Git, API Workbench, Databases, Hosting & Deployment, Docker & DevOps, Testing & Code Quality, Documentation & Utilities, Workflow Automation, Monitoring & Activity, Web Pairing & Production Readiness)  
 **Platform:** Windows 11 (initial target)  
 **Architecture:** Electron + React (Vite) + Python (FastAPI) + SQLite
 
@@ -10,7 +10,7 @@ DevStation is a local-first, modular personal developer command center that unif
 
 ## Current Phase Status
 
-DevStation currently includes **Phases 1–3 and 5–13**:
+DevStation currently includes **Phases 1–3 and 5–14**:
 - **Phase 1 — Foundation:** Electron desktop shell with strict sandbox/preload isolation, FastAPI loopback agent (`http://127.0.0.1:8765`), SQLite runtime persistence in `%USERPROFILE%\.devstation\devstation.db`, and monochrome React shell
 - **Phase 2 — Projects & Workspaces:** Read-only project technology scanner, safe path browsing, and multi-workspace grouping
 - **Phase 3 — Environment Manager:** Runtime/SDK diagnostics for Python, Node.js, Git, Docker, editors, build tools, and databases
@@ -23,8 +23,9 @@ DevStation currently includes **Phases 1–3 and 5–13**:
 - **Phase 11 — Documentation & Developer Utilities:** Project documentation explorer (ignoring dependencies and secrets), sanitized GFM Markdown editor/preview with unsaved-change and overwrite confirmation, offline template documentation generator, OpenAPI 3.x viewer integrated with Phase 6 API Workbench, persistent Code Snippet Manager, read-only config/environment inspector, cross-project documentation search, and local JSON/YAML/Encoding/Text/Hash/JWT/Regex/UUID/Timestamp/Cron/Color utilities
 - **Phase 12 — Workflow Automation:** Visual workflow builder, reusable starter templates, non-executing dry-run previews, scoped approval gates (`Waiting for Approval`), DPAPI-backed secret variables, sequential execution across Phases 3/5/6/8/9/10, cron/interval/one-time agent scheduler with skip-missed-runs policy, internal event triggers, execution timeline/logs, retry & cancellation
 - **Phase 13 — Monitoring & Activity:** Centralized host system monitoring (`psutil` CPU per-core, RAM/Swap, drives, network speeds, OS uptime), safe DevStation-owned process inspector, honest Phase 4-aware local server monitor, Docker infrastructure monitor, DevStation self-health checks, unified cross-module activity timeline with secret redaction, deduplicated alerts with verified resolution, configurable retention policies, and `/ws/v1/events` live streaming
+- **Phase 14 — Web Pairing & Production Readiness:** Cryptographic browser-to-desktop pairing with desktop approval & least-privilege capability scopes, short-lived HS256 JWTs + HTTP-only rotated refresh cookies + CSRF protection, instant device/WebSocket revocation, Electron CSP hardening, PyInstaller standalone Windows agent binary (`devstation-agent.exe`), NSIS Windows installer (`npm run dist:win`), SQLite online backup/integrity/restore, and live diagnostics
 
-Modules scheduled for remaining phases (Terminal/Servers, Web Pairing, Optional AI) are clearly marked **Planned** in the UI.
+Modules scheduled for remaining phases (Terminal/Servers, Optional AI) are clearly marked **Planned** in the UI.
 
 ---
 

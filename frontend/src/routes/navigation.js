@@ -203,8 +203,8 @@ export const NAVIGATION_SECTIONS = [
         path: '/settings',
         icon: Settings,
         phase: 14,
-        implemented: false,
-        description: 'Manage agent configuration, security settings, and preferences.',
+        implemented: true,
+        description: 'Manage Web Pairing, permissions, backups, security, and diagnostics.',
       },
       {
         id: 'assistant',
@@ -266,6 +266,9 @@ export function findNavItemByPath(pathname) {
   }
   if (pathname.startsWith('/monitoring')) {
     return ALL_NAV_ITEMS.find((item) => item.id === 'monitoring') || ALL_NAV_ITEMS[0];
+  }
+  if (pathname.startsWith('/settings')) {
+    return ALL_NAV_ITEMS.find((item) => item.id === 'settings') || ALL_NAV_ITEMS[0];
   }
   return ALL_NAV_ITEMS[0];
 }

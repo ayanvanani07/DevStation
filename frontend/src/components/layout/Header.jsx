@@ -1,6 +1,7 @@
-import { RefreshCw } from 'lucide-react';
-import { useLocation } from 'react-router-dom';
+import { RefreshCw, ShieldCheck } from 'lucide-react';
+import { Link, useLocation } from 'react-router-dom';
 import { findNavItemByPath } from '../../routes/navigation';
+import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { StatusIndicator } from '../ui/StatusIndicator';
 import './Header.css';
@@ -27,6 +28,17 @@ export function Header({ agentState }) {
       </div>
 
       <div className="ds-header__right">
+        {agentState.versionMismatch && (
+          <Badge variant="warning">Version Mismatch ({agentState.version?.version})</Badge>
+        )}
+        {!agentState.isDesktop && !agentState.desktopInfo && (
+          <Link to="/settings" style={{ textDecoration: 'none' }}>
+            <Badge variant={agentState.sessionInfo?.authenticated ? 'active' : 'muted'}>
+              <ShieldCheck size={12} style={{ marginRight: 4 }} />
+              {agentState.sessionInfo?.authenticated ? 'Web Paired' : 'Pair Browser'}
+            </Badge>
+          </Link>
+        )}
         <StatusIndicator state={agentState.status} label={statusLabel} />
         <Button
           variant="secondary"

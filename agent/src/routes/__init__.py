@@ -6,6 +6,7 @@ from src.routes.api_collection_routes import router as api_collection_router
 from src.routes.api_environment_routes import router as api_environment_router
 from src.routes.api_history_routes import router as api_history_router
 from src.routes.api_workbench_routes import router as api_workbench_router
+from src.routes.auth import router as auth_router
 from src.routes.automation import router as automation_router
 from src.routes.databases import router as databases_router
 from src.routes.docker import router as docker_router
@@ -15,9 +16,12 @@ from src.routes.git_routes import router as git_router
 from src.routes.health import router as health_router
 from src.routes.hosting import router as hosting_router
 from src.routes.monitoring import router as monitoring_router
+from src.routes.pairing import router as pairing_router
 from src.routes.projects import router as projects_router
 from src.routes.quality import router as quality_router
+from src.routes.security import router as security_router
 from src.routes.snippets import router as snippets_router
+from src.routes.system_ops import router as system_ops_router
 from src.routes.utilities import router as utilities_router
 from src.routes.workspaces import router as workspaces_router
 
@@ -40,3 +44,7 @@ api_router.include_router(snippets_router)
 api_router.include_router(utilities_router)
 api_router.include_router(automation_router)
 api_router.include_router(monitoring_router)
+api_router.include_router(pairing_router)
+api_router.include_router(auth_router)
+api_router.include_router(security_router)
+api_router.include_router(system_ops_router)

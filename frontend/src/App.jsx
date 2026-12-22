@@ -1,4 +1,5 @@
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { AppShell } from './components/layout/AppShell';
 import { useAgentStatus } from './hooks/useAgentStatus';
 import { APIWorkbenchPage } from './pages/APIWorkbench/APIWorkbench';
@@ -52,6 +53,7 @@ import { QualityDashboardPage } from './pages/Quality/QualityDashboard';
 import { QualityProfilesPage } from './pages/Quality/QualityProfiles';
 import { TestsWorkspacePage } from './pages/Quality/TestsWorkspace';
 import { SnippetsManagerPage } from './pages/Snippets/SnippetsManager';
+import { SettingsPage } from './pages/Settings';
 import { DeveloperUtilityPage } from './pages/Utilities/DeveloperUtilityPage';
 import {
   ActivityTimeline,
@@ -90,7 +92,8 @@ export function DevStationRoutes({ agentState }) {
       item.path !== '/utilities' &&
       item.path !== '/automation' &&
       item.path !== '/monitoring' &&
-      item.path !== '/activity'
+      item.path !== '/activity' &&
+      item.path !== '/settings'
   );
 
   return (
@@ -178,6 +181,7 @@ export function DevStationRoutes({ agentState }) {
         <Route path="/monitoring/alerts" element={<AlertsPage />} />
         <Route path="/monitoring/settings" element={<MonitoringSettings />} />
         <Route path="/activity" element={<ActivityTimeline />} />
+        <Route path="/settings" element={<SettingsPage agentState={agentState} />} />
         {plannedItems.map((item) => (
           <Route
             key={item.id}
@@ -195,9 +199,11 @@ function App() {
   const agentState = useAgentStatus();
 
   return (
-    <HashRouter>
-      <DevStationRoutes agentState={agentState} />
-    </HashRouter>
+    <ErrorBoundary>
+      <HashRouter>
+        <DevStationRoutes agentState={agentState} />
+      </HashRouter>
+    </ErrorBoundary>
   );
 }
 

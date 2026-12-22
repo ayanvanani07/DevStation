@@ -1,17 +1,27 @@
 import { useCallback, useEffect, useState } from 'react';
 import { fetchAgentHealth, fetchAgentVersion } from '../services/agentService';
+import {
+  getAuthSnapshot,
+  isDesktopClient,
+  setDesktopToken,
+  setSessionInfo,
+} from '../services/authSessionStore';
+import { securityService } from '../services/securityService';
+
+const EXPECTED_APP_VERSION = '0.2.0';
 
 async function loadAgentSnapshot() {
-  const [healthData, versionData] = await Promise.all([
-    fetchAgentHealth(),
-    fetchAgentVersion(),
-  ]);
-
   let desktopInfo = null;
   let desktopAgentState = null;
 
   if (typeof window !== 'undefined' && window.devstationDesktop) {
     try {
+      const authCtx = window.devstationDesktop.getAuthContext
+        ? await window.devstationDesktop.getAuthContext()
+        : null;
+      if (authCtx?.token) {
+        setDesktopToken(authCtx.token);
+      }
       [desktopInfo, desktopAgentState] = await Promise.all([
         window.devstationDesktop.getAppInfo(),
         window.devstationDesktop.getAgentStatus(),
@@ -21,7 +31,20 @@ async function loadAgentSnapshot() {
     }
   }
 
-  return { healthData, versionData, desktopInfo, desktopAgentState };
+  const [healthData, versionData] = await Promise.all([
+    fetchAgentHealth(),
+    fetchAgentVersion(),
+  ]);
+
+  let sessionInfo;
+  try {
+    sessionInfo = await securityService.getSession();
+    setSessionInfo(sessionInfo);
+  } catch {
+    sessionInfo = getAuthSnapshot().sessionInfo;
+  }
+
+  return { healthData, versionData, desktopInfo, desktopAgentState, sessionInfo };
 }
 
 export function useAgentStatus() {
@@ -32,6 +55,7 @@ export function useAgentStatus() {
   const [lastChecked, setLastChecked] = useState(null);
   const [desktopInfo, setDesktopInfo] = useState(null);
   const [desktopAgentState, setDesktopAgentState] = useState(null);
+  const [sessionInfo, setLocalSessionInfo] = useState(null);
   const [restarting, setRestarting] = useState(false);
 
   const applySnapshot = useCallback((snapshot) => {
@@ -43,6 +67,7 @@ export function useAgentStatus() {
     if (snapshot.desktopAgentState !== null) {
       setDesktopAgentState(snapshot.desktopAgentState);
     }
+    setLocalSessionInfo(snapshot.sessionInfo || null);
     setError(null);
     setStatus('connected');
     setLastChecked(new Date().toISOString());
@@ -51,6 +76,7 @@ export function useAgentStatus() {
   const applyFailure = useCallback(async (err) => {
     setHealth(null);
     setVersion(null);
+    setLocalSessionInfo(null);
     setError(err instanceof Error ? err.message : 'Failed to connect to local agent.');
     setStatus('error');
     setLastChecked(new Date().toISOString());
@@ -113,6 +139,11 @@ export function useAgentStatus() {
     };
   }, [applyFailure, applySnapshot]);
 
+  const versionMismatch =
+    Boolean(version?.version) &&
+    version.version !== EXPECTED_APP_VERSION &&
+    version.version !== '0.1.0';
+
   return {
     status,
     health,
@@ -121,6 +152,9 @@ export function useAgentStatus() {
     lastChecked,
     desktopInfo,
     desktopAgentState,
+    sessionInfo,
+    isDesktop: isDesktopClient(),
+    versionMismatch,
     restarting,
     retry: checkConnection,
     restartDesktopAgent,

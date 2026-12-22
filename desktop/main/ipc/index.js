@@ -11,6 +11,11 @@ function registerIpcHandlers(agentManager) {
     agentUrl: agentManager.getUrl(),
   }));
 
+  ipcMain.handle('devstation:agent:get-auth-context', () => ({
+    mode: 'desktop',
+    token: agentManager.getDesktopToken(),
+  }));
+
   ipcMain.handle('devstation:agent:status', async () => {
     return agentManager.getStatus();
   });

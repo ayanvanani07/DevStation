@@ -81,6 +81,11 @@
   - Command-line secret redaction (`sanitize_command_line`), DevStation-owned PID tracking vs `403` rejection for protected Windows/external processes, `409` confirmation gate, and real owned subprocess stop + activity logging
   - Honest Phase 4 empty server state (`/monitoring/servers`), Phase 9 Docker summary & container stats mapping, component health diagnostics, cross-module unified activity pagination & secret redaction, alert deduplication & verified resolution (`409` when still breached), preference ordering validation, retention pruning, and `/ws/v1/events` live WebSocket broadcast
 
+- **Phase 14 Coverage (`test_phase14_security.py`):**
+  - Single-use short-lived pairing code lifecycle, expiration (`410`), brute-force locking & rate limits (`429`), premature exchange blocking (`409`), explicit desktop approval with scope narrowing, and replay rejection
+  - Mandatory auth (`401`), bad Origin blocking (`403`), desktop-only blocking (`403`), least-privilege scope enforcement & instant scope revocation, CSRF validation & refresh token rotation, WebSocket `?token=` rejection & first-message auth + live WebSocket closure on device revocation
+  - SQLite `PRAGMA integrity_check`, online `sqlite3.backup()`, SHA-256 verification, confirmed restore creating automatic pre-restore recovery snapshots, redacted log diagnostics, and honest manual update check
+
 ### Frontend (`frontend/src/test/`)
 - **Framework:** `vitest` + `@testing-library/react` + `@testing-library/jest-dom` + `jsdom`
 - **Phase 1–5 Coverage:**
@@ -97,6 +102,7 @@
   - `DocumentationDashboardPage`, `DocumentationExplorerPage`, `MarkdownEditorPage` (unsaved indicator + overwrite confirm), `DocumentationGeneratorPage`, `ApiDocumentationViewerPage` (validation + API Workbench handoff), `SnippetsManagerPage`, all 6 dedicated utility pages, plus direct local utility unit assertions (`DocumentationUtilities.test.jsx`)
   - `AutomationDashboardPage`, `WorkflowsListPage` (search & delete confirmation), `WorkflowBuilderPage` (step sequence & dry-run preview), `ExecutionsPage` (step logs), `TemplatesPage`, and `ApprovalsPage` (approve/reject controls) (`Automation.test.jsx`)
   - `MonitoringDashboard`, `SystemMonitor`, `ProcessMonitor` (owned subprocess stop confirmation), `ServerMonitor` (honest Phase 4 status), `DockerMonitor`, `ActivityTimeline`, `AlertsPage` (verified alert resolution), and `MonitoringSettings` (`Monitoring.test.jsx`)
+  - Desktop & Web `SettingsPage` (pairing code generation, incoming approval, device revocation confirm, backup restore confirm, browser pairing flow) and `ErrorBoundary` recovery (`SettingsPhase14.test.jsx`), plus Node desktop security tests (`scripts/test-desktop.js`)
 
 ### Desktop & End-to-End Verification
 - Verify `npm run lint` and `npm run build` succeed with zero errors.

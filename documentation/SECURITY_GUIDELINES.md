@@ -92,7 +92,12 @@ Security controls enforced from Phase 1 onward:
    - Sanitize process command-line arguments and structured `ActivityEvent` fields to strip tokens, passwords, Bearer headers, cookie secrets, and URL credentials (`[REDACTED]`).
    - Require live metric/status re-verification before marking resource or Docker alerts resolved (`POST /api/v1/monitoring/alerts/{id}/resolve` returns `409` while threshold/condition remains active).
 
-17. **Future Phase Controls**
+17. **Web Pairing, Session Auth & Packaging Safeguards (Phase 14)**
+   - Enforce Content Security Policy (`object-src 'none'`, `frame-ancestors 'none'`) inside `desktop/main/window.js` and generate a per-launch `DEVSTATION_DESKTOP_TOKEN` in Electron main memory; enforce `DEVSTATION_REQUIRE_AUTH=true` in packaged production builds.
+   - Require single-use rate-limited pairing challenges (`180s` TTL, stored as `SHA-256` hashes) and explicit desktop approval before issuing scoped short-lived HS256 JWTs + HTTP-only rotated refresh cookies + CSRF double-submit verification.
+   - Enforce implemented scopes server-side on every request and WebSocket frame (`?token=` URL queries rejected with `403`, device revocation immediately terminates active WebSockets), block desktop-only endpoints (`backups`, `pairing approve`, `devices`, `open-folder`, `open-editor`) from web clients (`403`), and ship `devstation-agent.exe` without `venv`, `.env`, or dev databases.
+
+18. **Future Phase Controls**
    - Restrict filesystem operations to user-approved project roots with path traversal validation.
    - Never expose arbitrary shell execution endpoints to the renderer.
    - Never execute project scripts automatically during project discovery.

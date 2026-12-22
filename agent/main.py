@@ -1,25 +1,29 @@
 """DevStation local FastAPI agent entrypoint."""
 
 import asyncio
+import json
 import logging
 import os
+import sys
 import uuid
 from contextlib import asynccontextmanager, suppress
 from datetime import datetime, timezone
 
 import uvicorn
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from config import settings
 from database.connection import get_session_factory, init_database
+from src.automation.scheduler import workflow_scheduler
 from src.core.exceptions import register_exception_handlers
 from src.core.logging import configure_logging
 from src.core.ws_events import ws_event_hub
-from src.automation.scheduler import workflow_scheduler
 from src.models.system import AgentSession
 from src.monitoring import monitoring_collector
 from src.routes import api_router
+from src.security.auth_service import authenticate_websocket, enforce_http_policy
 
 logger = logging.getLogger("devstation.main")
 
@@ -28,7 +32,7 @@ logger = logging.getLogger("devstation.main")
 async def lifespan(app: FastAPI):
     """Initialize logging, runtime data directory, SQLite schema, and session record."""
     settings.ensure_directories()
-    configure_logging(settings.log_dir, settings.log_level)
+    configure_logging(settings.resolved_log_dir, settings.log_level)
     init_database()
 
     session_id = str(uuid.uuid4())
@@ -48,11 +52,12 @@ async def lifespan(app: FastAPI):
         db.commit()
 
     logger.info(
-        "DevStation Agent v%s started on http://%s:%s (db=%s)",
+        "DevStation Agent v%s started on http://%s:%s (db=%s, auth=%s)",
         settings.app_version,
         settings.host,
         settings.port,
         settings.resolved_db_path,
+        settings.require_auth,
     )
 
     workflow_scheduler.start()
@@ -83,17 +88,41 @@ def create_app() -> FastAPI:
     app = FastAPI(
         title=settings.app_name,
         version=settings.app_version,
-        docs_url="/docs",
-        redoc_url="/redoc",
+        docs_url="/docs" if settings.env != "production" else None,
+        redoc_url="/redoc" if settings.env != "production" else None,
         lifespan=lifespan,
     )
 
+    @app.middleware("http")
+    async def security_policy_middleware(request: Request, call_next):
+        try:
+            enforce_http_policy(request)
+        except HTTPException as exc:
+            return JSONResponse(
+                status_code=exc.status_code,
+                content={
+                    "error": {
+                        "code": "http_error",
+                        "message": str(exc.detail),
+                    }
+                },
+            )
+        return await call_next(request)
+
     app.add_middleware(
         CORSMiddleware,
-        allow_origins=settings.cors_origins,
-        allow_credentials=False,
+        allow_origins=settings.effective_cors_origins,
+        allow_credentials=True,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-        allow_headers=["Content-Type", "Authorization", "X-Requested-With"],
+        allow_headers=[
+            "Content-Type",
+            "Authorization",
+            "X-Requested-With",
+            "X-DevStation-Desktop-Token",
+            "X-DevStation-Client",
+            "X-CSRF-Token",
+            "X-Pairing-Claim-Secret",
+        ],
     )
 
     register_exception_handlers(app)
@@ -104,28 +133,59 @@ def create_app() -> FastAPI:
         return {
             "service": settings.app_name,
             "version": settings.app_version,
+            "api_version": settings.api_version,
+            "schema_version": settings.schema_version,
             "api_prefix": settings.api_prefix,
             "ws_events": f"{settings.ws_prefix}/events",
         }
 
     @app.websocket(f"{settings.ws_prefix}/events")
     async def events_websocket(websocket: WebSocket) -> None:
-        """Authenticated/local WebSocket event stream for live agent status and quality events."""
-        await websocket.accept()
+        """Authenticated WebSocket event stream for live agent status and operational telemetry."""
+        try:
+            principal = authenticate_websocket(websocket)
+            await websocket.accept()
+        except HTTPException as exc:
+            if exc.status_code == 401:
+                await websocket.accept()
+                await websocket.send_json({"type": "auth.required"})
+                try:
+                    raw = await asyncio.wait_for(websocket.receive_text(), timeout=5.0)
+                    data = json.loads(raw)
+                    if not isinstance(data, dict) or data.get("type") != "auth" or not data.get("token"):
+                        raise ValueError("Missing auth frame")
+                    principal = authenticate_websocket(websocket, initial_auth_token=str(data["token"]))
+                except Exception:
+                    await websocket.close(code=4001, reason="Authentication failed")
+                    return
+            else:
+                await websocket.close(code=4003, reason=str(exc.detail))
+                return
+
         loop = asyncio.get_running_loop()
-        queue = ws_event_hub.subscribe(loop)
+        queue = ws_event_hub.subscribe(
+            loop,
+            device_id=principal.device_id,
+            session_jti=principal.session_jti,
+            websocket=websocket,
+        )
         await websocket.send_json(
             {
                 "type": "agent.connected",
                 "version": settings.app_version,
+                "device_id": principal.device_id,
+                "client_context": principal.client_context,
                 "timestamp": datetime.now(timezone.utc).isoformat(),
             }
         )
 
         async def _forward_events() -> None:
-            while True:
-                event = await queue.get()
-                await websocket.send_json(event)
+            try:
+                while True:
+                    event = await queue.get()
+                    await websocket.send_json(event)
+            except (WebSocketDisconnect, RuntimeError):
+                return
 
         forward_task = asyncio.create_task(_forward_events())
         try:
@@ -152,11 +212,18 @@ def create_app() -> FastAPI:
 app = create_app()
 
 
+def _ensure_frozen_sys_path() -> None:
+    if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
+        meipass = str(getattr(sys, "_MEIPASS"))
+        if meipass not in sys.path:
+            sys.path.insert(0, meipass)
+
+
 if __name__ == "__main__":
+    _ensure_frozen_sys_path()
     uvicorn.run(
-        "main:app",
+        app,
         host=settings.host,
         port=settings.port,
         reload=False,
-        log_level=settings.log_level.lower(),
     )

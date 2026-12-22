@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.2.0 / Phase 14] - 2026-12-22 — Web Pairing & Production Readiness
+
+### Added
+- **Database & Migrations (`agent/src/models/security.py`, `agent/alembic/versions/0011_phase14_pairing_security_backup.py`):** Added `PairedDevice`, `PairedSession`, `PairingChallenge`, and `SystemBackupRecord`.
+- **Pairing, Authentication & Scopes (`agent/src/security/`, `agent/src/routes/pairing.py`, `auth.py`, `security.py`):** Implemented cryptographic single-use rate-limited pairing challenges requiring explicit desktop approval, HS256 JWT short-lived access tokens (`PyJWT`), rotated hashed `HttpOnly` refresh cookies, double-submit CSRF checks, least-privilege capability scopes revalidated on every call, origin validation, non-desktop SSRF protection in API Workbench, and instant WebSocket revocation via `ws_event_hub.disconnect_device()`.
+- **Backup, Integrity, Diagnostics & Updates (`agent/src/services/backup_service.py`, `diagnostics_service.py`, `update_service.py`, `agent/src/routes/system_ops.py`):** Added WAL-safe online `sqlite3.backup()`, SHA-256 checksum & `PRAGMA integrity_check` verification, confirmed restore with automatic pre-restore recovery backups, redacted diagnostics viewer, and honest manual update verification.
+- **Desktop Hardening & Windows Packaging (`desktop/`, `scripts/build-agent.py`, `package.json`):** Added runtime CSP headers, per-launch ephemeral `DEVSTATION_DESKTOP_TOKEN`, persistent `desktop.log`, PyInstaller standalone agent bundle (`devstation-agent.exe`), generated monochrome `.ico` asset, and `electron-builder` Windows NSIS installer target (`npm run dist:win`).
+- **Frontend (`frontend/src/pages/Settings/`, `frontend/src/components/common/ErrorBoundary.jsx`, `frontend/src/services/authSessionStore.js`):** Added `/settings` (Web Pairing & Devices, Network & Auth Policy, Database Backups, Diagnostics & Updates), automatic HTTP-only silent token refresh, `ErrorBoundary`, and authenticated WebSocket framing (`{"type":"auth"}`).
+- **Tests & Docs:** Added `agent/tests/test_phase14_security.py`, `frontend/src/test/SettingsPhase14.test.jsx`, `scripts/test-desktop.js`, `RELEASE_CHECKLIST.md`, `PHASE_14_AUDIT.md`, `WEB_PAIRING.md`, `SECURITY_MODEL.md`, `BACKUP_AND_RECOVERY.md`, `PRODUCTION_DEPLOYMENT.md`, and `WINDOWS_INSTALLATION.md`.
+
 ## [Phase 13] - 2026-12-22 — Monitoring & Activity
 
 ### Added

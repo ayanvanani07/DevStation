@@ -61,13 +61,12 @@ def evaluate_system_health(
     )
 
     # 3. WebSocket Hub
-    ws_active = hasattr(ws_event_hub, "_clients")
-    ws_clients = len(getattr(ws_event_hub, "_clients", set())) if ws_active else 0
+    ws_clients = ws_event_hub.active_count()
     components.append(
         ComponentHealthSchema(
             component_id="websocket",
             name="WebSocket Event Hub",
-            status="healthy" if ws_active else "unavailable",
+            status="healthy",
             summary=f"Hub ready on /ws/v1/events ({ws_clients} connected client(s)).",
             checked_at=now_dt,
             details={"connected_clients": ws_clients},

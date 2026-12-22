@@ -16,6 +16,9 @@ dist/
 dist-ssr/
 frontend/dist/
 frontend/dist-ssr/
+agent/dist/
+agent/build/
+agent/*.spec
 out/
 release/
 build/

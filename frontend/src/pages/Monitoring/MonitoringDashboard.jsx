@@ -4,6 +4,7 @@ import { Activity, AlertTriangle, RefreshCw, Zap } from 'lucide-react';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
+import { getWsAuthToken } from '../../services/authSessionStore';
 import {
   formatBytesPerSecond,
   formatDurationSeconds,
@@ -78,6 +79,13 @@ export function MonitoringDashboard() {
           if (!active) return;
           try {
             const msg = JSON.parse(evt.data);
+            if (msg?.type === 'auth.required') {
+              const token = getWsAuthToken();
+              if (token && socket && socket.readyState === 1) {
+                socket.send(JSON.stringify({ type: 'auth', token }));
+              }
+              return;
+            }
             if (msg?.type === 'monitoring.metrics' && msg.payload) {
               setData((prev) => {
                 if (!prev) return prev;

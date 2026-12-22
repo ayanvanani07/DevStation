@@ -423,7 +423,35 @@ Returns service version, API/WebSocket prefixes, and runtime platform metadata.
 
 ---
 
-## 14. WebSocket Endpoints
+## 14. Web Pairing, Authentication, Security & System Operations (`/api/v1`)
+
+| Method | Path | Purpose |
+|---|---|---|
+| `POST` | `/api/v1/pairing/initiate` | Desktop creates a single-use 3-minute pairing code (`desktop_only`) |
+| `POST` | `/api/v1/pairing/request` | Web client claims pairing code with requested scopes (rate-limited) |
+| `GET` | `/api/v1/pairing/status/{challenge_id}` | Poll approval state using `X-Pairing-Claim-Secret` header |
+| `GET` | `/api/v1/pairing/pending` | Desktop lists awaiting pairing requests (`desktop_only`) |
+| `POST` | `/api/v1/pairing/approve/{challenge_id}` | Desktop approves pairing and optionally narrows scopes (`desktop_only`) |
+| `POST` | `/api/v1/pairing/reject/{challenge_id}` | Desktop rejects pairing challenge (`desktop_only`) |
+| `POST` | `/api/v1/pairing/exchange` | Single-use exchange returning JWT access token + `HttpOnly` refresh & CSRF cookies |
+| `GET` | `/api/v1/auth/session` | Inspect active desktop/paired-web session and effective scopes |
+| `POST` | `/api/v1/auth/refresh` | Rotate `HttpOnly` refresh cookie + issue new access JWT (requires `X-CSRF-Token`) |
+| `POST` | `/api/v1/auth/logout` | Invalidate current refresh session and clear cookies |
+| `GET` | `/api/v1/security/scopes` | List implemented least-privilege DevStation permission scopes |
+| `GET` | `/api/v1/security/devices` | Desktop lists all paired browser devices (`desktop_only`) |
+| `PUT` | `/api/v1/security/devices/{device_id}/scopes` | Update granted scopes immediately (`desktop_only`) |
+| `POST` | `/api/v1/security/devices/{device_id}/revoke` | Revoke device sessions & terminate active WebSockets (`desktop_only`) |
+| `GET` / `PUT` | `/api/v1/security/network` | View or configure explicit LAN/origin/auth policy (`desktop_only`) |
+| `GET` / `POST` | `/api/v1/system/backups` | List or create verified online SQLite backups (`desktop_only`) |
+| `GET` | `/api/v1/system/backups/{backup_id}/verify` | Verify SHA-256 checksum & SQLite `PRAGMA integrity_check` (`desktop_only`) |
+| `POST` | `/api/v1/system/backups/{backup_id}/restore` | Verify, capture safety backup, and restore SQLite DB (`confirm_restore: true`, `desktop_only`) |
+| `GET` | `/api/v1/system/integrity` | Check active SQLite integrity & schema version (`desktop_only`) |
+| `GET` | `/api/v1/system/diagnostics` | Collect version, DB integrity, WebSocket, and redacted log diagnostics |
+| `GET` | `/api/v1/system/updates` | Report local release version and manual/HTTPS-manifest update status |
+
+---
+
+## 15. WebSocket Endpoints
 
 ### `WS /ws/v1/events`
 Local event channel for real-time agent state updates.

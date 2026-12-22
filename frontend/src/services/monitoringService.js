@@ -1,4 +1,5 @@
 import { apiClient, normalizeApiError } from './apiClient';
+import { getAgentRootUrl } from './authSessionStore';
 
 export const monitoringService = {
   async getDashboard() {
@@ -201,7 +202,7 @@ export function formatDurationSeconds(sec) {
 }
 
 export function resolveWsMonitoringUrl() {
-  const raw = apiClient.defaults.baseURL || 'http://127.0.0.1:8765/api/v1';
+  const raw = getAgentRootUrl() || 'http://127.0.0.1:8765';
   try {
     const parsed = new URL(raw);
     const proto = parsed.protocol === 'https:' ? 'wss:' : 'ws:';

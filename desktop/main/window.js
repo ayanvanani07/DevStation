@@ -1,7 +1,37 @@
-const { app, BrowserWindow } = require('electron');
+const { app, BrowserWindow, session } = require('electron');
 const path = require('path');
 
 const DEV_RENDERER_URL = process.env.DEVSTATION_RENDERER_URL || 'http://127.0.0.1:5173';
+let cspConfigured = false;
+
+function buildCspHeader(isPackaged) {
+  const agentOrigin = `http://${process.env.DEVSTATION_HOST || '127.0.0.1'}:${process.env.DEVSTATION_PORT || 8765}`;
+  const agentWsOrigin = `ws://${process.env.DEVSTATION_HOST || '127.0.0.1'}:${process.env.DEVSTATION_PORT || 8765}`;
+  if (isPackaged) {
+    return [
+      "default-src 'self'",
+      "script-src 'self'",
+      "style-src 'self' 'unsafe-inline'",
+      "img-src 'self' data: blob:",
+      "font-src 'self' data:",
+      `connect-src 'self' ${agentOrigin} ${agentWsOrigin}`,
+      "object-src 'none'",
+      "frame-ancestors 'none'",
+      "base-uri 'self'",
+    ].join('; ');
+  }
+  return [
+    "default-src 'self'",
+    "script-src 'self' 'unsafe-inline' 'unsafe-eval' http://127.0.0.1:5173 http://localhost:5173",
+    "style-src 'self' 'unsafe-inline' http://127.0.0.1:5173 http://localhost:5173",
+    "img-src 'self' data: blob:",
+    "font-src 'self' data:",
+    `connect-src 'self' ${agentOrigin} ${agentWsOrigin} http://127.0.0.1:5173 ws://127.0.0.1:5173 http://localhost:5173 ws://localhost:5173`,
+    "object-src 'none'",
+    "frame-ancestors 'none'",
+    "base-uri 'self'",
+  ].join('; ');
+}
 
 function isAllowedNavigation(targetUrl) {
   try {
@@ -18,7 +48,24 @@ function isAllowedNavigation(targetUrl) {
   }
 }
 
+function configureSecurityHeaders() {
+  if (cspConfigured) return;
+  cspConfigured = true;
+  const cspValue = buildCspHeader(app.isPackaged);
+  session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
+    const responseHeaders = {
+      ...details.responseHeaders,
+      'Content-Security-Policy': [cspValue],
+      'X-Content-Type-Options': ['nosniff'],
+    };
+    callback({ responseHeaders });
+  });
+}
+
 function createMainWindow(projectRoot) {
+  configureSecurityHeaders();
+
+  const iconCandidate = path.join(projectRoot, 'build', 'icon.ico');
   const mainWindow = new BrowserWindow({
     width: 1440,
     height: 900,
@@ -28,6 +75,7 @@ function createMainWindow(projectRoot) {
     title: 'DevStation',
     backgroundColor: '#09090B',
     autoHideMenuBar: true,
+    ...(require('fs').existsSync(iconCandidate) ? { icon: iconCandidate } : {}),
     webPreferences: {
       preload: path.join(__dirname, '../preload/index.js'),
       contextIsolation: true,
@@ -35,6 +83,7 @@ function createMainWindow(projectRoot) {
       sandbox: true,
       webSecurity: true,
       allowRunningInsecureContent: false,
+      webviewTag: false,
     },
   });
 
@@ -61,4 +110,4 @@ function createMainWindow(projectRoot) {
   return mainWindow;
 }
 
-module.exports = { createMainWindow, DEV_RENDERER_URL };
+module.exports = { createMainWindow, DEV_RENDERER_URL, isAllowedNavigation, buildCspHeader };

@@ -33,6 +33,9 @@ router = APIRouter(prefix="/api-workbench", tags=["api-workbench"])
 
 
 def _client_ctx(request: Request) -> str:
+    principal = getattr(request.state, "principal", None)
+    if principal is not None and principal.client_context == "remote_web":
+        return "remote_web"
     client_host = request.client.host if request.client else None
     client_header = request.headers.get("x-devstation-client")
     return determine_client_context(client_host, client_header)

@@ -53,6 +53,12 @@ from src.models.quality import (
     TestRun,
 )
 from src.models.repository import Repository
+from src.models.security import (
+    PairedDevice,
+    PairedSession,
+    PairingChallenge,
+    SystemBackupRecord,
+)
 from src.models.system import AgentSession, AppSetting
 from src.models.workspace import Workspace, WorkspaceProject
 
@@ -89,6 +95,9 @@ __all__ = [
     "HostingConnection",
     "MonitoringAlert",
     "MonitoringPreference",
+    "PairedDevice",
+    "PairedSession",
+    "PairingChallenge",
     "Project",
     "ProjectTechnology",
     "QualityExecution",
@@ -96,6 +105,7 @@ __all__ = [
     "QualityProfile",
     "SavedQuery",
     "Repository",
+    "SystemBackupRecord",
     "SystemMetricSnapshot",
     "TestFinding",
     "TestRun",

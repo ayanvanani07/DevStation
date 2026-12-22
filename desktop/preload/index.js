@@ -4,6 +4,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('devstationDesktop', {
   isDesktop: true,
   getAppInfo: () => ipcRenderer.invoke('devstation:app:info'),
+  getAuthContext: () => ipcRenderer.invoke('devstation:agent:get-auth-context'),
   getAgentStatus: () => ipcRenderer.invoke('devstation:agent:status'),
   restartAgent: () => ipcRenderer.invoke('devstation:agent:restart'),
   selectDirectory: () => ipcRenderer.invoke('devstation:dialog:select-directory'),
