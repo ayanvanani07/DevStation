@@ -151,9 +151,10 @@ describe('Phase 4 Terminal, Local Servers, Groups, Processes & Ports UI', () => 
     tsService.fetchProcesses.mockResolvedValueOnce({
       total: 2,
       devstation_owned_count: 1,
-      processes: [
-        { pid: 5555, name: 'python.exe', category: 'python', cpu_percent: 2.1, memory_mb: 64.0, owned_by_devstation: true, protected_system: false },
-        { pid: 4, name: 'System', category: 'system', cpu_percent: 0.5, memory_mb: 12.0, owned_by_devstation: false, protected_system: true },
+      development_count: 1,
+      items: [
+        { pid: 5555, name: 'python.exe', category: 'python', cpu_percent: 2.1, memory_mb: 64.0, owned_by_devstation: true },
+        { pid: 4, name: 'System', category: 'system', cpu_percent: 0.5, memory_mb: 12.0, owned_by_devstation: false },
       ],
     });
 

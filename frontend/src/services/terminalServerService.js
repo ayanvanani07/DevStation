@@ -4,24 +4,25 @@ import { getAgentRootUrl, getWsAuthToken } from './authSessionStore';
 // --- Terminal Workspace ---
 
 export async function fetchTerminalWorkspace() {
-  const { data } = await apiClient.get('/terminal');
+  const { data } = await apiClient.get('/terminal', { timeout: 20000 });
   return data;
 }
 
 export async function fetchShells() {
-  const { data } = await apiClient.get('/terminal/shells');
+  const { data } = await apiClient.get('/terminal/shells', { timeout: 20000 });
   return data;
 }
 
 export async function fetchTerminalSessions(includeClosed = false) {
   const { data } = await apiClient.get('/terminal/sessions', {
     params: { include_closed: includeClosed },
+    timeout: 15000,
   });
   return data;
 }
 
 export async function createTerminalSession(payload) {
-  const { data } = await apiClient.post('/terminal/sessions', payload);
+  const { data } = await apiClient.post('/terminal/sessions', payload, { timeout: 25000 });
   return data;
 }
 
@@ -156,18 +157,19 @@ export function openTerminalWebSocket(sessionUid, { onOutput, onReady, onExit, o
 // --- Local Servers & Groups ---
 
 export async function fetchLocalServers(params = {}) {
-  const { data } = await apiClient.get('/servers', { params });
+  const { data } = await apiClient.get('/servers', { params, timeout: 15000 });
   return data;
 }
 
 export async function fetchLocalServer(serverId) {
-  const { data } = await apiClient.get(`/servers/${serverId}`);
+  const { data } = await apiClient.get(`/servers/${serverId}`, { timeout: 15000 });
   return data;
 }
 
 export async function discoverLocalServers(projectId = null) {
   const { data } = await apiClient.get('/servers/discover', {
     params: projectId ? { project_id: projectId } : {},
+    timeout: 20000,
   });
   return data;
 }
@@ -189,18 +191,18 @@ export async function deleteLocalServer(serverId) {
 
 export async function startLocalServer(serverId, overridePort = null) {
   const body = overridePort ? { override_port: overridePort } : {};
-  const { data } = await apiClient.post(`/servers/${serverId}/start`, body);
+  const { data } = await apiClient.post(`/servers/${serverId}/start`, body, { timeout: 25000 });
   return data;
 }
 
 export async function stopLocalServer(serverId, force = false) {
-  const { data } = await apiClient.post(`/servers/${serverId}/stop`, { force });
+  const { data } = await apiClient.post(`/servers/${serverId}/stop`, { force }, { timeout: 20000 });
   return data;
 }
 
 export async function restartLocalServer(serverId, overridePort = null) {
   const body = overridePort ? { override_port: overridePort } : {};
-  const { data } = await apiClient.post(`/servers/${serverId}/restart`, body);
+  const { data } = await apiClient.post(`/servers/${serverId}/restart`, body, { timeout: 25000 });
   return data;
 }
 
@@ -252,17 +254,17 @@ export async function stopServerGroup(groupId) {
 // --- Ports & Processes ---
 
 export async function fetchListeningPorts(params = {}) {
-  const { data } = await apiClient.get('/ports', { params });
+  const { data } = await apiClient.get('/ports', { params, timeout: 15000 });
   return data;
 }
 
 export async function checkPortConflict(port, host = '127.0.0.1') {
-  const { data } = await apiClient.get(`/ports/${port}/check`, { params: { host } });
+  const { data } = await apiClient.get(`/ports/${port}/check`, { params: { host }, timeout: 15000 });
   return data;
 }
 
 export async function fetchProcesses(params = {}) {
-  const { data } = await apiClient.get('/processes', { params });
+  const { data } = await apiClient.get('/processes', { params, timeout: 20000 });
   return data;
 }
 

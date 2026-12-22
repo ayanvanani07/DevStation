@@ -9,7 +9,7 @@ import { fetchProcesses, stopOwnedProcess } from '../../services/terminalServerS
 import './ProcessesPorts.css';
 
 export function ProcessesPage() {
-  const [data, setData] = useState({ total: 0, devstation_owned_count: 0, processes: [] });
+  const [data, setData] = useState({ total: 0, devstation_owned_count: 0, items: [] });
   const [category, setCategory] = useState('all');
   const [search, setSearch] = useState('');
   const [sortBy, setSortBy] = useState('cpu');
@@ -124,7 +124,7 @@ export function ProcessesPage() {
               </tr>
             </thead>
             <tbody>
-              {(data.processes || []).map((proc) => (
+              {(data.items || data.processes || []).map((proc) => (
                 <tr key={proc.pid}>
                   <td>
                     <div className="ds-pp-name">
@@ -152,7 +152,9 @@ export function ProcessesPage() {
                       </Button>
                     ) : (
                       <Badge variant="neutral">
-                        {proc.protected_system ? 'System Protected' : 'External (Read-only)'}
+                        {proc.category === 'system' || proc.pid === 0 || proc.pid === 4
+                          ? 'System Protected'
+                          : 'External (Read-only)'}
                       </Badge>
                     )}
                   </td>
