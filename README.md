@@ -1,6 +1,6 @@
 # DevStation
 
-**Version:** 0.1.0 (Phases 1–7 Active: Shell, Projects & Workspaces, Environment Manager, Git, API Workbench, Database Management)  
+**Version:** 0.1.0 (Phases 1–3 & 5–8 Active: Shell, Projects & Workspaces, Environment, Git, API Workbench, Databases, Hosting & Deployment)  
 **Platform:** Windows 11 (initial target)  
 **Architecture:** Electron + React (Vite) + Python (FastAPI) + SQLite
 
@@ -17,8 +17,9 @@ DevStation currently includes **Phases 1–3 and 5–7**:
 - **Phase 5 — Git Management:** Local Git CLI working tree, staging, unified diff viewer, commits, branches, remotes, fetch/pull/push, and tags
 - **Phase 6 — API Workbench:** HTTP client (`GET`/`POST`/`PUT`/`PATCH`/`DELETE`/`HEAD`/`OPTIONS`), DPAPI secret vault, environment scopes, assertions, redacted history, and Postman/OpenAPI import-export
 - **Phase 7 — Database Management:** SQLite, PostgreSQL (`psycopg`), and MySQL (`pymysql`) connections, schema/table explorer, line-numbered SQL editor, paginated/exportable results grid, query history, saved queries, read-only enforcement, and destructive SQL confirmations
+- **Phase 8 — Hosting & Deployment:** Vercel, Netlify, and GitHub Pages integrations, DPAPI-encrypted API tokens, remote project import/sync, normalized deployment status & history, deployment confirmation workflows, build logs, capability-gated cancellation, and remote environment variable management
 
-Modules scheduled for remaining phases (Terminal/Servers, Hosting/Deployments, Docker, Testing, Docs/Utilities, Automation, Monitoring, Web Pairing, Optional AI) are clearly marked **Planned** in the UI.
+Modules scheduled for remaining phases (Terminal/Servers, Docker, Testing, Docs/Utilities, Automation, Monitoring, Web Pairing, Optional AI) are clearly marked **Planned** in the UI.
 
 ---
 

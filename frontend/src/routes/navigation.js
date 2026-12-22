@@ -121,12 +121,12 @@ export const NAVIGATION_SECTIONS = [
     items: [
       {
         id: 'hosting',
-        label: 'Deployments',
-        path: '/deployments',
+        label: 'Hosting & Deploys',
+        path: '/hosting',
         icon: Globe,
         phase: 8,
-        implemented: false,
-        description: 'Connect hosting providers, track deployment history, and view logs.',
+        implemented: true,
+        description: 'Connect Vercel, Netlify, and GitHub Pages to inspect projects and deployments.',
       },
       {
         id: 'docker',
@@ -238,6 +238,9 @@ export function findNavItemByPath(pathname) {
   }
   if (pathname.startsWith('/databases')) {
     return ALL_NAV_ITEMS.find((item) => item.id === 'databases') || ALL_NAV_ITEMS[0];
+  }
+  if (pathname.startsWith('/hosting') || pathname.startsWith('/deployments')) {
+    return ALL_NAV_ITEMS.find((item) => item.id === 'hosting') || ALL_NAV_ITEMS[0];
   }
   return ALL_NAV_ITEMS[0];
 }

@@ -9,6 +9,12 @@ import { ImportExportPage } from './pages/APIWorkbench/ImportExport';
 import { DatabasesDashboardPage } from './pages/Databases/DatabasesDashboard';
 import { DatabaseWorkspacePage } from './pages/Databases/DatabaseWorkspace';
 import { EnvironmentPage } from './pages/Environment/Environment';
+import { DeploymentDetailPage } from './pages/Hosting/DeploymentDetail';
+import { DeploymentsPage } from './pages/Hosting/Deployments';
+import { HostedProjectDetailPage } from './pages/Hosting/HostedProjectDetail';
+import { HostedProjectsPage } from './pages/Hosting/HostedProjects';
+import { HostingDashboardPage } from './pages/Hosting/HostingDashboard';
+import { HostingProvidersPage } from './pages/Hosting/HostingProviders';
 import { GitBranchesPage } from './pages/Git/GitBranches';
 import { GitChangesPage } from './pages/Git/GitChanges';
 import { GitHistoryPage } from './pages/Git/GitHistory';
@@ -33,7 +39,8 @@ export function DevStationRoutes({ agentState }) {
       item.path !== '/environment' &&
       item.path !== '/git' &&
       item.path !== '/api-workbench' &&
-      item.path !== '/databases'
+      item.path !== '/databases' &&
+      item.path !== '/hosting'
   );
 
   return (
@@ -63,6 +70,13 @@ export function DevStationRoutes({ agentState }) {
         <Route path="/databases" element={<DatabasesDashboardPage />} />
         <Route path="/databases/:connectionId" element={<DatabaseWorkspacePage />} />
         <Route path="/databases/:connectionId/query" element={<DatabaseWorkspacePage />} />
+        <Route path="/hosting" element={<HostingDashboardPage />} />
+        <Route path="/hosting/providers" element={<HostingProvidersPage />} />
+        <Route path="/hosting/projects" element={<HostedProjectsPage />} />
+        <Route path="/hosting/projects/:projectId" element={<HostedProjectDetailPage />} />
+        <Route path="/hosting/deployments" element={<DeploymentsPage />} />
+        <Route path="/hosting/deployments/:deploymentId" element={<DeploymentDetailPage />} />
+        <Route path="/deployments" element={<Navigate to="/hosting" replace />} />
         {plannedItems.map((item) => (
           <Route
             key={item.id}

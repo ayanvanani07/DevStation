@@ -1,0 +1,19 @@
+.ds-deployment-detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.ds-deployment-logs {
+  margin: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-primary);
+  background: var(--bg-primary);
+  font-size: 12px;
+  line-height: 1.5;
+  max-height: 400px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}

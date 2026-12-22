@@ -47,6 +47,11 @@
   - Temporary SQLite database with tables, views, foreign keys, indexes, NULLs, and BLOBs inspected through `/schemas`, `/tables`, `/tables/{name}`, `/columns`, `/indexes`
   - Paginated `SELECT`, multi-statement blocking, read-only connection blocking, destructive SQL confirmation (`409` -> `confirm_destructive: true`), SQL formatting, history persistence, and saved queries CRUD
 
+- **Phase 8 Coverage (`test_hosting.py`):**
+  - Provider capability registry (`vercel`, `netlify`, `github_pages`) and status normalization across all canonical states
+  - DPAPI token storage, token redaction on expired `401` errors, rate-limit `429` handling, and non-duplicating sync/import (`MockTransport` against Vercel and GitHub Pages REST API schemas)
+  - Confirmation guards (`409`) on deployment triggers, remote config updates, and env-var value replacements, plus explicit `501` handling for unsupported GitHub Pages cancel/logs/env-vars actions
+
 ### Frontend (`frontend/src/test/`)
 - **Framework:** `vitest` + `@testing-library/react` + `@testing-library/jest-dom` + `jsdom`
 - **Phase 1–5 Coverage:**
@@ -57,6 +62,7 @@
   - `GitOverviewPage`, `GitRepositoryPage`, `GitChangesPage`, `GitHistoryPage`, `GitBranchesPage`, `GitRemotesPage`, `GitTagsPage` rendering, `DiffViewer`, error states, and destructive confirmation dialogs (`Git.test.jsx`)
   - `APIWorkbenchPage`, `CollectionsPage`, `EnvironmentsPage`, `HistoryPage`, and `ImportExportPage` rendering, request editing, execution/error states, secret masking, clear-history confirmation, and import preview (`APIWorkbench.test.jsx`)
   - `DatabasesDashboardPage` and `DatabaseWorkspacePage` rendering, test-before-save workflow, explorer inspection, non-auto-executing saved query load, SQL execution + NULL/pagination display, and destructive confirmation dialog (`Databases.test.jsx`)
+  - `HostingDashboardPage`, `HostingProvidersPage`, `HostedProjectsPage`, `HostedProjectDetailPage`, `DeploymentsPage`, and `DeploymentDetailPage` rendering, explicit deployment confirmation modal, error states, and disabled unsupported provider actions (`Hosting.test.jsx`)
 
 ### Desktop & End-to-End Verification
 - Verify `npm run lint` and `npm run build` succeed with zero errors.

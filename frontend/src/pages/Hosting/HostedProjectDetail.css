@@ -1,0 +1,32 @@
+.ds-hosted-detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.ds-hosted-detail__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.ds-hosted-detail__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.ds-hosted-env-add {
+  display: grid;
+  grid-template-columns: 1fr 1.3fr auto auto auto;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+@media (max-width: 820px) {
+  .ds-hosted-detail__grid,
+  .ds-hosted-env-add {
+    grid-template-columns: 1fr;
+  }
+}

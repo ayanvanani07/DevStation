@@ -11,6 +11,7 @@
   - `0003_phase5_git_repositories.py`: `repositories`
   - `0004_phase6_api_workbench.py`: `api_secrets`, `api_collections`, `api_folders`, `api_saved_requests`, `api_environments`, `api_environment_variables`, `api_request_history`
   - `0005_phase7_database_management.py`: `database_connections`, `database_query_history`, `saved_queries`
+  - `0006_phase8_hosting_deployment.py`: `hosting_connections`, `hosted_projects`, `deployments`, `deployment_log_references`, `environment_variable_references`
 - **Runtime Path:** `%USERPROFILE%\.devstation\devstation.db`
 - **Pragmas Enabled:** `PRAGMA foreign_keys=ON;` and `PRAGMA journal_mode=WAL;`
 
@@ -65,8 +66,15 @@ Registered local Git repositories linked optionally to a `Project` (`ON DELETE S
 - **`database_query_history`**: Execution history capped to 500 entries (`id`, `connection_id` FK `ON DELETE CASCADE`, `query_text`, `execution_status`, `execution_duration`, `returned_row_count`, `error_summary`, `executed_at`).
 - **`saved_queries`**: Persistent folder-organized queries (`id`, `name`, `description`, `query_text`, `connection_id` FK `ON DELETE SET NULL`, `folder_name`, timestamps).
 
+### Hosting & Deployment Tables (Phase 8)
+- **`hosting_connections`**: Connected provider accounts (`id`, `provider`, `name` unique, `account_id`, `account_name`, `account_metadata` JSON, `credential_reference` pointing to DPAPI `api_secrets`, `connection_status`, `last_error`, `connected_at`, `last_synced_at`, timestamps).
+- **`hosted_projects`**: Imported sites (`id`, `hosting_connection_id` FK `ON DELETE CASCADE`, `local_project_id` FK -> `projects.id` `ON DELETE SET NULL`, `provider_project_id`, `name`, `repository_url`, `production_url`, `framework`, `production_branch`, `configuration_metadata` JSON, `last_synced_at`, unique `(hosting_connection_id, provider_project_id)`, timestamps).
+- **`deployments`**: Synced/triggered deployments (`id`, `hosted_project_id` FK `ON DELETE CASCADE`, `provider_deployment_id`, `branch`, `commit_reference`, `environment`, `deployment_status`, `provider_status`, `deployment_url`, `trigger_type`, `started_at`, `completed_at`, `last_synced_at`, unique `(hosted_project_id, provider_deployment_id)`).
+- **`deployment_log_references`**: Metadata references & bounded summaries for fetched provider logs (`id`, `deployment_id` FK `ON DELETE CASCADE`, `provider_log_endpoint`, `log_summary`, `last_fetched_at`, timestamps).
+- **`environment_variable_references`**: Remote variable metadata (`id`, `hosted_project_id` FK `ON DELETE CASCADE`, `provider_variable_id`, `variable_name`, `environment`, `is_secret`, unique `(hosted_project_id, variable_name, environment)`, timestamps). Never stores secret values.
+
 ---
 
 ## 4. Planned Domain Entities (Future Phases)
 
-`ServerConfig`, `ManagedProcess`, `CommandPreset`, `HostingConnection`, `HostedProject`, `Deployment`, `AutomationWorkflow`, `AutomationExecution`, `Notification`, `Integration`.
+`ServerConfig`, `ManagedProcess`, `CommandPreset`, `AutomationWorkflow`, `AutomationExecution`, `Notification`, `Integration`.

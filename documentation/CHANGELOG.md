@@ -1,5 +1,14 @@
 # Changelog
 
+## [Phase 8] - 2026-12-22 — Hosting & Deployment Management
+
+### Added
+- **Database & Migrations (`agent/alembic/versions/0006_phase8_hosting_deployment.py`):** Added `HostingConnection`, `HostedProject`, `Deployment`, `DeploymentLogReference`, and `EnvironmentVariableReference`.
+- **Hosting Provider Adapters (`agent/src/integrations/hosting/`):** Added modular capability-driven adapters for **Vercel**, **Netlify**, and **GitHub Pages** (`base.py`, `registry.py`, `vercel_adapter.py`, `netlify_adapter.py`, `github_pages_adapter.py`) with normalized deployment statuses, HTTPS enforcement, rate-limit handling, and token redaction.
+- **Backend Services & API (`agent/src/`):** Implemented `/api/v1/hosting/*` routes for provider capability discovery, DPAPI-encrypted account connections, project sync/import, remote config editing, confirmation-gated deployment triggers, refresh/cancel/logs, and remote env-var management.
+- **Frontend (`frontend/src/`):** Added `/hosting`, `/hosting/providers`, `/hosting/projects`, `/hosting/projects/:projectId`, `/hosting/deployments`, and `/hosting/deployments/:deploymentId` (`HostingDashboardPage`, `HostingProvidersPage`, `HostedProjectsPage`, `HostedProjectDetailPage`, `DeploymentsPage`, `DeploymentDetailPage`, `TriggerDeployModal`, `DeploymentStatusBadge`, `hostingService.js`).
+- **Tests & Docs:** Added `agent/tests/test_hosting.py`, `frontend/src/test/Hosting.test.jsx`, and `documentation/PHASE_8_HOSTING_DEPLOYMENT.md`.
+
 ## [Phase 7] - 2026-12-22 — Database Management
 
 ### Added

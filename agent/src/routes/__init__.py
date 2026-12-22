@@ -10,6 +10,7 @@ from src.routes.databases import router as databases_router
 from src.routes.environment_routes import router as environment_router
 from src.routes.git_routes import router as git_router
 from src.routes.health import router as health_router
+from src.routes.hosting import router as hosting_router
 from src.routes.projects import router as projects_router
 from src.routes.workspaces import router as workspaces_router
 
@@ -24,3 +25,4 @@ api_router.include_router(api_collection_router)
 api_router.include_router(api_environment_router)
 api_router.include_router(api_history_router)
 api_router.include_router(databases_router)
+api_router.include_router(hosting_router)

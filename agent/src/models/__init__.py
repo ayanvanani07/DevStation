@@ -15,6 +15,13 @@ from src.models.database_manager import (
     DatabaseQueryHistory,
     SavedQuery,
 )
+from src.models.hosting import (
+    Deployment,
+    DeploymentLogReference,
+    EnvironmentVariableReference,
+    HostedProject,
+    HostingConnection,
+)
 from src.models.project import Project, ProjectTechnology
 from src.models.repository import Repository
 from src.models.system import AgentSession, AppSetting
@@ -33,6 +40,11 @@ __all__ = [
     "AppSetting",
     "DatabaseConnection",
     "DatabaseQueryHistory",
+    "Deployment",
+    "DeploymentLogReference",
+    "EnvironmentVariableReference",
+    "HostedProject",
+    "HostingConnection",
     "Project",
     "ProjectTechnology",
     "SavedQuery",

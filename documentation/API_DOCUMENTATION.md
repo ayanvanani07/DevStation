@@ -226,7 +226,39 @@ Returns service version, API/WebSocket prefixes, and runtime platform metadata.
 
 ---
 
-## 8. WebSocket Endpoints
+## 8. Hosting & Deployment Endpoints (`/api/v1/hosting`)
+
+| Method | Path | Purpose |
+|---|---|---|
+| `GET` | `/api/v1/hosting/providers` | List Vercel, Netlify, GitHub Pages capability matrices & permission hints |
+| `GET` | `/api/v1/hosting/connections` | List connected hosting provider accounts (tokens never returned) |
+| `POST` | `/api/v1/hosting/connections` | Connect and verify provider account (stores token in Windows DPAPI vault) |
+| `GET` | `/api/v1/hosting/connections/{connection_id}` | Get hosting account metadata and sync state |
+| `PATCH` | `/api/v1/hosting/connections/{connection_id}` | Rename, update token, disconnect, or reconnect account |
+| `DELETE` | `/api/v1/hosting/connections/{connection_id}` | Remove integration and vault token (remote account untouched) |
+| `POST` | `/api/v1/hosting/connections/{connection_id}/test` | Re-verify provider authentication |
+| `POST` | `/api/v1/hosting/connections/{connection_id}/sync` | Fetch live remote projects and update imported projects |
+| `GET` | `/api/v1/hosting/projects` | List registered hosted projects (`?provider=&search=`) |
+| `POST` | `/api/v1/hosting/projects/import` | Import remote sites into DevStation (syncs deployments without triggering builds) |
+| `GET` | `/api/v1/hosting/projects/{project_id}` | Get hosted project details, config, latest deployment, and capabilities |
+| `PATCH` | `/api/v1/hosting/projects/{project_id}` | Link local DevStation project or update remote config (`confirm_provider_update: true`) |
+| `DELETE` | `/api/v1/hosting/projects/{project_id}` | Unlink hosted project from DevStation (never deletes remote site) |
+| `POST` | `/api/v1/hosting/projects/{project_id}/sync` | Synchronize project config and recent deployments |
+| `GET` | `/api/v1/hosting/deployments` | Filter/search deployment history (`?provider=&project_id=&environment=&status=&search=`) |
+| `GET` | `/api/v1/hosting/deployments/{deployment_id}` | Get normalized deployment details & log metadata |
+| `POST` | `/api/v1/hosting/projects/{project_id}/deployments` | Trigger confirmed deployment (`confirm_deploy: true` required) |
+| `POST` | `/api/v1/hosting/deployments/{deployment_id}/refresh` | Refresh real deployment state from provider |
+| `POST` | `/api/v1/hosting/deployments/{deployment_id}/cancel` | Cancel active deployment (`confirm_cancel: true`, `501` when unsupported) |
+| `GET` | `/api/v1/hosting/deployments/{deployment_id}/logs` | Retrieve build log lines when supported (`501` when unsupported) |
+| `GET` | `/api/v1/hosting/projects/{project_id}/environment-variables` | List masked provider environment variables (`501` when unsupported) |
+| `POST` | `/api/v1/hosting/projects/{project_id}/environment-variables` | Create environment variable on provider |
+| `PATCH` | `/api/v1/hosting/environment-variables/{variable_id}` | Update/replace env var (`confirm_replace: true` required for new value) |
+| `DELETE` | `/api/v1/hosting/environment-variables/{variable_id}` | Delete remote environment variable |
+| `GET` | `/api/v1/hosting/activity` | List real hosting and deployment audit activities |
+
+---
+
+## 9. WebSocket Endpoints
 
 ### `WS /ws/v1/events`
 Local event channel for real-time agent state updates.

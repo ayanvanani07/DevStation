@@ -59,6 +59,24 @@ from src.schema.environment_schema import (
     ToolInstallationSchema,
     ToolStatusSchema,
 )
+from src.schema.hosting_schema import (
+    CancelDeploymentRequest,
+    DeploymentDetailSchema,
+    DeploymentLogsResponse,
+    DeploymentSummarySchema,
+    HostedEnvVarCreateRequest,
+    HostedEnvVarSchema,
+    HostedEnvVarUpdateRequest,
+    HostedProjectImportRequest,
+    HostedProjectSchema,
+    HostedProjectUpdateRequest,
+    HostingConnectionCreateRequest,
+    HostingConnectionSchema,
+    HostingConnectionUpdateRequest,
+    HostingSyncResponse,
+    ProviderCapabilitiesSchema,
+    TriggerDeploymentRequest,
+)
 from src.schema.git_schema import (
     GitAvailabilitySchema,
     RepositoryDiscoverResponse,

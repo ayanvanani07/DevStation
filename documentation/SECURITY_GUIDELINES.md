@@ -54,7 +54,13 @@ Security controls enforced from Phase 1 onward:
    - Enforce single-statement execution (`;` batching rejected), configurable connection read-only mode (enforced both in executor and DB/session modes), bounded query timeouts (`1s–120s`), and bounded result sets (`<= 5,000` fetched rows, `<= 500` per page).
    - Require explicit confirmation (`409` -> `confirm_destructive: true`) for `DROP`, `TRUNCATE`, `ALTER`, `DELETE`, `UPDATE`, `REPLACE`, `DETACH`, and mutating CTEs.
 
-11. **Future Phase Controls**
+11. **Hosting & Deployment Safeguards (Phase 8)**
+   - Encrypt all hosting provider API tokens via Windows DPAPI (`api_secrets`) and redact tokens from HTTP errors and logs; never return tokens or secret env values in API payloads.
+   - Communicate exclusively with provider REST APIs over `https://` with timeouts (`15s`) and rate-limit (`429`) handling; validate provider IDs against traversal/control chars.
+   - Require explicit confirmation (`409` -> `confirm_deploy: true` / `confirm_cancel: true` / `confirm_provider_update: true` / `confirm_replace: true`) for deployments, cancellations, remote config mutations, and env-var replacements.
+   - Never auto-deploy on registration, never auto-sync local `.env` files, and never delete remote sites/accounts when removing local associations.
+
+12. **Future Phase Controls**
    - Restrict filesystem operations to user-approved project roots with path traversal validation.
    - Never expose arbitrary shell execution endpoints to the renderer.
    - Never execute project scripts automatically during project discovery.
