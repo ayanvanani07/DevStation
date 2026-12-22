@@ -18,6 +18,7 @@ from src.core.logging import configure_logging
 from src.core.ws_events import ws_event_hub
 from src.automation.scheduler import workflow_scheduler
 from src.models.system import AgentSession
+from src.monitoring import monitoring_collector
 from src.routes import api_router
 
 logger = logging.getLogger("devstation.main")
@@ -55,9 +56,11 @@ async def lifespan(app: FastAPI):
     )
 
     workflow_scheduler.start()
+    monitoring_collector.start()
     try:
         yield
     finally:
+        monitoring_collector.stop()
         workflow_scheduler.stop()
         try:
             with SessionLocal() as db:

@@ -76,6 +76,11 @@
   - Scoped approval gate workflows (pausing at `Waiting for Approval`, blocking deployment on rejection, resuming safely on explicit approval), async workflow cancellation, custom command shell-injection rejection, and template install without auto-execution
   - Cron validation (`validate_cron_expression`, `compute_next_cron_run`), disabled trigger isolation, missed-run backlog skipping (`tick_once()`), and internal event trigger dispatch (`POST /events/emit`)
 
+- **Phase 13 Coverage (`test_monitoring.py`):**
+  - Real `psutil` system resource collection (CPU, RAM, drives, network, host info), graceful degradation when counters raise `PermissionError`, and deterministic snapshot persistence (`/system/sample` & `/system/history`)
+  - Command-line secret redaction (`sanitize_command_line`), DevStation-owned PID tracking vs `403` rejection for protected Windows/external processes, `409` confirmation gate, and real owned subprocess stop + activity logging
+  - Honest Phase 4 empty server state (`/monitoring/servers`), Phase 9 Docker summary & container stats mapping, component health diagnostics, cross-module unified activity pagination & secret redaction, alert deduplication & verified resolution (`409` when still breached), preference ordering validation, retention pruning, and `/ws/v1/events` live WebSocket broadcast
+
 ### Frontend (`frontend/src/test/`)
 - **Framework:** `vitest` + `@testing-library/react` + `@testing-library/jest-dom` + `jsdom`
 - **Phase 1–5 Coverage:**
@@ -91,6 +96,7 @@
   - `QualityDashboardPage`, `ProjectQualityPage`, `TestsWorkspacePage`, `CoverageWorkspacePage`, `AnalysisWorkspacePage`, and `QualityProfilesPage` rendering, detected/missing tool display, formatting `ConfirmDialog`, test failure stack trace rendering, coverage breakdown metrics, analysis findings, and profile execution (`Quality.test.jsx`)
   - `DocumentationDashboardPage`, `DocumentationExplorerPage`, `MarkdownEditorPage` (unsaved indicator + overwrite confirm), `DocumentationGeneratorPage`, `ApiDocumentationViewerPage` (validation + API Workbench handoff), `SnippetsManagerPage`, all 6 dedicated utility pages, plus direct local utility unit assertions (`DocumentationUtilities.test.jsx`)
   - `AutomationDashboardPage`, `WorkflowsListPage` (search & delete confirmation), `WorkflowBuilderPage` (step sequence & dry-run preview), `ExecutionsPage` (step logs), `TemplatesPage`, and `ApprovalsPage` (approve/reject controls) (`Automation.test.jsx`)
+  - `MonitoringDashboard`, `SystemMonitor`, `ProcessMonitor` (owned subprocess stop confirmation), `ServerMonitor` (honest Phase 4 status), `DockerMonitor`, `ActivityTimeline`, `AlertsPage` (verified alert resolution), and `MonitoringSettings` (`Monitoring.test.jsx`)
 
 ### Desktop & End-to-End Verification
 - Verify `npm run lint` and `npm run build` succeed with zero errors.

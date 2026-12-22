@@ -37,6 +37,12 @@ from src.models.hosting import (
     HostedProject,
     HostingConnection,
 )
+from src.models.monitoring import (
+    ActivityEvent,
+    MonitoringAlert,
+    MonitoringPreference,
+    SystemMetricSnapshot,
+)
 from src.models.project import Project, ProjectTechnology
 from src.models.quality import (
     CoverageReport,
@@ -52,6 +58,7 @@ from src.models.workspace import Workspace, WorkspaceProject
 
 __all__ = [
     "Activity",
+    "ActivityEvent",
     "AgentSession",
     "ApiCollection",
     "ApiEnvironment",
@@ -80,6 +87,8 @@ __all__ = [
     "EnvironmentVariableReference",
     "HostedProject",
     "HostingConnection",
+    "MonitoringAlert",
+    "MonitoringPreference",
     "Project",
     "ProjectTechnology",
     "QualityExecution",
@@ -87,6 +96,7 @@ __all__ = [
     "QualityProfile",
     "SavedQuery",
     "Repository",
+    "SystemMetricSnapshot",
     "TestFinding",
     "TestRun",
     "Workspace",

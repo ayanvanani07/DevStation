@@ -185,7 +185,7 @@ export const NAVIGATION_SECTIONS = [
         path: '/monitoring',
         icon: Cpu,
         phase: 13,
-        implemented: false,
+        implemented: true,
         description: 'Track CPU, RAM, disk, network, and active runtime processes.',
       },
       {
@@ -194,7 +194,7 @@ export const NAVIGATION_SECTIONS = [
         path: '/activity',
         icon: Activity,
         phase: 13,
-        implemented: false,
+        implemented: true,
         description: 'Review operations history, warnings, and system notifications.',
       },
       {
@@ -260,6 +260,12 @@ export function findNavItemByPath(pathname) {
   }
   if (pathname.startsWith('/automation')) {
     return ALL_NAV_ITEMS.find((item) => item.id === 'automation') || ALL_NAV_ITEMS[0];
+  }
+  if (pathname.startsWith('/monitoring/activity') || pathname.startsWith('/activity')) {
+    return ALL_NAV_ITEMS.find((item) => item.id === 'activity') || ALL_NAV_ITEMS[0];
+  }
+  if (pathname.startsWith('/monitoring')) {
+    return ALL_NAV_ITEMS.find((item) => item.id === 'monitoring') || ALL_NAV_ITEMS[0];
   }
   return ALL_NAV_ITEMS[0];
 }

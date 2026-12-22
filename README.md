@@ -1,6 +1,6 @@
 # DevStation
 
-**Version:** 0.1.0 (Phases 1–3 & 5–12 Active: Shell, Projects & Workspaces, Environment, Git, API Workbench, Databases, Hosting & Deployment, Docker & DevOps, Testing & Code Quality, Documentation & Utilities, Workflow Automation)  
+**Version:** 0.1.0 (Phases 1–3 & 5–13 Active: Shell, Projects & Workspaces, Environment, Git, API Workbench, Databases, Hosting & Deployment, Docker & DevOps, Testing & Code Quality, Documentation & Utilities, Workflow Automation, Monitoring & Activity)  
 **Platform:** Windows 11 (initial target)  
 **Architecture:** Electron + React (Vite) + Python (FastAPI) + SQLite
 
@@ -10,7 +10,7 @@ DevStation is a local-first, modular personal developer command center that unif
 
 ## Current Phase Status
 
-DevStation currently includes **Phases 1–3 and 5–12**:
+DevStation currently includes **Phases 1–3 and 5–13**:
 - **Phase 1 — Foundation:** Electron desktop shell with strict sandbox/preload isolation, FastAPI loopback agent (`http://127.0.0.1:8765`), SQLite runtime persistence in `%USERPROFILE%\.devstation\devstation.db`, and monochrome React shell
 - **Phase 2 — Projects & Workspaces:** Read-only project technology scanner, safe path browsing, and multi-workspace grouping
 - **Phase 3 — Environment Manager:** Runtime/SDK diagnostics for Python, Node.js, Git, Docker, editors, build tools, and databases
@@ -22,8 +22,9 @@ DevStation currently includes **Phases 1–3 and 5–12**:
 - **Phase 10 — Testing & Code Quality:** Project-specific tool detection across Python, JS/TS, PHP, Java, Go, and Rust, live/cancelable test execution with structured JUnit XML / Vitest JSON / Jest JSON parsing, bounded log retention & secret redaction, Coverage.py/Cobertura/LCOV inspection, static lint & type-check analysis, confirmation-gated formatting, transparent `Healthy`/`Needs Attention`/`Failing`/`Not Checked` health calculation, and reusable quality profiles
 - **Phase 11 — Documentation & Developer Utilities:** Project documentation explorer (ignoring dependencies and secrets), sanitized GFM Markdown editor/preview with unsaved-change and overwrite confirmation, offline template documentation generator, OpenAPI 3.x viewer integrated with Phase 6 API Workbench, persistent Code Snippet Manager, read-only config/environment inspector, cross-project documentation search, and local JSON/YAML/Encoding/Text/Hash/JWT/Regex/UUID/Timestamp/Cron/Color utilities
 - **Phase 12 — Workflow Automation:** Visual workflow builder, reusable starter templates, non-executing dry-run previews, scoped approval gates (`Waiting for Approval`), DPAPI-backed secret variables, sequential execution across Phases 3/5/6/8/9/10, cron/interval/one-time agent scheduler with skip-missed-runs policy, internal event triggers, execution timeline/logs, retry & cancellation
+- **Phase 13 — Monitoring & Activity:** Centralized host system monitoring (`psutil` CPU per-core, RAM/Swap, drives, network speeds, OS uptime), safe DevStation-owned process inspector, honest Phase 4-aware local server monitor, Docker infrastructure monitor, DevStation self-health checks, unified cross-module activity timeline with secret redaction, deduplicated alerts with verified resolution, configurable retention policies, and `/ws/v1/events` live streaming
 
-Modules scheduled for remaining phases (Terminal/Servers, Monitoring, Web Pairing, Optional AI) are clearly marked **Planned** in the UI.
+Modules scheduled for remaining phases (Terminal/Servers, Web Pairing, Optional AI) are clearly marked **Planned** in the UI.
 
 ---
 

@@ -1,5 +1,16 @@
 # Changelog
 
+## [Phase 13] - 2026-12-22 — Monitoring & Activity
+
+### Added
+- **Database & Migrations (`agent/src/models/monitoring.py`, `agent/alembic/versions/0010_phase13_monitoring_activity.py`):** Added `ActivityEvent`, `MonitoringAlert`, `MonitoringPreference`, and `SystemMetricSnapshot`.
+- **Monitoring & Activity Engine (`agent/src/monitoring/`):** Implemented `system_metrics.py` (`psutil` CPU/RAM/disk/network/uptime), `process_monitor.py` (Windows runtime classification, command-line credential sanitization, protected/external PID `403` enforcement, and DevStation-owned subprocess termination), `server_monitor.py` (honest Phase 4-aware server monitor), `docker_monitor.py` (Phase 9 integration), `health_monitor.py`, `activity_service.py` & `event_registry.py` (unified redacted timeline), `alert_service.py` (deduplication and live-verified alert resolution), `retention.py`, and lifespan-managed `collector.py` pushing `/ws/v1/events`.
+- **API & Frontend (`agent/src/routes/monitoring.py`, `frontend/src/pages/Monitoring/`):** Implemented `/api/v1/monitoring/*` and `/monitoring`, `/monitoring/system`, `/monitoring/processes`, `/monitoring/servers`, `/monitoring/docker`, `/monitoring/activity`, `/monitoring/alerts`, `/monitoring/settings`, plus `/activity`.
+- **Tests & Docs:** Added `agent/tests/test_monitoring.py`, `frontend/src/test/Monitoring.test.jsx`, `documentation/PHASE_13_AUDIT.md`, `PHASE_13_MONITORING_ACTIVITY.md`, `SYSTEM_MONITORING.md`, `ACTIVITY_TIMELINE.md`, `ALERTS_AND_NOTIFICATIONS.md`, and `MONITORING_SECURITY.md`.
+
+### Fixed
+- Aligned `docker_monitor.py` container summary and stats extraction cleanly with Phase 9 `DockerStatusSchema` (`cli_available`, `engine_status`, `troubleshooting`) and `ContainerStatsSchema`.
+
 ## [Phase 12] - 2026-12-22 — Workflow Automation
 
 ### Added

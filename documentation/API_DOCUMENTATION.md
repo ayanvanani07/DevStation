@@ -397,7 +397,33 @@ Returns service version, API/WebSocket prefixes, and runtime platform metadata.
 
 ---
 
-## 13. WebSocket Endpoints
+## 13. Monitoring & Activity Endpoints (`/api/v1/monitoring`)
+
+| Method | Path | Purpose |
+|---|---|---|
+| `GET` | `/api/v1/monitoring/dashboard` | Unified telemetry snapshot: system metrics, health, Docker, servers, processes, operational counts, activity, and alerts |
+| `GET` | `/api/v1/monitoring/health` | DevStation component self-health report (Agent API, SQLite DB, WebSocket Hub, Scheduler, Collector, Docker, Phase 4 Servers) |
+| `GET` | `/api/v1/monitoring/system` | Real-time host CPU (per-core), RAM/Swap, drives, disk I/O, network speeds, and uptime via `psutil` |
+| `GET` | `/api/v1/monitoring/system/history` | Recent bounded historical system metric samples (`?limit=`) |
+| `POST` | `/api/v1/monitoring/system/sample` | Trigger immediate sampling tick and alert rule evaluation |
+| `GET` | `/api/v1/monitoring/processes` | Live filtered/sorted OS process inspector with command sanitization and ownership flags |
+| `POST` | `/api/v1/monitoring/processes/{pid}/stop` | Stop ONLY DevStation-owned child processes (`confirm: true`); blocks OS/external PIDs (`403`) |
+| `GET` | `/api/v1/monitoring/servers` | Managed local server status (honest Phase 4 empty state when Phase 4 is not yet implemented) |
+| `GET` | `/api/v1/monitoring/docker` | Docker Engine health, active context, Compose count, and container resource usage |
+| `GET` | `/api/v1/monitoring/activity` | Unified paginated operational activity timeline (`?source_module=&severity=&project_id=&status=&search=`) |
+| `POST` | `/api/v1/monitoring/activity` | Record a sanitized structured `ActivityEvent` |
+| `GET` | `/api/v1/monitoring/alerts` | List active or historical deduplicated alerts (`?include_resolved=&include_dismissed=&severity=`) |
+| `POST` | `/api/v1/monitoring/alerts/evaluate` | Evaluate system/Docker alert rules immediately against configured thresholds |
+| `POST` | `/api/v1/monitoring/alerts/{alert_id}/read` | Mark alert read/unread |
+| `POST` | `/api/v1/monitoring/alerts/{alert_id}/dismiss` | Dismiss alert from active tray |
+| `POST` | `/api/v1/monitoring/alerts/{alert_id}/resolve` | Verify underlying condition cleared and resolve alert (`409` if condition remains active) |
+| `GET` | `/api/v1/monitoring/preferences` | Read polling intervals, alert thresholds, and retention settings |
+| `PUT` | `/api/v1/monitoring/preferences` | Update monitoring thresholds/cadence (`warning < critical` validated) |
+| `POST` | `/api/v1/monitoring/retention/run` | Execute retention pruning on old snapshots, activity events, and resolved alerts |
+
+---
+
+## 14. WebSocket Endpoints
 
 ### `WS /ws/v1/events`
 Local event channel for real-time agent state updates.

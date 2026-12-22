@@ -53,6 +53,16 @@ import { QualityProfilesPage } from './pages/Quality/QualityProfiles';
 import { TestsWorkspacePage } from './pages/Quality/TestsWorkspace';
 import { SnippetsManagerPage } from './pages/Snippets/SnippetsManager';
 import { DeveloperUtilityPage } from './pages/Utilities/DeveloperUtilityPage';
+import {
+  ActivityTimeline,
+  AlertsPage,
+  DockerMonitor,
+  MonitoringDashboard,
+  MonitoringSettings,
+  ProcessMonitor,
+  ServerMonitor,
+  SystemMonitor,
+} from './pages/Monitoring';
 import { EncodingUtilityPage } from './pages/Utilities/EncodingUtilityPage';
 import { JsonUtilityPage } from './pages/Utilities/JsonUtilityPage';
 import { SecurityUtilityPage } from './pages/Utilities/SecurityUtilityPage';
@@ -78,7 +88,9 @@ export function DevStationRoutes({ agentState }) {
       item.path !== '/quality' &&
       item.path !== '/documentation' &&
       item.path !== '/utilities' &&
-      item.path !== '/automation'
+      item.path !== '/automation' &&
+      item.path !== '/monitoring' &&
+      item.path !== '/activity'
   );
 
   return (
@@ -157,6 +169,15 @@ export function DevStationRoutes({ agentState }) {
         <Route path="/automation/executions/:executionId" element={<ExecutionsPage />} />
         <Route path="/automation/templates" element={<TemplatesPage />} />
         <Route path="/automation/approvals" element={<ApprovalsPage />} />
+        <Route path="/monitoring" element={<MonitoringDashboard />} />
+        <Route path="/monitoring/system" element={<SystemMonitor />} />
+        <Route path="/monitoring/processes" element={<ProcessMonitor />} />
+        <Route path="/monitoring/servers" element={<ServerMonitor />} />
+        <Route path="/monitoring/docker" element={<DockerMonitor />} />
+        <Route path="/monitoring/activity" element={<ActivityTimeline />} />
+        <Route path="/monitoring/alerts" element={<AlertsPage />} />
+        <Route path="/monitoring/settings" element={<MonitoringSettings />} />
+        <Route path="/activity" element={<ActivityTimeline />} />
         {plannedItems.map((item) => (
           <Route
             key={item.id}

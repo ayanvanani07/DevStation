@@ -87,7 +87,12 @@ Security controls enforced from Phase 1 onward:
    - Require scoped single-execution approval (`AutomationApproval`) before irreversible or destructive steps (`hosting.trigger_deployment`, `git.commit`, `docker.compose` `down`, custom commands, or approval-flagged steps).
    - Store sensitive workflow variables via Windows DPAPI (`api_secrets`), return masked values in API payloads, redact secrets across execution logs/outputs, forbid retries on non-idempotent steps, enforce per-workflow/global concurrency limits, and skip stale missed schedules (`>90s`) on restart.
 
-16. **Future Phase Controls**
+16. **Monitoring & Process Safety Safeguards (Phase 13)**
+   - Block stopping protected Windows system PIDs/names (`PID 0`, `PID 4`, `System`, `smss.exe`, `csrss.exe`, `wininit.exe`, `services.exe`, `lsass.exe`, `svchost.exe`, `explorer.exe`) and external non-DevStation processes with **HTTP 403**, and reject stopping the Agent itself (`409`); require explicit `{ "confirm": true }` to stop DevStation-owned child processes.
+   - Sanitize process command-line arguments and structured `ActivityEvent` fields to strip tokens, passwords, Bearer headers, cookie secrets, and URL credentials (`[REDACTED]`).
+   - Require live metric/status re-verification before marking resource or Docker alerts resolved (`POST /api/v1/monitoring/alerts/{id}/resolve` returns `409` while threshold/condition remains active).
+
+17. **Future Phase Controls**
    - Restrict filesystem operations to user-approved project roots with path traversal validation.
    - Never expose arbitrary shell execution endpoints to the renderer.
    - Never execute project scripts automatically during project discovery.

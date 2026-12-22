@@ -214,7 +214,7 @@ export function OverviewPage({ agentState }) {
 
       <Card
         title="Module Readiness & Roadmap"
-        subtitle="Shell, Projects & Workspaces, Environment Manager, Git Management, API Workbench, Database Management, Hosting, Docker, Testing & Quality, Documentation & Utilities, and Workflow Automation are active."
+        subtitle="Shell, Projects & Workspaces, Environment Manager, Git Management, API Workbench, Database Management, Hosting, Docker, Testing & Quality, Documentation & Utilities, Workflow Automation, and Monitoring & Activity are active."
         action={<HardDrive size={16} className="ds-overview__card-icon" />}
       >
         <div className="ds-table-wrap">
