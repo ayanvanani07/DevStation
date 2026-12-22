@@ -1,5 +1,14 @@
 # Changelog
 
+## [Phase 7] - 2026-12-22 — Database Management
+
+### Added
+- **Database & Migrations (`agent/alembic/versions/0005_phase7_database_management.py`):** Added `DatabaseConnection`, `DatabaseQueryHistory`, and `SavedQuery` tables.
+- **Database Drivers & Adapters (`agent/src/integrations/databases/`):** Added `SQLiteAdapter`, `PostgreSQLAdapter` (`psycopg[binary]`), `MySQLAdapter` (`PyMySQL`), `registry.py`, SQL single-statement analyzer, destructive verb confirmation gate, read-only session guards, query cancellation, and SQLite path validation.
+- **Backend Services & API (`agent/src/`):** Added `/api/v1/databases/*` endpoints for driver status, DPAPI-backed connection CRUD/test/connect/disconnect, schema/table/column/index/FK inspection, paginated SQL execution/cancellation/formatting, history, and folder-organized saved queries.
+- **Frontend (`frontend/src/`):** Added `/databases`, `/databases/:connectionId`, and `/databases/:connectionId/query` (`DatabasesDashboardPage`, `DatabaseWorkspacePage`) with `ConnectionFormModal`, `SchemaExplorerTree`, `TableInspectorPanel`, `SqlEditor`, and `QueryResultsViewer` (sort, column resize, cell/row copy, CSV/JSON export, pagination, destructive SQL confirmation).
+- **Tests & Docs:** Added `agent/tests/test_databases.py`, `frontend/src/test/Databases.test.jsx`, and `documentation/PHASE_7_DATABASE_MANAGEMENT.md`.
+
 ## [Phase 6] - 2026-12-22 — API Workbench & HTTP Request Management
 
 ### Added

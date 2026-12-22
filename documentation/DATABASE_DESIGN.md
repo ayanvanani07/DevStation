@@ -10,6 +10,7 @@
   - `0002_phase2_projects_workspaces.py`: `projects`, `project_technologies`, `workspaces`, `workspace_projects`, `activities`
   - `0003_phase5_git_repositories.py`: `repositories`
   - `0004_phase6_api_workbench.py`: `api_secrets`, `api_collections`, `api_folders`, `api_saved_requests`, `api_environments`, `api_environment_variables`, `api_request_history`
+  - `0005_phase7_database_management.py`: `database_connections`, `database_query_history`, `saved_queries`
 - **Runtime Path:** `%USERPROFILE%\.devstation\devstation.db`
 - **Pragmas Enabled:** `PRAGMA foreign_keys=ON;` and `PRAGMA journal_mode=WAL;`
 
@@ -59,8 +60,13 @@ Registered local Git repositories linked optionally to a `Project` (`ON DELETE S
 - **`api_environment_variables`**: Scoped variables (`id`, `environment_id` FK -> `api_environments.id` `ON DELETE CASCADE`, `key`, `plain_value`, `secret_id` FK -> `api_secrets.id` `ON DELETE SET NULL`, `is_sensitive`, unique `(environment_id, key)`, timestamps).
 - **`api_request_history`**: Redacted execution logs capped to 500 entries (`id`, `saved_request_id` FK `ON DELETE SET NULL`, `collection_id` FK `ON DELETE SET NULL`, `request_name`, `method`, `redacted_url`, `status_code`, `duration_ms`, `response_size`, `response_content_type`, `execution_status`, `error_message`, `redacted_request_snapshot` JSON, `assertions_summary` JSON, `executed_at`).
 
+### Database Management Tables (Phase 7)
+- **`database_connections`**: Saved SQLite, PostgreSQL, and MySQL connection profiles (`id`, `name` unique, `database_type`, `host`, `port`, `database_name`, `username`, `sqlite_file_path`, `credential_reference` pointing to DPAPI `api_secrets`, `ssl_configuration` JSON, `is_read_only`, `last_connected_at`, timestamps). Never stores plaintext passwords.
+- **`database_query_history`**: Execution history capped to 500 entries (`id`, `connection_id` FK `ON DELETE CASCADE`, `query_text`, `execution_status`, `execution_duration`, `returned_row_count`, `error_summary`, `executed_at`).
+- **`saved_queries`**: Persistent folder-organized queries (`id`, `name`, `description`, `query_text`, `connection_id` FK `ON DELETE SET NULL`, `folder_name`, timestamps).
+
 ---
 
 ## 4. Planned Domain Entities (Future Phases)
 
-`ServerConfig`, `ManagedProcess`, `CommandPreset`, `DatabaseConnection`, `HostingConnection`, `HostedProject`, `Deployment`, `AutomationWorkflow`, `AutomationExecution`, `Notification`, `Integration`.
+`ServerConfig`, `ManagedProcess`, `CommandPreset`, `HostingConnection`, `HostedProject`, `Deployment`, `AutomationWorkflow`, `AutomationExecution`, `Notification`, `Integration`.

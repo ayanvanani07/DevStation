@@ -1,0 +1,42 @@
+.ds-db-form-hint {
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.ds-db-form-actions {
+  justify-content: space-between;
+}
+
+.ds-db-test-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-primary);
+  background: var(--bg-secondary);
+  font-size: 12px;
+}
+
+.ds-db-test-banner.is-ok {
+  border-color: rgba(34, 197, 94, 0.4);
+  color: #86efac;
+}
+
+.ds-db-test-banner.is-err {
+  border-color: rgba(239, 68, 68, 0.45);
+  color: #fca5a5;
+}
+
+.ds-db-test-banner__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 500;
+}
+
+.ds-db-test-banner__meta,
+.ds-db-test-banner__hint {
+  color: var(--text-secondary);
+  font-size: 11px;
+}

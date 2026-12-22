@@ -26,6 +26,27 @@ from src.schema.api_response_schema import (
     HttpExecutionResponseSchema,
     RequestValidationResponseSchema,
 )
+from src.schema.database_schema import (
+    DatabaseConnectionCreateRequest,
+    DatabaseConnectionSchema,
+    DatabaseConnectionTestRequest,
+    DatabaseConnectionTestResponse,
+    DatabaseConnectionUpdateRequest,
+    DatabaseHistorySchema,
+    DatabaseSchemaInfo,
+    DatabaseTableSummary,
+    DriverStatusSchema,
+    ExecuteSqlQueryRequest,
+    ExecuteSqlQueryResponse,
+    FormatSqlRequest,
+    FormatSqlResponse,
+    SavedQueryCreateRequest,
+    SavedQuerySchema,
+    SavedQueryUpdateRequest,
+    TableColumnSchema,
+    TableDetailSchema,
+    TableIndexSchema,
+)
 from src.schema.environment_schema import (
     EnvironmentDiagnosticSchema,
     EnvironmentOverviewResponse,

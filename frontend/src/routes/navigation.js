@@ -110,7 +110,7 @@ export const NAVIGATION_SECTIONS = [
         path: '/databases',
         icon: Database,
         phase: 7,
-        implemented: false,
+        implemented: true,
         description: 'Browse SQLite, PostgreSQL, and MySQL schemas and run queries.',
       },
     ],
@@ -235,6 +235,9 @@ export function findNavItemByPath(pathname) {
   }
   if (pathname.startsWith('/api-workbench')) {
     return ALL_NAV_ITEMS.find((item) => item.id === 'api') || ALL_NAV_ITEMS[0];
+  }
+  if (pathname.startsWith('/databases')) {
+    return ALL_NAV_ITEMS.find((item) => item.id === 'databases') || ALL_NAV_ITEMS[0];
   }
   return ALL_NAV_ITEMS[0];
 }

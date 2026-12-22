@@ -194,7 +194,39 @@ Returns service version, API/WebSocket prefixes, and runtime platform metadata.
 
 ---
 
-## 7. WebSocket Endpoints
+## 7. Database Management Endpoints (`/api/v1/databases`)
+
+| Method | Path | Purpose |
+|---|---|---|
+| `GET` | `/api/v1/databases/drivers` | Report SQLite, PostgreSQL, and MySQL driver availability & install hints |
+| `GET` | `/api/v1/databases/connections` | List saved database connections (`?database_type=&search=`) |
+| `POST` | `/api/v1/databases/connections` | Create connection profile (passwords stored DPAPI-encrypted) |
+| `POST` | `/api/v1/databases/connections/test` | Test unsaved or existing connection configuration safely |
+| `GET` | `/api/v1/databases/connections/{connection_id}` | Get connection metadata & live status (never returns password) |
+| `PATCH` | `/api/v1/databases/connections/{connection_id}` | Update connection settings (preserves stored credential unless changed/cleared) |
+| `DELETE` | `/api/v1/databases/connections/{connection_id}` | Delete connection profile and vault secret |
+| `POST` | `/api/v1/databases/connections/{connection_id}/connect` | Connect / reconnect and refresh connection timestamp |
+| `POST` | `/api/v1/databases/connections/{connection_id}/disconnect` | Mark connection disconnected |
+| `GET` | `/api/v1/databases/connections/{connection_id}/schemas` | List schemas and object counts |
+| `GET` | `/api/v1/databases/connections/{connection_id}/tables` | List tables & views (`?schema_name=&search=`) |
+| `GET` | `/api/v1/databases/connections/{connection_id}/tables/{table_name}` | Inspect columns, PK/FK relationships, indexes, constraints, and DDL |
+| `GET` | `/api/v1/databases/connections/{connection_id}/tables/{table_name}/columns` | List table columns |
+| `GET` | `/api/v1/databases/connections/{connection_id}/tables/{table_name}/indexes` | List table indexes |
+| `POST` | `/api/v1/databases/connections/{connection_id}/query` | Execute single SQL statement with pagination, timeout, row cap, and `409` destructive confirmation |
+| `POST` | `/api/v1/databases/connections/{connection_id}/query/cancel` | Cancel active running query (`sqlite3.interrupt`, `pg_cancel_backend`, `KILL QUERY`) |
+| `POST` | `/api/v1/databases/format-sql` | Format SQL text cleanly |
+| `GET` | `/api/v1/databases/history` | List query execution history globally (`?connection_id=&search=&limit=`) |
+| `GET` | `/api/v1/databases/connections/{connection_id}/history` | List query history for a connection |
+| `DELETE` | `/api/v1/databases/history/{history_id}` | Delete single history entry |
+| `DELETE` | `/api/v1/databases/history` | Clear history (`?connection_id=`) |
+| `GET` | `/api/v1/databases/saved-queries` | List saved queries (`?connection_id=&folder_name=&search=`) |
+| `POST` | `/api/v1/databases/saved-queries` | Save SQL query into a folder |
+| `PATCH` | `/api/v1/databases/saved-queries/{query_id}` | Rename/update saved query |
+| `DELETE` | `/api/v1/databases/saved-queries/{query_id}` | Delete saved query |
+
+---
+
+## 8. WebSocket Endpoints
 
 ### `WS /ws/v1/events`
 Local event channel for real-time agent state updates.

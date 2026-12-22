@@ -48,7 +48,13 @@ Security controls enforced from Phase 1 onward:
    - Encrypt sensitive API environment variables and request credentials using Windows DPAPI (`api_secrets`) and redact credentials from history snapshots, URLs, headers, and logs.
    - Bound execution responses to `2 MB`, treat HTML responses as escaped source text only (never active DOM execution), validate imported Postman/OpenAPI specs without executing imported scripts/requests, and restrict multipart uploads via `devstation:dialog:select-files`.
 
-10. **Future Phase Controls**
+10. **Database Management Safeguards (Phase 7)**
+   - Store database passwords exclusively in the Windows DPAPI vault (`credential_reference = "vault:<id>"`); never persist plaintext passwords or expose them in API responses or history logs.
+   - Validate SQLite database file paths against protected OS/system directories, drive roots, user home root directly, and non-SQLite extensions.
+   - Enforce single-statement execution (`;` batching rejected), configurable connection read-only mode (enforced both in executor and DB/session modes), bounded query timeouts (`1s–120s`), and bounded result sets (`<= 5,000` fetched rows, `<= 500` per page).
+   - Require explicit confirmation (`409` -> `confirm_destructive: true`) for `DROP`, `TRUNCATE`, `ALTER`, `DELETE`, `UPDATE`, `REPLACE`, `DETACH`, and mutating CTEs.
+
+11. **Future Phase Controls**
    - Restrict filesystem operations to user-approved project roots with path traversal validation.
    - Never expose arbitrary shell execution endpoints to the renderer.
    - Never execute project scripts automatically during project discovery.

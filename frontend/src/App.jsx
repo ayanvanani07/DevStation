@@ -6,6 +6,8 @@ import { CollectionsPage } from './pages/APIWorkbench/Collections';
 import { EnvironmentsPage } from './pages/APIWorkbench/Environments';
 import { HistoryPage } from './pages/APIWorkbench/History';
 import { ImportExportPage } from './pages/APIWorkbench/ImportExport';
+import { DatabasesDashboardPage } from './pages/Databases/DatabasesDashboard';
+import { DatabaseWorkspacePage } from './pages/Databases/DatabaseWorkspace';
 import { EnvironmentPage } from './pages/Environment/Environment';
 import { GitBranchesPage } from './pages/Git/GitBranches';
 import { GitChangesPage } from './pages/Git/GitChanges';
@@ -30,7 +32,8 @@ export function DevStationRoutes({ agentState }) {
       item.path !== '/workspaces' &&
       item.path !== '/environment' &&
       item.path !== '/git' &&
-      item.path !== '/api-workbench'
+      item.path !== '/api-workbench' &&
+      item.path !== '/databases'
   );
 
   return (
@@ -57,6 +60,9 @@ export function DevStationRoutes({ agentState }) {
         <Route path="/api-workbench/environments" element={<EnvironmentsPage />} />
         <Route path="/api-workbench/history" element={<HistoryPage />} />
         <Route path="/api-workbench/import-export" element={<ImportExportPage />} />
+        <Route path="/databases" element={<DatabasesDashboardPage />} />
+        <Route path="/databases/:connectionId" element={<DatabaseWorkspacePage />} />
+        <Route path="/databases/:connectionId/query" element={<DatabaseWorkspacePage />} />
         {plannedItems.map((item) => (
           <Route
             key={item.id}

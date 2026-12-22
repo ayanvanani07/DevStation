@@ -40,6 +40,13 @@
   - SSRF blocking (`169.254.169.254` in all contexts, loopback/private IPs in `remote_web`, DNS rebinding checks), redirect hop limit, mid-redirect SSRF rejection, `2 MB` response truncation, timeout mapping (`504`), and TLS opt-out confirmation
   - Collections, folders, saved request reuse/duplication, history CRUD, and Postman v2.1 / OpenAPI 3.x import preview/commit/export
 
+- **Phase 7 Coverage (`test_databases.py`):**
+  - Driver availability checks and missing-driver install hints for PostgreSQL/MySQL
+  - SQLite path validation (system paths, bad extensions, missing files), connection test/save/connect/disconnect/delete preserving physical `.db` file
+  - Windows DPAPI credential storage (`api_secrets`), credential preservation on edit, and password redaction in errors
+  - Temporary SQLite database with tables, views, foreign keys, indexes, NULLs, and BLOBs inspected through `/schemas`, `/tables`, `/tables/{name}`, `/columns`, `/indexes`
+  - Paginated `SELECT`, multi-statement blocking, read-only connection blocking, destructive SQL confirmation (`409` -> `confirm_destructive: true`), SQL formatting, history persistence, and saved queries CRUD
+
 ### Frontend (`frontend/src/test/`)
 - **Framework:** `vitest` + `@testing-library/react` + `@testing-library/jest-dom` + `jsdom`
 - **Phase 1–5 Coverage:**
@@ -49,6 +56,7 @@
   - `EnvironmentPage` loading, error/retry, summary cards, search, filters, diagnostics toggle, and manual scan (`Environment.test.jsx`)
   - `GitOverviewPage`, `GitRepositoryPage`, `GitChangesPage`, `GitHistoryPage`, `GitBranchesPage`, `GitRemotesPage`, `GitTagsPage` rendering, `DiffViewer`, error states, and destructive confirmation dialogs (`Git.test.jsx`)
   - `APIWorkbenchPage`, `CollectionsPage`, `EnvironmentsPage`, `HistoryPage`, and `ImportExportPage` rendering, request editing, execution/error states, secret masking, clear-history confirmation, and import preview (`APIWorkbench.test.jsx`)
+  - `DatabasesDashboardPage` and `DatabaseWorkspacePage` rendering, test-before-save workflow, explorer inspection, non-auto-executing saved query load, SQL execution + NULL/pagination display, and destructive confirmation dialog (`Databases.test.jsx`)
 
 ### Desktop & End-to-End Verification
 - Verify `npm run lint` and `npm run build` succeed with zero errors.

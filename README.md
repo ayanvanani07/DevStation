@@ -1,6 +1,6 @@
 # DevStation
 
-**Version:** 0.1.0 (Phase 1 — Foundation and Application Shell)  
+**Version:** 0.1.0 (Phases 1–7 Active: Shell, Projects & Workspaces, Environment Manager, Git, API Workbench, Database Management)  
 **Platform:** Windows 11 (initial target)  
 **Architecture:** Electron + React (Vite) + Python (FastAPI) + SQLite
 
@@ -10,14 +10,15 @@ DevStation is a local-first, modular personal developer command center that unif
 
 ## Current Phase Status
 
-DevStation is currently at **Phase 1 (Foundation and Application Shell)**:
-- Electron desktop shell with strict sandbox/preload isolation and managed local agent startup
-- FastAPI loopback agent (`http://127.0.0.1:8765`) with `/api/v1/health`, `/api/v1/version`, and `/ws/v1/events`
-- SQLite runtime database initialized in `%USERPROFILE%\.devstation\devstation.db`
-- React monochrome shell with routing, Overview Dashboard, live agent health, and error/retry states
-- Backend (`pytest`) and frontend (`vitest`) test suites
+DevStation currently includes **Phases 1–3 and 5–7**:
+- **Phase 1 — Foundation:** Electron desktop shell with strict sandbox/preload isolation, FastAPI loopback agent (`http://127.0.0.1:8765`), SQLite runtime persistence in `%USERPROFILE%\.devstation\devstation.db`, and monochrome React shell
+- **Phase 2 — Projects & Workspaces:** Read-only project technology scanner, safe path browsing, and multi-workspace grouping
+- **Phase 3 — Environment Manager:** Runtime/SDK diagnostics for Python, Node.js, Git, Docker, editors, build tools, and databases
+- **Phase 5 — Git Management:** Local Git CLI working tree, staging, unified diff viewer, commits, branches, remotes, fetch/pull/push, and tags
+- **Phase 6 — API Workbench:** HTTP client (`GET`/`POST`/`PUT`/`PATCH`/`DELETE`/`HEAD`/`OPTIONS`), DPAPI secret vault, environment scopes, assertions, redacted history, and Postman/OpenAPI import-export
+- **Phase 7 — Database Management:** SQLite, PostgreSQL (`psycopg`), and MySQL (`pymysql`) connections, schema/table explorer, line-numbered SQL editor, paginated/exportable results grid, query history, saved queries, read-only enforcement, and destructive SQL confirmations
 
-Modules scheduled for Phases 2–15 are clearly marked **Planned** in the UI.
+Modules scheduled for remaining phases (Terminal/Servers, Hosting/Deployments, Docker, Testing, Docs/Utilities, Automation, Monitoring, Web Pairing, Optional AI) are clearly marked **Planned** in the UI.
 
 ---
 

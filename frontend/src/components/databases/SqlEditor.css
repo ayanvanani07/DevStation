@@ -1,0 +1,89 @@
+.ds-sql-editor {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  height: 220px;
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-md);
+  background: var(--bg-primary);
+  overflow: hidden;
+}
+
+.ds-sql-editor__gutter {
+  padding: 10px 6px;
+  background: var(--bg-secondary);
+  border-right: 1px solid var(--border-primary);
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 20px;
+  text-align: right;
+  user-select: none;
+  overflow: hidden;
+}
+
+.ds-sql-editor__line-num {
+  height: 20px;
+}
+
+.ds-sql-editor__surface {
+  position: relative;
+  min-width: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+.ds-sql-editor__highlight,
+.ds-sql-editor__textarea {
+  margin: 0;
+  padding: 10px 12px;
+  width: 100%;
+  height: 100%;
+  border: none;
+  font-size: 13px;
+  line-height: 20px;
+  tab-size: 2;
+  white-space: pre;
+  overflow: auto;
+  box-sizing: border-box;
+}
+
+.ds-sql-editor__highlight {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  color: var(--text-primary);
+}
+
+.ds-sql-editor__hl-line {
+  min-height: 20px;
+}
+
+.ds-sql-editor__textarea {
+  position: relative;
+  resize: none;
+  background: transparent;
+  color: transparent;
+  caret-color: var(--text-primary);
+  outline: none;
+}
+
+.ds-sql-editor__textarea::selection {
+  background: rgba(161, 161, 170, 0.28);
+}
+
+.ds-sql-tok--keyword {
+  color: #e4e4e7;
+  font-weight: 600;
+}
+
+.ds-sql-tok--string {
+  color: #a3e635;
+}
+
+.ds-sql-tok--number {
+  color: #38bdf8;
+}
+
+.ds-sql-tok--comment {
+  color: var(--text-muted);
+  font-style: italic;
+}

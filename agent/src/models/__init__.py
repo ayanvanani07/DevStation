@@ -10,6 +10,11 @@ from src.models.api_workbench import (
     ApiSavedRequest,
     ApiSecret,
 )
+from src.models.database_manager import (
+    DatabaseConnection,
+    DatabaseQueryHistory,
+    SavedQuery,
+)
 from src.models.project import Project, ProjectTechnology
 from src.models.repository import Repository
 from src.models.system import AgentSession, AppSetting
@@ -26,8 +31,11 @@ __all__ = [
     "ApiSavedRequest",
     "ApiSecret",
     "AppSetting",
+    "DatabaseConnection",
+    "DatabaseQueryHistory",
     "Project",
     "ProjectTechnology",
+    "SavedQuery",
     "Repository",
     "Workspace",
     "WorkspaceProject",

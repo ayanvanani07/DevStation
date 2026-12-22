@@ -1,0 +1,231 @@
+.ds-db-workspace {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.ds-db-workspace__topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--border-primary);
+  flex-wrap: wrap;
+}
+
+.ds-db-workspace__topbar-left {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.ds-db-workspace__ver {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.ds-db-workspace__layout {
+  display: grid;
+  grid-template-columns: 270px minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.ds-db-workspace__layout.with-inspector {
+  grid-template-columns: 260px minmax(0, 1fr) 360px;
+}
+
+.ds-db-workspace__sidebar,
+.ds-db-workspace__main,
+.ds-db-workspace__inspector {
+  min-width: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-lg);
+  background: var(--surface-primary);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.ds-db-saved-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border-primary);
+}
+
+.ds-db-saved-panel__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.ds-db-saved-panel__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.ds-db-saved-folder__name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+
+.ds-db-saved-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.ds-db-saved-row__btn {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border-radius: var(--radius-sm);
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.ds-db-saved-row__btn:hover {
+  background: var(--surface-secondary);
+  color: var(--text-primary);
+}
+
+.ds-db-saved-row__btn span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ds-db-workspace__subtabs {
+  display: flex;
+  gap: var(--space-2);
+  border-bottom: 1px solid var(--border-primary);
+  padding-bottom: var(--space-2);
+}
+
+.ds-db-editor-pane,
+.ds-db-history-pane {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.ds-db-tabs-strip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.ds-db-query-tab {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-sm);
+  background: var(--bg-secondary);
+}
+
+.ds-db-query-tab.is-active {
+  border-color: var(--border-secondary);
+  background: var(--surface-secondary);
+}
+
+.ds-db-query-tab__label {
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12px;
+  padding: 4px 8px;
+  cursor: pointer;
+}
+
+.ds-db-query-tab.is-active .ds-db-query-tab__label {
+  color: var(--text-primary);
+  font-weight: 500;
+}
+
+.ds-db-query-tab__close {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 4px 6px 4px 0;
+  display: inline-flex;
+}
+
+.ds-db-editor-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.ds-db-editor-limits {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.ds-db-inline-opt {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.ds-db-inline-opt input,
+.ds-db-inline-opt select {
+  width: 78px;
+}
+
+.ds-db-history-pane__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.ds-db-history-sql {
+  max-width: 420px;
+  word-break: break-word;
+  font-size: 12px;
+}
+
+@media (max-width: 1320px) {
+  .ds-db-workspace__layout.with-inspector {
+    grid-template-columns: 250px minmax(0, 1fr);
+  }
+
+  .ds-db-workspace__inspector {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 900px) {
+  .ds-db-workspace__layout,
+  .ds-db-workspace__layout.with-inspector {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,94 @@
+.ds-db-tree {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.ds-db-tree__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.ds-db-tree__list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+.ds-db-schema-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ds-db-schema-btn:hover,
+.ds-db-schema-btn.is-active {
+  background: var(--surface-secondary);
+  color: var(--text-primary);
+}
+
+.ds-db-schema-btn__count {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.ds-db-tables-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-left: 16px;
+  margin-top: 2px;
+}
+
+.ds-db-tables-empty {
+  padding: 4px 8px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.ds-db-table-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 5px 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.ds-db-table-btn:hover {
+  background: var(--surface-primary);
+  color: var(--text-primary);
+}
+
+.ds-db-table-btn.is-selected {
+  background: var(--surface-secondary);
+  border-color: var(--border-secondary);
+  color: var(--text-primary);
+}
+
+.ds-db-table-btn__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
