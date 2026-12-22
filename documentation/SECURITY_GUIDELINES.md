@@ -75,7 +75,14 @@ Security controls enforced from Phase 1 onward:
    - Track DevStation-owned subprocess PIDs exclusively for cancellation/timeout termination, bound retained stdout/stderr excerpts (`128 KB` per stream, max `100` runs per project), and redact tokens/passwords from logs and outputs.
    - **Execution Boundary Disclosure:** Project tests and linters run with the current local Windows user's permissions without an OS sandbox; treat untrusted test suites accordingly (or execute them inside Docker).
 
-14. **Future Phase Controls**
+14. **Documentation & Developer Utilities Safeguards (Phase 11)**
+   - Restrict documentation discovery, reading, editing, generating, OpenAPI reading, and config inspection strictly to registered project roots via `validate_project_directory` and `resolve_safe_subpath`.
+   - Exclude `.env`, `.env.*` secrets (while allowing `.env.example`/`.env.sample`/`.env.template`), private keys, certificates, SQLite databases, binary files, and dependency/build folders (`node_modules`, `.git`, `venv`, `.venv`, `dist`, `build`, `__pycache__`) from discovery, reading, config inspection, and `DocumentationIndex`.
+   - Bound document reads (`512 KB`), writes (`1 MB`), and OpenAPI specs (`2 MB`), require explicit `409` confirmation (`confirm_overwrite: true`) before overwriting existing files, and never execute snippets or imported OpenAPI specs automatically.
+   - Sanitize rendered Markdown HTML on the backend (escaping raw HTML tags, stripping `<script>`, event handlers, and `javascript:` URIs, and blocking external `http(s)://` images by default unless explicitly permitted).
+   - Process all utilities locally without external network transmission, and explicitly warn that JWT structure decoding does NOT verify cryptographic signatures.
+
+15. **Future Phase Controls**
    - Restrict filesystem operations to user-approved project roots with path traversal validation.
    - Never expose arbitrary shell execution endpoints to the renderer.
    - Never execute project scripts automatically during project discovery.

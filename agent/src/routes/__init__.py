@@ -8,12 +8,15 @@ from src.routes.api_history_routes import router as api_history_router
 from src.routes.api_workbench_routes import router as api_workbench_router
 from src.routes.databases import router as databases_router
 from src.routes.docker import router as docker_router
+from src.routes.documentation import router as documentation_router
 from src.routes.environment_routes import router as environment_router
 from src.routes.git_routes import router as git_router
 from src.routes.health import router as health_router
 from src.routes.hosting import router as hosting_router
 from src.routes.projects import router as projects_router
 from src.routes.quality import router as quality_router
+from src.routes.snippets import router as snippets_router
+from src.routes.utilities import router as utilities_router
 from src.routes.workspaces import router as workspaces_router
 
 api_router = APIRouter()
@@ -30,3 +33,6 @@ api_router.include_router(databases_router)
 api_router.include_router(hosting_router)
 api_router.include_router(docker_router)
 api_router.include_router(quality_router)
+api_router.include_router(documentation_router)
+api_router.include_router(snippets_router)
+api_router.include_router(utilities_router)

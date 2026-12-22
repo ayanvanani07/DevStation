@@ -149,11 +149,11 @@ export const NAVIGATION_SECTIONS = [
       {
         id: 'docs',
         label: 'Documentation',
-        path: '/docs',
+        path: '/documentation',
         icon: FileText,
         phase: 11,
-        implemented: false,
-        description: 'Organize project markdown docs, architecture notes, and references.',
+        implemented: true,
+        description: 'Explore project docs, edit Markdown safely, generate templates, inspect OpenAPI specs, and manage code snippets.',
       },
       {
         id: 'utilities',
@@ -161,8 +161,8 @@ export const NAVIGATION_SECTIONS = [
         path: '/utilities',
         icon: Wrench,
         phase: 11,
-        implemented: false,
-        description: 'Local JSON, Base64, UUID, timestamp, regex, and hash developer tools.',
+        implemented: true,
+        description: 'Local JSON, YAML, Base64, encoding, text diff, hashing, regex, timestamp, and JWT inspection utilities.',
       },
     ],
   },
@@ -247,6 +247,16 @@ export function findNavItemByPath(pathname) {
   }
   if (pathname.startsWith('/quality') || pathname.startsWith('/testing')) {
     return ALL_NAV_ITEMS.find((item) => item.id === 'testing') || ALL_NAV_ITEMS[0];
+  }
+  if (
+    pathname.startsWith('/documentation') ||
+    pathname.startsWith('/docs') ||
+    pathname.startsWith('/snippets')
+  ) {
+    return ALL_NAV_ITEMS.find((item) => item.id === 'docs') || ALL_NAV_ITEMS[0];
+  }
+  if (pathname.startsWith('/utilities')) {
+    return ALL_NAV_ITEMS.find((item) => item.id === 'utilities') || ALL_NAV_ITEMS[0];
   }
   return ALL_NAV_ITEMS[0];
 }

@@ -1,0 +1,53 @@
+.ds-util-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.ds-util-io-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4);
+}
+
+.ds-util-textarea {
+  width: 100%;
+  min-height: 260px;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.ds-util-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--space-4);
+}
+
+.ds-util-card-link {
+  display: block;
+  text-decoration: none;
+  color: inherit;
+  background: var(--surface-primary);
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+  transition: border-color 120ms ease, background 120ms ease;
+}
+
+.ds-util-card-link:hover {
+  border-color: var(--border-secondary);
+  background: var(--surface-secondary);
+}
+
+@media (max-width: 960px) {
+  .ds-util-io-grid {
+    grid-template-columns: 1fr;
+  }
+}

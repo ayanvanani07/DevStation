@@ -64,6 +64,12 @@
   - Verification that config files (`ruff.toml`, `package.json`) without installed executables report `installed: false` and return `400` instead of faking passes
   - Direct parser tests for LCOV, Coverage.py JSON, Cobertura XML, ESLint JSON, and TypeScript (`tsc`) errors, plus mocked JS/TS pipeline covering `format/check` vs confirmed `format/run`, empty-output `Unknown` status handling, and Quality Profile creation & execution
 
+- **Phase 11 Coverage (`test_documentation_utilities.py`):**
+  - Documentation discovery respecting default/custom ignored dirs while excluding `.env`, binary files, and oversized docs (`>512 KB`)
+  - Path traversal blocking (`400`), `.env` secret read blocking (`403`), config inspector excluding `.env` secrets while parsing `.env.example`, and documentation search excluding secrets
+  - Markdown preview XSS sanitization (`<script>`, `javascript:`, external images blocked), offline README template generation with project metadata, and `409` overwrite protection on existing files
+  - OpenAPI 3.x validation (rejecting Swagger 2.0 / invalid specs and generating Phase 6 prefill payloads), Code Snippet CRUD/filter/export, and YAML/Hash/Regex/JWT-non-verification server utility endpoints
+
 ### Frontend (`frontend/src/test/`)
 - **Framework:** `vitest` + `@testing-library/react` + `@testing-library/jest-dom` + `jsdom`
 - **Phase 1–5 Coverage:**
@@ -77,6 +83,7 @@
   - `HostingDashboardPage`, `HostingProvidersPage`, `HostedProjectsPage`, `HostedProjectDetailPage`, `DeploymentsPage`, and `DeploymentDetailPage` rendering, explicit deployment confirmation modal, error states, and disabled unsupported provider actions (`Hosting.test.jsx`)
   - `DockerDashboardPage`, `ContainersPage`, `ContainerDetailPage`, `ImagesPage`, `VolumesPage`, `NetworksPage`, and `ComposePage` rendering, context switch confirmation, running-container force-remove confirmation, redacted env vars, logs/stats/exec terminal, volume permanent deletion confirmation, and Compose `up` confirmation workflow (`Docker.test.jsx`)
   - `QualityDashboardPage`, `ProjectQualityPage`, `TestsWorkspacePage`, `CoverageWorkspacePage`, `AnalysisWorkspacePage`, and `QualityProfilesPage` rendering, detected/missing tool display, formatting `ConfirmDialog`, test failure stack trace rendering, coverage breakdown metrics, analysis findings, and profile execution (`Quality.test.jsx`)
+  - `DocumentationDashboardPage`, `DocumentationExplorerPage`, `MarkdownEditorPage` (unsaved indicator + overwrite confirm), `DocumentationGeneratorPage`, `ApiDocumentationViewerPage` (validation + API Workbench handoff), `SnippetsManagerPage`, all 6 dedicated utility pages, plus direct local utility unit assertions (`DocumentationUtilities.test.jsx`)
 
 ### Desktop & End-to-End Verification
 - Verify `npm run lint` and `npm run build` succeed with zero errors.

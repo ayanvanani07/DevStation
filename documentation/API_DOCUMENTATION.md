@@ -327,7 +327,41 @@ Returns service version, API/WebSocket prefixes, and runtime platform metadata.
 
 ---
 
-## 11. WebSocket Endpoints
+## 11. Documentation, Code Snippets & Utilities Endpoints (Phase 11)
+
+| Method | Path | Description |
+|---|---|---|
+| `GET` | `/api/v1/documentation/projects/{project_id}/files` | Discover project Markdown, reference docs, OpenAPI files, and non-secret configs (skipping ignored dirs and `.env`) |
+| `GET` | `/api/v1/documentation/projects/{project_id}/tree` | Return nested folder/file documentation tree |
+| `POST` | `/api/v1/documentation/projects/{project_id}/refresh` | Re-scan project documentation and update `DocumentationIndex` |
+| `GET` | `/api/v1/documentation/projects/{project_id}/search` | Search indexed headings, excerpts, project snippets, and OpenAPI endpoints |
+| `GET` | `/api/v1/documentation/search` | Cross-project documentation and snippet keyword search |
+| `GET` | `/api/v1/documentation/projects/{project_id}/configurations` | Read-only config & `.env.example` inspector with field explanations |
+| `GET` | `/api/v1/documentation/files` | List recent `DocumentationHistory` entries |
+| `GET` | `/api/v1/documentation/file` | Safely read text/Markdown file (`?project_id=&path=`, bounded `512 KB`, blocks secrets/binary/traversal) |
+| `PUT` | `/api/v1/documentation/file` | Save Markdown document (`confirm_overwrite: true` required if overwriting existing file) |
+| `POST` | `/api/v1/documentation/file/create` | Create new Markdown document (`409` if target already exists unless confirmed) |
+| `POST` | `/api/v1/documentation/file/preview` | Render GFM Markdown to sanitized HTML |
+| `GET` | `/api/v1/documentation/templates` | List editable starter documentation templates |
+| `POST` | `/api/v1/documentation/generate/preview` | Preview offline template draft populated with project metadata |
+| `POST` | `/api/v1/documentation/generate` | Save generated documentation (`409` if destination exists without `confirm_overwrite: true`) |
+| `GET` | `/api/v1/documentation/projects/{project_id}/openapi` | Discover and validate project OpenAPI 3.x specs |
+| `POST` | `/api/v1/documentation/openapi/validate` | Validate and inspect pasted OpenAPI 3.x JSON/YAML |
+| `GET` | `/api/v1/documentation/openapi/{document_id}` | Inspect OpenAPI endpoints, schemas, auth, and Workbench prefill payloads |
+| `GET` | `/api/v1/snippets` | List code snippets (`?language=`, `?tag=`, `?project_id=`, `?favorites_only=`, `?search=`) |
+| `GET` | `/api/v1/snippets/export` | Export snippets (`?format=json|markdown`) |
+| `POST` | `/api/v1/snippets` | Create a persistent code snippet |
+| `GET` | `/api/v1/snippets/{snippet_id}` | Retrieve a single code snippet |
+| `PATCH` | `/api/v1/snippets/{snippet_id}` | Update snippet fields or favorite status |
+| `DELETE` | `/api/v1/snippets/{snippet_id}` | Delete a code snippet |
+| `POST` | `/api/v1/utilities/yaml` | Local PyYAML format, validate, YAML→JSON, or JSON→YAML conversion |
+| `POST` | `/api/v1/utilities/hash` | Local cryptographic digest (`md5`, `sha1`, `sha256`, `sha512`) |
+| `POST` | `/api/v1/utilities/regex` | Local Python regular expression matcher |
+| `POST` | `/api/v1/utilities/jwt/decode` | Decode JWT header & payload structure ONLY (explicitly unverified signature notice) |
+
+---
+
+## 12. WebSocket Endpoints
 
 ### `WS /ws/v1/events`
 Local event channel for real-time agent state updates.

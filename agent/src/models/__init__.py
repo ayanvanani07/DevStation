@@ -15,6 +15,12 @@ from src.models.database_manager import (
     DatabaseQueryHistory,
     SavedQuery,
 )
+from src.models.documentation import (
+    CodeSnippet,
+    DocumentationHistory,
+    DocumentationIndex,
+    DocumentationTemplate,
+)
 from src.models.hosting import (
     Deployment,
     DeploymentLogReference,
@@ -46,11 +52,15 @@ __all__ = [
     "ApiSavedRequest",
     "ApiSecret",
     "AppSetting",
+    "CodeSnippet",
     "CoverageReport",
     "DatabaseConnection",
     "DatabaseQueryHistory",
     "Deployment",
     "DeploymentLogReference",
+    "DocumentationHistory",
+    "DocumentationIndex",
+    "DocumentationTemplate",
     "EnvironmentVariableReference",
     "HostedProject",
     "HostingConnection",

@@ -1,5 +1,16 @@
 # Changelog
 
+## [Phase 11] - 2026-12-22 — Documentation & Developer Utilities
+
+### Added
+- **Database & Migrations (`agent/src/models/documentation.py`, `agent/alembic/versions/0008_phase11_documentation_utilities.py`):** Added `DocumentationHistory`, `CodeSnippet`, `DocumentationTemplate`, and `DocumentationIndex`.
+- **Backend Integrations, Services & API (`agent/src/integrations/`, `agent/src/services/`, `agent/src/routes/`):** Implemented safe documentation explorer/search/config inspection, sanitized GFM Markdown previewer & editor with `409` overwrite protection, offline editable doc templates generator, OpenAPI 3.x spec inspector integrated with API Workbench prefill, persistent Code Snippet Manager, and local YAML/Hash/Regex/JWT-decode utility routes.
+- **Frontend (`frontend/src/pages/Documentation/`, `Snippets/`, `Utilities/`, `frontend/src/services/`):** Implemented `/documentation/*`, `/snippets/*`, `/utilities/*`, and `/docs` redirect with dedicated local JSON/Encoding/Text/UUID/Timestamp/Cron/Color tools.
+- **Tests & Docs:** Added `agent/tests/test_documentation_utilities.py`, `frontend/src/test/DocumentationUtilities.test.jsx`, and `documentation/PHASE_11_DOCUMENTATION_UTILITIES.md`, and updated roadmap, architecture, API, security, and testing docs.
+
+### Fixed
+- Updated `localUtilities.js` cron expression field regex to accept stepped wildcard tokens (`*/5`) and removed an unused initializer.
+
 ## [Phase 10] - 2026-12-22 — Testing & Code Quality Management
 
 ### Added

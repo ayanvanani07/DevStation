@@ -33,12 +33,26 @@ import { ModulePlaceholderPage } from './pages/ModulePlaceholderPage';
 import { OverviewPage } from './pages/OverviewPage';
 import { ProjectDetailsPage } from './pages/Projects/ProjectDetails';
 import { ProjectsPage } from './pages/Projects/Projects';
+import { ApiDocumentationViewerPage } from './pages/Documentation/ApiDocumentationViewer';
+import { DocumentationDashboardPage } from './pages/Documentation/DocumentationDashboard';
+import { DocumentationExplorerPage } from './pages/Documentation/DocumentationExplorer';
+import { DocumentationGeneratorPage } from './pages/Documentation/DocumentationGenerator';
+import { DocumentationViewerPage } from './pages/Documentation/DocumentationViewer';
+import { MarkdownEditorPage } from './pages/Documentation/MarkdownEditor';
 import { AnalysisWorkspacePage } from './pages/Quality/AnalysisWorkspace';
 import { CoverageWorkspacePage } from './pages/Quality/CoverageWorkspace';
 import { ProjectQualityPage } from './pages/Quality/ProjectQuality';
 import { QualityDashboardPage } from './pages/Quality/QualityDashboard';
 import { QualityProfilesPage } from './pages/Quality/QualityProfiles';
 import { TestsWorkspacePage } from './pages/Quality/TestsWorkspace';
+import { SnippetsManagerPage } from './pages/Snippets/SnippetsManager';
+import { DeveloperUtilityPage } from './pages/Utilities/DeveloperUtilityPage';
+import { EncodingUtilityPage } from './pages/Utilities/EncodingUtilityPage';
+import { JsonUtilityPage } from './pages/Utilities/JsonUtilityPage';
+import { SecurityUtilityPage } from './pages/Utilities/SecurityUtilityPage';
+import { TextUtilityPage } from './pages/Utilities/TextUtilityPage';
+import { UtilitiesOverviewPage } from './pages/Utilities/UtilitiesOverview';
+import { YamlUtilityPage } from './pages/Utilities/YamlUtilityPage';
 import { WorkspaceDetailsPage } from './pages/Workspaces/WorkspaceDetails';
 import { WorkspacesPage } from './pages/Workspaces/Workspaces';
 import { ALL_NAV_ITEMS } from './routes/navigation';
@@ -55,7 +69,9 @@ export function DevStationRoutes({ agentState }) {
       item.path !== '/databases' &&
       item.path !== '/hosting' &&
       item.path !== '/docker' &&
-      item.path !== '/quality'
+      item.path !== '/quality' &&
+      item.path !== '/documentation' &&
+      item.path !== '/utilities'
   );
 
   return (
@@ -109,6 +125,23 @@ export function DevStationRoutes({ agentState }) {
         <Route path="/quality/analysis" element={<AnalysisWorkspacePage />} />
         <Route path="/quality/profiles" element={<QualityProfilesPage />} />
         <Route path="/testing" element={<Navigate to="/quality" replace />} />
+        <Route path="/documentation" element={<DocumentationDashboardPage />} />
+        <Route path="/documentation/projects" element={<DocumentationExplorerPage />} />
+        <Route path="/documentation/projects/:projectId" element={<DocumentationExplorerPage />} />
+        <Route path="/documentation/viewer" element={<DocumentationViewerPage />} />
+        <Route path="/documentation/editor" element={<MarkdownEditorPage />} />
+        <Route path="/documentation/generator" element={<DocumentationGeneratorPage />} />
+        <Route path="/documentation/api" element={<ApiDocumentationViewerPage />} />
+        <Route path="/docs" element={<Navigate to="/documentation" replace />} />
+        <Route path="/snippets" element={<SnippetsManagerPage />} />
+        <Route path="/snippets/:snippetId" element={<SnippetsManagerPage />} />
+        <Route path="/utilities" element={<UtilitiesOverviewPage />} />
+        <Route path="/utilities/json" element={<JsonUtilityPage />} />
+        <Route path="/utilities/yaml" element={<YamlUtilityPage />} />
+        <Route path="/utilities/encoding" element={<EncodingUtilityPage />} />
+        <Route path="/utilities/text" element={<TextUtilityPage />} />
+        <Route path="/utilities/security" element={<SecurityUtilityPage />} />
+        <Route path="/utilities/developer" element={<DeveloperUtilityPage />} />
         {plannedItems.map((item) => (
           <Route
             key={item.id}
