@@ -36,10 +36,14 @@
 
 .ds-workbench-grid {
   display: grid;
-  grid-template-columns: 280px minmax(0, 1fr);
+  grid-template-columns: 256px minmax(0, 1fr);
   gap: var(--space-4);
-  min-height: 620px;
+  min-height: 600px;
   align-items: stretch;
+}
+
+.ds-workbench-grid.is-no-sidebar {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .ds-workbench-grid__sidebar {
@@ -160,7 +164,7 @@
   color: #fde68a;
 }
 
-@media (max-width: 1200px) {
+@media (max-width: 1180px) {
   .ds-workbench-grid.is-split .ds-workbench-grid__main {
     grid-template-columns: 1fr;
   }

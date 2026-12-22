@@ -9,11 +9,37 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.ds-req-builder__title-wrap {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: 1;
+  min-width: 200px;
 }
 
 .ds-req-builder__name {
-  max-width: 360px;
+  max-width: 340px;
   font-weight: 500;
+}
+
+.ds-req-builder__state-pill {
+  font-size: 11px;
+  font-family: var(--font-mono);
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--border-primary);
+  background: var(--surface-primary);
+  color: var(--text-muted);
+}
+
+.ds-req-builder__toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
 }
 
 .ds-req-builder__url-bar {
@@ -22,19 +48,88 @@
   gap: var(--space-2);
 }
 
-.ds-req-builder__method {
-  width: 112px;
-  flex-shrink: 0;
-  font-weight: 600;
-}
-
-.ds-req-builder__url {
+.ds-req-pill {
   flex: 1;
   min-width: 0;
+  display: flex;
+  align-items: center;
+  height: 38px;
+  background-color: var(--bg-primary);
+  border: 1px solid var(--border-secondary);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.ds-req-pill:focus-within {
+  border-color: var(--text-primary);
+  box-shadow: 0 0 0 1px rgba(244, 244, 245, 0.14);
+}
+
+.ds-req-pill__method {
+  height: 100%;
+  padding: 0 12px;
+  border: none;
+  background: var(--surface-primary);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-primary);
+  cursor: pointer;
+  outline: none;
+}
+
+.ds-req-pill__method.is-get {
+  color: #86efac;
+}
+
+.ds-req-pill__method.is-post {
+  color: #fcd34d;
+}
+
+.ds-req-pill__method.is-put,
+.ds-req-pill__method.is-patch {
+  color: #93c5fd;
+}
+
+.ds-req-pill__method.is-delete {
+  color: #fca5a5;
+}
+
+.ds-req-pill__divider {
+  width: 1px;
+  height: 20px;
+  background: var(--border-primary);
+  flex-shrink: 0;
+}
+
+.ds-req-pill__url {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 12px;
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 13px;
+  outline: none;
+}
+
+.ds-req-pill__url::placeholder {
+  color: var(--text-muted);
+}
+
+.ds-req-tab-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: #86efac;
+  margin-left: 6px;
+  vertical-align: middle;
 }
 
 .ds-req-builder__panel {
-  padding-top: var(--space-2);
+  padding-top: var(--space-1);
 }
 
 .ds-req-settings {
@@ -55,9 +150,7 @@
     align-items: stretch;
   }
 
-  .ds-req-builder__method,
   .ds-req-builder__name {
-    width: 100%;
     max-width: none;
   }
 }

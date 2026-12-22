@@ -1,4 +1,4 @@
-import { AlertTriangle, Columns2, Rows2 } from 'lucide-react';
+import { AlertTriangle, Columns2, PanelLeftClose, PanelLeftOpen, Rows2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { CollectionSidebar } from '../../components/api-workbench/CollectionSidebar';
@@ -8,6 +8,7 @@ import { ResponseViewer } from '../../components/api-workbench/ResponseViewer';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { Modal } from '../../components/common/Modal';
 import { Button } from '../../components/ui/Button';
+import { useToast } from '../../motion';
 import {
   createApiCollection,
   createApiFolder,
@@ -192,6 +193,8 @@ export function APIWorkbenchPage() {
   const [selectedEnvId, setSelectedEnvId] = useState(null);
   const [search, setSearch] = useState('');
   const [layoutMode, setLayoutMode] = useState('split'); // 'split' | 'stacked'
+  const [showSidebar, setShowSidebar] = useState(true);
+  const { pushToast } = useToast();
 
   const [request, setRequest] = useState(() => {
     const rerun = location.state?.rerunRequest;
@@ -340,6 +343,7 @@ export function APIWorkbenchPage() {
       });
       setRequest(normalizeLoadedRequest(updated));
       await loadSidebarData(search);
+      pushToast({ title: 'Request saved', message: updated.name, variant: 'success' });
     } catch (err) {
       setBannerError(err instanceof Error ? err.message : 'Unable to save request.');
     } finally {
@@ -362,6 +366,7 @@ export function APIWorkbenchPage() {
       setRequest(normalizeLoadedRequest(saved));
       setShowSaveModal(false);
       await loadSidebarData(search);
+      pushToast({ title: 'Request saved', message: saved.name, variant: 'success' });
       navigate(`/api-workbench/requests/${saved.id}`, { replace: true });
     } catch (err) {
       setBannerError(err instanceof Error ? err.message : 'Unable to save request.');
@@ -438,6 +443,16 @@ export function APIWorkbenchPage() {
       <ApiWorkbenchNav
         rightSlot={
           <>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => setShowSidebar((prev) => !prev)}
+              title={showSidebar ? 'Hide collections panel' : 'Show collections panel'}
+              aria-label={showSidebar ? 'Hide collections panel' : 'Show collections panel'}
+            >
+              {showSidebar ? <PanelLeftClose size={13} /> : <PanelLeftOpen size={13} />}
+              <span>Collections</span>
+            </Button>
             <EnvironmentSelector
               environments={environments}
               selectedEnvId={selectedEnvId}
@@ -504,29 +519,31 @@ export function APIWorkbenchPage() {
         </div>
       )}
 
-      <div className={`ds-workbench-grid is-${layoutMode}`}>
-        <div className="ds-workbench-grid__sidebar">
-          <CollectionSidebar
-            collections={collections}
-            standaloneRequests={standaloneRequests}
-            selectedRequestId={request.id}
-            search={search}
-            onSearchChange={setSearch}
-            onSelectRequest={handleSelectRequest}
-            onNewRequest={handleNewRequest}
-            onCreateCollection={handleCreateCollection}
-            onCreateFolder={handleCreateFolder}
-            onDuplicateRequest={handleDuplicateRequest}
-            onDeleteRequest={setDeleteTarget}
-          />
-        </div>
+      <div className={`ds-workbench-grid is-${layoutMode} ${showSidebar ? '' : 'is-no-sidebar'}`}>
+        {showSidebar && (
+          <div className="ds-workbench-grid__sidebar">
+            <CollectionSidebar
+              collections={collections}
+              standaloneRequests={standaloneRequests}
+              selectedRequestId={request.id}
+              search={search}
+              onSearchChange={setSearch}
+              onSelectRequest={handleSelectRequest}
+              onNewRequest={handleNewRequest}
+              onCreateCollection={handleCreateCollection}
+              onCreateFolder={handleCreateFolder}
+              onDuplicateRequest={handleDuplicateRequest}
+              onDeleteRequest={setDeleteTarget}
+            />
+          </div>
+        )}
 
         <div className="ds-workbench-grid__main">
           <div className="ds-workbench-grid__editor">
             <div className="ds-workbench-pane">
               <div className="ds-workbench-pane__head">
                 <h2>Request</h2>
-                <span className="ds-workbench-pane__hint">Press Enter in the URL bar to send</span>
+                <span className="ds-workbench-pane__hint">Press Enter or Ctrl+Enter to send</span>
               </div>
               <div className="ds-workbench-pane__body">
                 <RequestBuilder
@@ -535,6 +552,7 @@ export function APIWorkbenchPage() {
                   onSend={handleSend}
                   onValidate={handleValidate}
                   onSave={handleSave}
+                  onReset={handleNewRequest}
                   sending={sending}
                   saving={saving}
                   assertionsResult={response?.assertions || null}

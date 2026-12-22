@@ -199,6 +199,13 @@ describe('Phase 6 API Workbench Pages', () => {
     });
     expect(screen.getByText(/200 OK/i)).toBeInTheDocument();
     expect(screen.getByText(/14\.2 ms/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /cURL/i })).toBeInTheDocument();
+
+    // Toggle Collections panel collapse cleanly
+    fireEvent.click(screen.getByRole('button', { name: /Hide collections panel/i }));
+    expect(screen.queryByText('DevStation Core API')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Show collections panel/i }));
+    expect(screen.getByText('DevStation Core API')).toBeInTheDocument();
   });
 
   it('displays error banner cleanly when request execution fails', async () => {

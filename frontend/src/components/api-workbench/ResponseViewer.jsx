@@ -1,16 +1,18 @@
+import { motion } from 'motion/react';
 import {
   AlertTriangle,
+  Check,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
   Copy,
   Download,
-  Loader2,
   Search,
   Send,
   XCircle,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { MOTION_VARIANTS, ProgressBar, TRANSITIONS, useMotionPreference } from '../../motion';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { AssertionResults } from './AssertionResults';
@@ -25,8 +27,9 @@ const RESP_TABS = [
   { id: 'cookies', label: 'Cookies' },
 ];
 
-function JsonCollapsibleNode({ label, value, depth = 0 }) {
+function JsonCollapsibleNode({ label, value, depth = 0, forceExpanded = null }) {
   const [collapsed, setCollapsed] = useState(depth > 1);
+  const isCollapsed = forceExpanded === null ? collapsed : !forceExpanded;
   const isObject = value !== null && typeof value === 'object';
 
   if (!isObject) {
@@ -66,14 +69,14 @@ function JsonCollapsibleNode({ label, value, depth = 0 }) {
         style={{ paddingLeft: `${depth * 14}px` }}
         onClick={() => setCollapsed((p) => !p)}
       >
-        {collapsed ? <ChevronRight size={12} /> : <ChevronDown size={12} />}
+        {isCollapsed ? <ChevronRight size={12} /> : <ChevronDown size={12} />}
         {label !== null && <span className="ds-json-key">&quot;{label}&quot;: </span>}
         <span>
           {openChar}
-          {collapsed ? ` ... ${entries.length} items ${closeChar}` : ''}
+          {isCollapsed ? ` ... ${entries.length} items ${closeChar}` : ''}
         </span>
       </button>
-      {!collapsed && (
+      {!isCollapsed && (
         <>
           {entries.map(([k, v]) => (
             <JsonCollapsibleNode
@@ -81,6 +84,7 @@ function JsonCollapsibleNode({ label, value, depth = 0 }) {
               label={isArr ? null : String(k)}
               value={v}
               depth={depth + 1}
+              forceExpanded={forceExpanded}
             />
           ))}
           <div className="ds-json-line" style={{ paddingLeft: `${depth * 14}px` }}>
@@ -99,11 +103,14 @@ function formatSize(bytes) {
 }
 
 const EXAMPLE_URL = 'https://dummyjson.com/test';
+const LOCAL_HEALTH_URL = 'http://127.0.0.1:8765/api/v1/health';
 
 export function ResponseViewer({ response, loading, error, onUseExample }) {
   const [tab, setTab] = useState('pretty');
   const [searchTerm, setSearchTerm] = useState('');
   const [copied, setCopied] = useState(false);
+  const [treeExpandMode, setTreeExpandMode] = useState(null);
+  const { resolve, effectiveReduced } = useMotionPreference();
 
   const parsedJson = useMemo(() => {
     if (!response?.is_json || !response?.raw_body) return null;
@@ -159,7 +166,9 @@ export function ResponseViewer({ response, loading, error, onUseExample }) {
   if (loading) {
     return (
       <div className="ds-resp-empty ds-resp-empty--center" role="status" aria-live="polite">
-        <Loader2 size={22} className="ds-resp-spin" />
+        <div style={{ width: '180px' }}>
+          <ProgressBar value={null} label="Sending request" />
+        </div>
         <strong>Sending request...</strong>
         <span>Waiting for the server to respond.</span>
       </div>
@@ -168,7 +177,13 @@ export function ResponseViewer({ response, loading, error, onUseExample }) {
 
   if (error) {
     return (
-      <div className="ds-resp-error" role="alert">
+      <motion.div
+        className="ds-resp-error"
+        role="alert"
+        variants={resolve(MOTION_VARIANTS.fadeUp)}
+        initial="initial"
+        animate="animate"
+      >
         <XCircle size={20} />
         <div>
           <strong>Request failed</strong>
@@ -177,20 +192,30 @@ export function ResponseViewer({ response, loading, error, onUseExample }) {
             Check the URL, your network connection, and the Settings tab (timeout / TLS).
           </span>
         </div>
-      </div>
+      </motion.div>
     );
   }
 
   if (!response) {
     return (
       <div className="ds-resp-empty ds-resp-empty--center">
-        <Send size={22} />
+        <div className="ds-resp-empty__icon">
+          <Send size={18} />
+        </div>
         <strong>No response yet</strong>
-        <span>Enter a URL above and press Send (or Enter). The real HTTP response appears here.</span>
+        <span>
+          Enter a URL above and press <kbd className="ds-kbd">Send</kbd> or{' '}
+          <kbd className="ds-kbd">Ctrl+Enter</kbd>. The real HTTP response appears here.
+        </span>
         {onUseExample && (
-          <Button variant="secondary" size="sm" onClick={() => onUseExample(EXAMPLE_URL)}>
-            Try {EXAMPLE_URL}
-          </Button>
+          <div className="ds-resp-empty__examples">
+            <Button variant="secondary" size="sm" onClick={() => onUseExample(EXAMPLE_URL)}>
+              Try {EXAMPLE_URL}
+            </Button>
+            <Button variant="ghost" size="sm" onClick={() => onUseExample(LOCAL_HEALTH_URL)}>
+              Try Local Agent Health
+            </Button>
+          </div>
         )}
       </div>
     );
@@ -204,7 +229,12 @@ export function ResponseViewer({ response, loading, error, onUseExample }) {
       : `${response.duration_ms} ms`;
 
   return (
-    <div className="ds-resp-viewer">
+    <motion.div
+      className="ds-resp-viewer"
+      variants={resolve(MOTION_VARIANTS.fadeUp)}
+      initial="initial"
+      animate="animate"
+    >
       <div className="ds-resp-meta">
         <div className="ds-resp-meta__left">
           <span className={`ds-resp-status ${okStatus ? 'is-ok' : 'is-bad'}`}>
@@ -224,12 +254,30 @@ export function ResponseViewer({ response, loading, error, onUseExample }) {
           {response.content_type && (
             <Badge variant="muted">{response.content_type.split(';')[0]}</Badge>
           )}
+          {response.assertions && response.assertions.total > 0 && (
+            <Badge
+              variant={
+                response.assertions.passed === response.assertions.total ? 'active' : 'warning'
+              }
+            >
+              Tests {response.assertions.passed}/{response.assertions.total}
+            </Badge>
+          )}
         </div>
 
         <div className="ds-table__actions">
+          {tab === 'pretty' && parsedJson && !searchTerm.trim() && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setTreeExpandMode((p) => (p === true ? false : true))}
+            >
+              {treeExpandMode === true ? 'Collapse Tree' : 'Expand All'}
+            </Button>
+          )}
           {!response.is_binary && (
             <Button variant="ghost" size="sm" onClick={handleCopy}>
-              <Copy size={12} />
+              {copied ? <Check size={12} /> : <Copy size={12} />}
               <span>{copied ? 'Copied' : 'Copy'}</span>
             </Button>
           )}
@@ -260,25 +308,44 @@ export function ResponseViewer({ response, loading, error, onUseExample }) {
 
       <div className="ds-resp-tabs-bar">
         <nav className="ds-tabs" aria-label="Response sections">
-          {RESP_TABS.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              className={`ds-tab ${tab === t.id ? 'is-active' : ''}`}
-              onClick={() => setTab(t.id)}
-            >
-              {t.label}
-              {t.id === 'headers' ? ` (${response.headers?.length || 0})` : ''}
-              {t.id === 'cookies' ? ` (${response.cookies?.length || 0})` : ''}
-            </button>
-          ))}
+          {RESP_TABS.map((t) => {
+            const isActive = tab === t.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                className={`ds-tab ds-tab--motion ${isActive ? 'is-active' : ''}`}
+                onClick={() => setTab(t.id)}
+              >
+                <span>
+                  {t.label}
+                  {t.id === 'headers' ? ` (${response.headers?.length || 0})` : ''}
+                  {t.id === 'cookies' ? ` (${response.cookies?.length || 0})` : ''}
+                </span>
+                {isActive && !effectiveReduced && (
+                  <motion.span
+                    layoutId="resp-viewer-tabs"
+                    className="ds-tab__indicator"
+                    transition={TRANSITIONS.springSnappy}
+                  />
+                )}
+              </button>
+            );
+          })}
           {response.assertions && (
             <button
               type="button"
-              className={`ds-tab ${tab === 'assertions' ? 'is-active' : ''}`}
+              className={`ds-tab ds-tab--motion ${tab === 'assertions' ? 'is-active' : ''}`}
               onClick={() => setTab('assertions')}
             >
-              Assertions ({response.assertions.passed}/{response.assertions.total})
+              <span>Assertions ({response.assertions.passed}/{response.assertions.total})</span>
+              {tab === 'assertions' && !effectiveReduced && (
+                <motion.span
+                  layoutId="resp-viewer-tabs"
+                  className="ds-tab__indicator"
+                  transition={TRANSITIONS.springSnappy}
+                />
+              )}
             </button>
           )}
         </nav>
@@ -306,7 +373,7 @@ export function ResponseViewer({ response, loading, error, onUseExample }) {
             </div>
           ) : parsedJson && !searchTerm.trim() ? (
             <div className="ds-json-tree mono">
-              <JsonCollapsibleNode label={null} value={parsedJson} depth={0} />
+              <JsonCollapsibleNode label={null} value={parsedJson} depth={0} forceExpanded={treeExpandMode} />
             </div>
           ) : (
             <pre className="ds-resp-pre mono">{filteredPrettyText || '(empty body)'}</pre>
@@ -375,6 +442,6 @@ export function ResponseViewer({ response, loading, error, onUseExample }) {
           />
         )}
       </div>
-    </div>
+    </motion.div>
   );
 }
