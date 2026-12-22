@@ -1,4 +1,4 @@
-import { Plus, Trash2 } from 'lucide-react';
+import { ArrowUp, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
@@ -10,8 +10,10 @@ import { Card } from '../../components/ui/Card';
 import {
   createTag,
   deleteTag,
+  fetchRemote,
   fetchRepositoryOverview,
   fetchTags,
+  pushTag,
 } from '../../services/gitService';
 
 function CreateTagForm({ onClose, onSubmit }) {
@@ -121,6 +123,9 @@ export function GitTagsPage() {
   const [createOpen, setCreateOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
+  const [pushTarget, setPushTarget] = useState(null);
+  const [pushBusy, setPushBusy] = useState(false);
+  const [fetchingTags, setFetchingTags] = useState(false);
 
   const reloadTags = useCallback(async () => {
     setError(null);
@@ -180,6 +185,35 @@ export function GitTagsPage() {
     }
   };
 
+  const handleFetchTags = async () => {
+    setFetchingTags(true);
+    setNotice(null);
+    try {
+      await fetchRemote(repositoryId, { all_remotes: true, tags: true });
+      await reloadTags();
+      setNotice('Fetched remote tags.');
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : 'Unable to fetch remote tags.');
+    } finally {
+      setFetchingTags(false);
+    }
+  };
+
+  const handleConfirmPushTag = async () => {
+    if (!pushTarget) return;
+    setPushBusy(true);
+    try {
+      const res = await pushTag(repositoryId, pushTarget.name, { remote: 'origin', confirm: true });
+      setNotice(res.output);
+      setPushTarget(null);
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : 'Unable to push tag.');
+      setPushTarget(null);
+    } finally {
+      setPushBusy(false);
+    }
+  };
+
   return (
     <div className="ds-git-page">
       <GitNavTabs
@@ -189,11 +223,17 @@ export function GitTagsPage() {
       />
 
       <div className="ds-projects__toolbar">
-        <div className="ds-muted-text">Inspect, create, and remove local repository tags.</div>
-        <Button variant="primary" size="md" onClick={() => setCreateOpen(true)}>
-          <Plus size={14} />
-          <span>Create Tag</span>
-        </Button>
+        <div className="ds-muted-text">Inspect, create, push, and remove repository tags.</div>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <Button variant="secondary" size="md" onClick={handleFetchTags} disabled={fetchingTags}>
+            <RefreshCw size={14} className={fetchingTags ? 'ds-spin' : ''} />
+            <span>{fetchingTags ? 'Fetching Tags...' : 'Fetch Tags'}</span>
+          </Button>
+          <Button variant="primary" size="md" onClick={() => setCreateOpen(true)}>
+            <Plus size={14} />
+            <span>Create Tag</span>
+          </Button>
+        </div>
       </div>
 
       {notice && (
@@ -242,14 +282,25 @@ export function GitTagsPage() {
                     <td>{tag.message || '—'}</td>
                     <td className="mono">{tag.tagger || '—'}</td>
                     <td>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => setDeleteTarget(tag)}
-                        aria-label={`Delete tag ${tag.name}`}
-                      >
-                        <Trash2 size={13} />
-                      </Button>
+                      <div style={{ display: 'flex', gap: 4 }}>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setPushTarget(tag)}
+                          aria-label={`Push tag ${tag.name}`}
+                          title="Push tag to origin"
+                        >
+                          <ArrowUp size={13} />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setDeleteTarget(tag)}
+                          aria-label={`Delete tag ${tag.name}`}
+                        >
+                          <Trash2 size={13} />
+                        </Button>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -274,6 +325,17 @@ export function GitTagsPage() {
         busy={deleteBusy}
         onConfirm={handleDelete}
         onCancel={() => setDeleteTarget(null)}
+      />
+
+      <ConfirmDialog
+        open={Boolean(pushTarget)}
+        title="Push Tag to Remote"
+        message={pushTarget ? `Push tag '${pushTarget.name}' to remote 'origin'?` : 'Push tag?'}
+        detail="Existing remote tags are never overwritten automatically."
+        confirmLabel="Push Tag"
+        busy={pushBusy}
+        onConfirm={handleConfirmPushTag}
+        onCancel={() => setPushTarget(null)}
       />
     </div>
   );

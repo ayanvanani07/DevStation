@@ -11,6 +11,7 @@ from database.connection import get_db
 from src.schema.git_schema import (
     BranchListResponse,
     CheckoutBranchRequest,
+    CommitCompareResponse,
     CommitDetailResponse,
     CommitListResponse,
     CreateBranchRequest,
@@ -25,8 +26,10 @@ from src.schema.git_schema import (
     GitStatusDetailSchema,
     GitSyncResultResponse,
     GitTagSchema,
+    GitUtilitiesResponse,
     PullRequest,
     PushRequest,
+    PushTagRequest,
     RenameBranchRequest,
     RepositoryDiscoverResponse,
     RepositoryListResponse,
@@ -192,13 +195,38 @@ async def list_commits(
     repository_id: int,
     search: Optional[str] = Query(default=None),
     branch: Optional[str] = Query(default=None),
+    author: Optional[str] = Query(default=None),
+    since: Optional[str] = Query(default=None),
+    until: Optional[str] = Query(default=None),
     limit: int = Query(default=30, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
     db: Session = Depends(get_db),
 ) -> CommitListResponse:
     return git_service.list_commits(
-        db, repository_id, search=search, branch=branch, limit=limit, offset=offset
+        db,
+        repository_id,
+        search=search,
+        branch=branch,
+        author=author,
+        since=since,
+        until=until,
+        limit=limit,
+        offset=offset,
     )
+
+
+@router.get(
+    "/repositories/{repository_id}/commits/compare",
+    response_model=CommitCompareResponse,
+    summary="Compare two commits or references",
+)
+async def compare_commits(
+    repository_id: int,
+    base: str = Query(..., min_length=1),
+    target: str = Query(..., min_length=1),
+    db: Session = Depends(get_db),
+) -> CommitCompareResponse:
+    return git_service.compare_commits(db, repository_id, base, target)
 
 
 @router.get(
@@ -266,7 +294,7 @@ async def checkout_branch(
     payload: CheckoutBranchRequest,
     db: Session = Depends(get_db),
 ) -> BranchListResponse:
-    return git_service.checkout_branch(db, repository_id, payload.branch_name)
+    return git_service.checkout_branch(db, repository_id, payload.branch_name, track=payload.track)
 
 
 @router.patch(
@@ -410,3 +438,29 @@ async def delete_tag(
     repository_id: int, tag_name: str, db: Session = Depends(get_db)
 ) -> List[GitTagSchema]:
     return git_service.delete_tag(db, repository_id, tag_name)
+
+
+@router.post(
+    "/repositories/{repository_id}/tags/{tag_name:path}/push",
+    response_model=GitSyncResultResponse,
+    summary="Push a tag to a remote repository",
+)
+async def push_tag(
+    repository_id: int,
+    tag_name: str,
+    payload: PushTagRequest,
+    db: Session = Depends(get_db),
+) -> GitSyncResultResponse:
+    return git_service.push_tag(db, repository_id, tag_name, payload)
+
+
+@router.get(
+    "/repositories/{repository_id}/utilities",
+    response_model=GitUtilitiesResponse,
+    summary="Inspect .gitignore, tracked/ignored counts, local config, and repo health",
+)
+async def get_repository_utilities(
+    repository_id: int,
+    db: Session = Depends(get_db),
+) -> GitUtilitiesResponse:
+    return git_service.get_repository_utilities(db, repository_id)

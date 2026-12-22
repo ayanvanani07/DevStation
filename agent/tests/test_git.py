@@ -1,5 +1,6 @@
 """Integration tests for Phase 5 Git & Version Control Management using temporary repositories."""
 
+import json
 import subprocess
 from pathlib import Path
 
@@ -276,3 +277,91 @@ def test_remotes_fetch_push_pull_conflicts_tags_and_unregister(client, tmp_path:
     unreg = client.delete(f"/api/v1/git/repositories/{repo_id}")
     assert unreg.status_code == 200
     assert (local1 / "shared.txt").exists()
+
+
+def test_phase5_enhancements_state_utilities_compare_and_filters(client, tmp_path: Path):
+    repo_dir = _init_repo(tmp_path / "adv_repo", "app.py", "print('v1')\n")
+    (repo_dir / ".gitignore").write_text("*.log\n.env\n", encoding="utf-8")
+    (repo_dir / "debug.log").write_text("ignored\n", encoding="utf-8")
+    _git(repo_dir, "add", ".gitignore")
+    _git(repo_dir, "commit", "-m", "chore: add gitignore")
+
+    reg = client.post("/api/v1/git/repositories", json={"path": str(repo_dir)})
+    assert reg.status_code == 201
+    repo_id = reg.json()["id"]
+
+    # Utilities inspection (.gitignore, tracked/ignored, redacted config, health)
+    _git(repo_dir, "config", "--local", "remote.secret.url", "https://user:my_pat_999@example.com/repo.git")
+    util = client.get(f"/api/v1/git/repositories/{repo_id}/utilities")
+    assert util.status_code == 200
+    util_data = util.json()
+    assert util_data["gitignore_exists"] is True
+    assert "*.log" in util_data["gitignore_content"]
+    assert util_data["tracked_count"] >= 2
+    assert util_data["ignored_count"] >= 1
+    assert util_data["health"]["healthy"] is True
+    assert util_data["health"]["operation_state"] == "clean"
+    config_text = json.dumps(util_data["config_entries"])
+    assert "my_pat_999" not in config_text
+
+    # Stage change & create commit with summary + description
+    (repo_dir / "app.py").write_text("print('v2')\n", encoding="utf-8")
+    client.post(f"/api/v1/git/repositories/{repo_id}/stage", json={"paths": ["app.py"]})
+    created = client.post(
+        f"/api/v1/git/repositories/{repo_id}/commits",
+        json={"message": "feat: update app", "description": "Detailed body explanation"},
+    )
+    assert created.status_code == 201
+    c_hash = created.json()["hash"]
+
+    # Detail includes parents and changed_files_count
+    detail = client.get(f"/api/v1/git/repositories/{repo_id}/commits/{c_hash}").json()
+    assert len(detail["commit"]["parents"]) >= 1
+    assert detail["commit"]["changed_files_count"] == 1
+
+    # Author filter & commit comparison
+    filtered = client.get(f"/api/v1/git/repositories/{repo_id}/commits?author=Dev").json()
+    assert len(filtered["commits"]) >= 2
+    parent_hash = detail["commit"]["parents"][0]
+    cmp_res = client.get(
+        f"/api/v1/git/repositories/{repo_id}/commits/compare?base={parent_hash}&target={c_hash}"
+    )
+    assert cmp_res.status_code == 200
+    assert len(cmp_res.json()["commits"]) == 1
+    assert len(cmp_res.json()["diff"]["files"]) == 1
+
+    # Merge conflict & operation_state visibility (real Git merge)
+    _git(repo_dir, "checkout", "-b", "branch-a")
+    (repo_dir / "app.py").write_text("print('branch-a')\n", encoding="utf-8")
+    _git(repo_dir, "add", "app.py")
+    _git(repo_dir, "commit", "-m", "branch-a change")
+
+    _git(repo_dir, "checkout", "main")
+    (repo_dir / "app.py").write_text("print('main-conflict')\n", encoding="utf-8")
+    _git(repo_dir, "add", "app.py")
+    _git(repo_dir, "commit", "-m", "main conflict change")
+
+    merge_proc = subprocess.run(
+        ["git", "-C", str(repo_dir), "merge", "branch-a"],
+        capture_output=True,
+        text=True,
+    )
+    assert merge_proc.returncode != 0
+
+    st = client.get(f"/api/v1/git/repositories/{repo_id}/status").json()
+    assert st["has_conflicts"] is True
+    assert st["operation_state"] == "merge"
+    assert len(st["recovery_hints"]) >= 1
+
+    # Tag push requires explicit confirm
+    client.post(
+        f"/api/v1/git/repositories/{repo_id}/tags",
+        json={"name": "v0.2.0", "annotated": False},
+    )
+    no_confirm_push = client.post(
+        f"/api/v1/git/repositories/{repo_id}/tags/v0.2.0/push",
+        json={"remote": "origin", "confirm": False},
+    )
+    assert no_confirm_push.status_code == 400
+    _git(repo_dir, "merge", "--abort")
+

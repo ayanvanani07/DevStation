@@ -446,6 +446,13 @@ export function ProjectDetailsPage() {
               </div>
             </dl>
           )}
+          {gitInfo?.is_git_repo && (
+            <div style={{ marginTop: 14 }}>
+              <Link to="/git" className="ds-btn ds-btn--secondary ds-btn--sm">
+                <GitBranch size={13} /> Open Git Workspace
+              </Link>
+            </div>
+          )}
         </Card>
       )}
 

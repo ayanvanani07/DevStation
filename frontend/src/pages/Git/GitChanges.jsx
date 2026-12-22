@@ -4,6 +4,7 @@ import { useParams } from 'react-router-dom';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { ChangesList } from '../../components/git/ChangesList';
 import { DiffViewer } from '../../components/git/DiffViewer';
+import { GitConflictPanel } from '../../components/git/GitConflictPanel';
 import { GitNavTabs } from '../../components/git/GitNavTabs';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
@@ -29,6 +30,7 @@ export function GitChangesPage() {
   const [diffLoading, setDiffLoading] = useState(false);
 
   const [commitMessage, setCommitMessage] = useState('');
+  const [commitDescription, setCommitDescription] = useState('');
   const [amend, setAmend] = useState(false);
   const [committing, setCommitting] = useState(false);
 
@@ -159,10 +161,12 @@ export function GitChangesPage() {
     try {
       const created = await createCommit(repositoryId, {
         message: commitMessage.trim(),
+        description: commitDescription.trim(),
         amend,
         confirmAmend: amend,
       });
       setCommitMessage('');
+      setCommitDescription('');
       setAmend(false);
       setSelectedFile(null);
       setDiff(null);
@@ -199,6 +203,8 @@ export function GitChangesPage() {
           {error}
         </div>
       )}
+
+      <GitConflictPanel status={status} projectId={repository?.project_id} />
 
       {loading ? (
         <Card title="Working Tree Changes">
@@ -251,11 +257,23 @@ export function GitChangesPage() {
                   <textarea
                     id="commit-msg"
                     className="ds-input ds-textarea"
-                    rows={3}
+                    rows={2}
                     value={commitMessage}
                     onChange={(e) => setCommitMessage(e.target.value)}
-                    placeholder="Describe your staged changes..."
+                    placeholder="Commit summary..."
                     required
+                  />
+                </div>
+
+                <div className="ds-form__field">
+                  <label htmlFor="commit-desc">Description (optional)</label>
+                  <textarea
+                    id="commit-desc"
+                    className="ds-input ds-textarea"
+                    rows={2}
+                    value={commitDescription}
+                    onChange={(e) => setCommitDescription(e.target.value)}
+                    placeholder="Extended context for commit body..."
                   />
                 </div>
 

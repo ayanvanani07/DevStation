@@ -45,6 +45,7 @@ from src.models.repository import Repository
 from src.schema.git_schema import (
     BranchCompareSchema,
     BranchListResponse,
+    CommitCompareResponse,
     CommitDetailResponse,
     CommitFileChangeSchema,
     CommitListResponse,
@@ -62,13 +63,17 @@ from src.schema.git_schema import (
     GitBranchSchema,
     GitChangedFileSchema,
     GitCommitSummarySchema,
+    GitConfigEntrySchema,
     GitDiffResponse,
     GitRemoteInfoSchema,
+    GitRepositoryHealthSchema,
     GitStatusDetailSchema,
     GitSyncResultResponse,
     GitTagSchema,
+    GitUtilitiesResponse,
     PullRequest,
     PushRequest,
+    PushTagRequest,
     RepositoryDiscoverResponse,
     RepositoryListResponse,
     RepositoryOverviewResponse,
@@ -203,11 +208,46 @@ def _validate_live_repo(repo: Repository) -> Path:
         raise _to_http(exc) from exc
 
 
+def _detect_operation_state(repo_root: Path) -> tuple[str, List[str]]:
+    """Inspect .git metadata files read-only to report active merge/rebase/cherry-pick/revert states."""
+    res = run_git(repo_root, ["rev-parse", "--git-dir"], timeout=4.0)
+    if not res.ok or not res.stdout.strip():
+        return "clean", []
+    raw_dir = Path(res.stdout.strip())
+    git_dir = raw_dir if raw_dir.is_absolute() else (repo_root / raw_dir).resolve()
+
+    if (git_dir / "MERGE_HEAD").exists():
+        return "merge", [
+            "Resolve conflicted files in your editor, then stage them in Changes.",
+            "Run 'git merge --continue' (commit staged fixes) or 'git merge --abort' in the repository terminal to cancel the merge.",
+        ]
+    if (git_dir / "rebase-merge").exists() or (git_dir / "rebase-apply").exists() or (git_dir / "REBASE_HEAD").exists():
+        return "rebase", [
+            "Resolve conflicts, stage modified files, then continue with 'git rebase --continue'.",
+            "Or run 'git rebase --abort' in the repository terminal to restore your branch.",
+        ]
+    if (git_dir / "CHERRY_PICK_HEAD").exists():
+        return "cherry_pick", [
+            "Resolve conflicted files and stage them before committing or running 'git cherry-pick --continue'.",
+            "Or run 'git cherry-pick --abort' in the repository terminal to cancel.",
+        ]
+    if (git_dir / "REVERT_HEAD").exists():
+        return "revert", [
+            "Resolve conflicts and stage fixes before continuing with 'git revert --continue'.",
+            "Or run 'git revert --abort' in the repository terminal.",
+        ]
+    return "clean", []
+
+
 def _read_status(repo_root: Path) -> ParsedGitStatus:
     res = run_git(repo_root, ["status", "--porcelain=v2", "--branch", "-z"], timeout=8.0)
     if not res.ok:
         raise GitCommandError(res.error_message, returncode=res.returncode)
-    return parse_porcelain_v2_z(res.stdout)
+    parsed = parse_porcelain_v2_z(res.stdout)
+    op_state, hints = _detect_operation_state(repo_root)
+    parsed.operation_state = op_state
+    parsed.recovery_hints = hints
+    return parsed
 
 
 def _has_head_commit(repo_root: Path) -> bool:
@@ -341,6 +381,8 @@ def _to_status_schema(parsed: ParsedGitStatus) -> GitStatusDetailSchema:
         is_detached=parsed.is_detached,
         is_dirty=parsed.is_dirty,
         has_conflicts=parsed.has_conflicts,
+        operation_state=getattr(parsed, "operation_state", "clean"),
+        recovery_hints=list(getattr(parsed, "recovery_hints", [])),
         staged_count=parsed.staged_count,
         unstaged_count=parsed.unstaged_count,
         untracked_count=parsed.untracked_count,
@@ -699,6 +741,9 @@ def list_commits(
     repository_id: int,
     search: Optional[str] = None,
     branch: Optional[str] = None,
+    author: Optional[str] = None,
+    since: Optional[str] = None,
+    until: Optional[str] = None,
     limit: int = 30,
     offset: int = 0,
 ) -> CommitListResponse:
@@ -714,10 +759,16 @@ def list_commits(
         "log",
         f"--max-count={bounded_limit + 1}",
         f"--skip={bounded_offset}",
-        f"--format=%H{sep}%h{sep}%s{sep}%an{sep}%ae{sep}%aI{sep}%D",
+        f"--format=%H{sep}%h{sep}%s{sep}%an{sep}%ae{sep}%aI{sep}%D{sep}%P",
     ]
     if search and search.strip():
         args.extend(["--grep", search.strip(), "-i"])
+    if author and author.strip():
+        args.extend(["--author", author.strip()])
+    if since and since.strip():
+        args.extend(["--since", since.strip()])
+    if until and until.strip():
+        args.extend(["--until", until.strip()])
     if branch and branch.strip():
         try:
             ref = validate_commit_ref(branch)
@@ -736,6 +787,7 @@ def list_commits(
         parts = line.split(sep)
         if len(parts) < 6:
             continue
+        parents = parts[7].split() if len(parts) > 7 and parts[7] else []
         commits.append(
             GitCommitSummarySchema(
                 hash=parts[0],
@@ -745,11 +797,72 @@ def list_commits(
                 author_email=parts[4] or None,
                 date=parts[5],
                 refs=parts[6] if len(parts) > 6 and parts[6] else None,
+                parents=parents,
             )
         )
 
     has_more = len(commits) > bounded_limit
     return CommitListResponse(commits=commits[:bounded_limit], has_more=has_more)
+
+
+def compare_commits(
+    db: Session, repository_id: int, base_ref: str, target_ref: str
+) -> CommitCompareResponse:
+    repo = _get_repo_or_404(db, repository_id)
+    repo_root = _validate_live_repo(repo)
+    try:
+        base = validate_commit_ref(base_ref)
+        target = validate_commit_ref(target_ref)
+    except GitIntegrationError as exc:
+        raise _to_http(exc) from exc
+
+    sep = "\x1f"
+    log_res = run_git(
+        repo_root,
+        [
+            "log",
+            "--max-count=30",
+            f"--format=%H{sep}%h{sep}%s{sep}%an{sep}%ae{sep}%aI{sep}%D{sep}%P",
+            f"{base}..{target}",
+        ],
+        timeout=8.0,
+    )
+    if not log_res.ok:
+        raise HTTPException(status_code=400, detail=log_res.error_message)
+
+    commits: List[GitCommitSummarySchema] = []
+    for line in log_res.stdout.splitlines():
+        parts = line.split(sep)
+        if len(parts) >= 6:
+            parents = parts[7].split() if len(parts) > 7 and parts[7] else []
+            commits.append(
+                GitCommitSummarySchema(
+                    hash=parts[0],
+                    short_hash=parts[1],
+                    message=parts[2],
+                    author=parts[3],
+                    author_email=parts[4] or None,
+                    date=parts[5],
+                    refs=parts[6] if len(parts) > 6 and parts[6] else None,
+                    parents=parents,
+                )
+            )
+
+    stat_res = run_git(repo_root, ["diff", "--stat", f"{base}..{target}"], timeout=8.0)
+    patch_res = run_git(
+        repo_root,
+        ["diff", f"{base}..{target}"],
+        timeout=10.0,
+        max_output_chars=MAX_DIFF_CHARS,
+    )
+    parsed_diff = parse_unified_diff(patch_res.stdout, truncated=patch_res.truncated)
+    return CommitCompareResponse(
+        base=base,
+        target=target,
+        commits=commits,
+        diff_stat=stat_res.stdout.strip() if stat_res.ok else "",
+        diff=_to_diff_response(parsed_diff),
+    )
 
 
 def get_commit_detail(db: Session, repository_id: int, commit_hash: str) -> CommitDetailResponse:
@@ -763,23 +876,14 @@ def get_commit_detail(db: Session, repository_id: int, commit_hash: str) -> Comm
     sep = "\x1f"
     meta_res = run_git(
         repo_root,
-        ["show", "-s", f"--format=%H{sep}%h{sep}%s{sep}%an{sep}%ae{sep}%aI{sep}%D", ref],
+        ["show", "-s", f"--format=%H{sep}%h{sep}%s{sep}%an{sep}%ae{sep}%aI{sep}%D{sep}%P", ref],
         timeout=6.0,
     )
     if not meta_res.ok or not meta_res.stdout.strip():
         raise HTTPException(status_code=404, detail=f"Commit '{commit_hash}' not found.")
 
     parts = meta_res.stdout.strip().splitlines()[0].split(sep)
-    commit_summary = GitCommitSummarySchema(
-        hash=parts[0],
-        short_hash=parts[1],
-        message=parts[2],
-        author=parts[3],
-        author_email=parts[4] or None,
-        date=parts[5],
-        refs=parts[6] if len(parts) > 6 and parts[6] else None,
-    )
-
+    parents = parts[7].split() if len(parts) > 7 and parts[7] else []
     files_res = run_git(repo_root, ["show", "--name-status", "--format=", ref], timeout=6.0)
     files: List[CommitFileChangeSchema] = []
     if files_res.ok:
@@ -789,6 +893,18 @@ def get_commit_detail(db: Session, repository_id: int, commit_hash: str) -> Comm
             cols = line.split("\t", 1)
             if len(cols) == 2:
                 files.append(CommitFileChangeSchema(status=cols[0], path=cols[1]))
+
+    commit_summary = GitCommitSummarySchema(
+        hash=parts[0],
+        short_hash=parts[1],
+        message=parts[2],
+        author=parts[3],
+        author_email=parts[4] or None,
+        date=parts[5],
+        refs=parts[6] if len(parts) > 6 and parts[6] else None,
+        parents=parents,
+        changed_files_count=len(files),
+    )
 
     diff_res = run_git(
         repo_root,
@@ -807,9 +923,11 @@ def get_commit_detail(db: Session, repository_id: int, commit_hash: str) -> Comm
 def create_commit(
     db: Session, repository_id: int, payload: CreateCommitRequest
 ) -> GitCommitSummarySchema:
-    message = (payload.message or "").strip()
-    if not message:
+    summary = (payload.message or "").strip()
+    if not summary:
         raise HTTPException(status_code=400, detail="Commit message cannot be empty.")
+    description = (payload.description or "").strip()
+    full_message = f"{summary}\n\n{description}" if description else summary
 
     if payload.amend and not payload.confirm_amend:
         raise HTTPException(
@@ -829,7 +947,7 @@ def create_commit(
         if status.staged_count == 0 and not payload.amend:
             raise GitIntegrationError("No staged changes to commit. Stage files first.")
 
-        args = ["commit", "-m", message]
+        args = ["commit", "-m", full_message]
         if payload.amend:
             args.append("--amend")
 
@@ -977,7 +1095,9 @@ def create_branch(
         raise _to_http(exc) from exc
 
 
-def checkout_branch(db: Session, repository_id: int, branch_name: str) -> BranchListResponse:
+def checkout_branch(
+    db: Session, repository_id: int, branch_name: str, track: bool = False
+) -> BranchListResponse:
     repo = _get_repo_or_404(db, repository_id)
     repo_root = _validate_live_repo(repo)
     try:
@@ -986,7 +1106,8 @@ def checkout_branch(db: Session, repository_id: int, branch_name: str) -> Branch
         if status.has_conflicts:
             raise GitIntegrationError("Cannot switch branches while unresolved conflicts exist.")
 
-        res = run_git(repo_root, ["checkout", target], timeout=10.0)
+        args = ["checkout", "--track", target] if track else ["checkout", target]
+        res = run_git(repo_root, args, timeout=10.0)
         if not res.ok:
             raise GitCommandError(res.error_message, returncode=res.returncode)
 
@@ -1118,6 +1239,8 @@ def fetch_repository(
         args = ["fetch"]
         if payload.prune:
             args.append("--prune")
+        if payload.tags:
+            args.append("--tags")
         if payload.all_remotes:
             args.append("--all")
         elif payload.remote:
@@ -1322,3 +1445,106 @@ def delete_tag(db: Session, repository_id: int, tag_name: str) -> List[GitTagSch
         return list_tags(db, repository_id)
     except GitIntegrationError as exc:
         raise _to_http(exc) from exc
+
+
+def push_tag(
+    db: Session, repository_id: int, tag_name: str, payload: PushTagRequest
+) -> GitSyncResultResponse:
+    if not payload.confirm:
+        raise HTTPException(
+            status_code=400,
+            detail="Pushing a tag to a remote repository requires explicit confirmation.",
+        )
+    repo = _get_repo_or_404(db, repository_id)
+    repo_root = _validate_live_repo(repo)
+    try:
+        name = validate_git_ref_name(tag_name, label="tag")
+        remote = validate_remote_name(payload.remote)
+        res = run_git(repo_root, ["push", remote, f"refs/tags/{name}"], timeout=30.0)
+        if not res.ok:
+            raise GitCommandError(res.error_message, returncode=res.returncode)
+        _record_git_activity(db, repo, "git.tag_pushed", f"Pushed tag '{name}' to '{remote}'.")
+        db.commit()
+        combined = redact_git_text((res.stdout + "\n" + res.stderr).strip())
+        return GitSyncResultResponse(
+            success=True,
+            operation="push_tag",
+            output=combined or f"Pushed tag '{name}' to '{remote}'.",
+        )
+    except GitIntegrationError as exc:
+        raise _to_http(exc) from exc
+
+
+def get_repository_utilities(db: Session, repository_id: int) -> GitUtilitiesResponse:
+    repo = _get_repo_or_404(db, repository_id)
+    repo_root = _validate_live_repo(repo)
+    git_cli = GitAvailabilitySchema(**check_git_cli())
+
+    gitignore_path = repo_root / ".gitignore"
+    gitignore_exists = gitignore_path.is_file()
+    gitignore_content: Optional[str] = None
+    gitignore_truncated = False
+    if gitignore_exists:
+        try:
+            raw = gitignore_path.read_text(encoding="utf-8", errors="replace")
+            if len(raw) > 65536:
+                gitignore_content = raw[:65536]
+                gitignore_truncated = True
+            else:
+                gitignore_content = raw
+        except OSError:
+            gitignore_content = None
+
+    tracked_res = run_git(repo_root, ["ls-files"], timeout=8.0)
+    tracked_all = [line for line in tracked_res.stdout.splitlines() if line] if tracked_res.ok else []
+
+    ignored_res = run_git(
+        repo_root, ["ls-files", "--others", "-i", "--exclude-standard"], timeout=8.0
+    )
+    ignored_all = [line for line in ignored_res.stdout.splitlines() if line] if ignored_res.ok else []
+
+    cfg_res = run_git(repo_root, ["config", "--list", "--local"], timeout=5.0)
+    config_entries: List[GitConfigEntrySchema] = []
+    gpg_enabled = False
+    if cfg_res.ok:
+        for line in cfg_res.stdout.splitlines():
+            if "=" not in line:
+                continue
+            k, v = line.split("=", 1)
+            lower_k = k.strip().lower()
+            if lower_k == "commit.gpgsign":
+                gpg_enabled = v.strip().lower() == "true"
+            if any(tok in lower_k for tok in ("token", "password", "passwd", "secret", "credential")):
+                safe_v = "[REDACTED]"
+            else:
+                safe_v = redact_git_text(v.strip())
+            config_entries.append(GitConfigEntrySchema(key=k.strip(), value=safe_v))
+
+    op_state, _ = _detect_operation_state(repo_root)
+    head_valid = _has_head_commit(repo_root)
+    issues: List[str] = []
+    if not git_cli.available:
+        issues.append("Git CLI executable is unavailable.")
+    if not head_valid:
+        issues.append("Repository has no commits yet (unborn HEAD).")
+    if op_state != "clean":
+        issues.append(f"Active Git operation in progress: {op_state}.")
+
+    return GitUtilitiesResponse(
+        git_cli=git_cli,
+        gitignore_exists=gitignore_exists,
+        gitignore_content=gitignore_content,
+        gitignore_truncated=gitignore_truncated,
+        tracked_count=len(tracked_all),
+        tracked_files=tracked_all[:200],
+        ignored_count=len(ignored_all),
+        ignored_files=ignored_all[:100],
+        gpg_signing_enabled=gpg_enabled,
+        config_entries=config_entries[:120],
+        health=GitRepositoryHealthSchema(
+            healthy=git_cli.available and op_state == "clean",
+            operation_state=op_state,
+            head_valid=head_valid,
+            issues=issues,
+        ),
+    )

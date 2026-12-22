@@ -137,24 +137,27 @@ Returns service version, API/WebSocket prefixes, and runtime platform metadata.
 | `POST` | `/api/v1/git/repositories/{repository_id}/stage` | Stage selected paths or `all: true` |
 | `POST` | `/api/v1/git/repositories/{repository_id}/unstage` | Unstage selected paths or `all: true` |
 | `POST` | `/api/v1/git/repositories/{repository_id}/discard` | Discard changes (requires `confirmed: true`) |
-| `GET` | `/api/v1/git/repositories/{repository_id}/commits` | Paginated commit history (`?search=&branch=&limit=&offset=`) |
-| `GET` | `/api/v1/git/repositories/{repository_id}/commits/{commit_hash}` | Commit metadata, changed files, and patch |
-| `POST` | `/api/v1/git/repositories/{repository_id}/commits` | Create commit from staged changes (or explicit `amend` + `confirm_amend`) |
+| `GET` | `/api/v1/git/repositories/{repository_id}/commits` | Paginated commit history (`?search=&branch=&author=&since=&until=&limit=&offset=`) |
+| `GET` | `/api/v1/git/repositories/{repository_id}/commits/compare` | Compare two commits or refs (`?base=&target=`) |
+| `GET` | `/api/v1/git/repositories/{repository_id}/commits/{commit_hash}` | Commit metadata, parents, changed file count/files, and diff |
+| `POST` | `/api/v1/git/repositories/{repository_id}/commits` | Create commit from staged changes (`message`, optional `description`, or `amend` + `confirm_amend`) |
 | `GET` | `/api/v1/git/repositories/{repository_id}/branches` | List local & remote branches (`?compare_base=&compare_target=`) |
 | `POST` | `/api/v1/git/repositories/{repository_id}/branches` | Create local branch |
-| `POST` | `/api/v1/git/repositories/{repository_id}/checkout` | Switch branch |
+| `POST` | `/api/v1/git/repositories/{repository_id}/checkout` | Switch branch (`track: true` supported for remote tracking) |
 | `PATCH` | `/api/v1/git/repositories/{repository_id}/branches/{branch_name}` | Rename local branch |
 | `DELETE` | `/api/v1/git/repositories/{repository_id}/branches/{branch_name}` | Delete local branch (`?force=`) |
 | `GET` | `/api/v1/git/repositories/{repository_id}/remotes` | List remotes with redacted URLs |
 | `POST` | `/api/v1/git/repositories/{repository_id}/remotes` | Add remote |
 | `PATCH` | `/api/v1/git/repositories/{repository_id}/remotes/{remote_name}` | Update remote URL |
 | `DELETE` | `/api/v1/git/repositories/{repository_id}/remotes/{remote_name}` | Remove remote |
-| `POST` | `/api/v1/git/repositories/{repository_id}/fetch` | Fetch updates (`remote`, `all_remotes`, `prune`) |
+| `POST` | `/api/v1/git/repositories/{repository_id}/fetch` | Fetch updates (`remote`, `all_remotes`, `prune`, `tags`) |
 | `POST` | `/api/v1/git/repositories/{repository_id}/pull` | Pull updates and detect conflicts |
 | `POST` | `/api/v1/git/repositories/{repository_id}/push` | Push branch (`set_upstream`, explicit `force_with_lease` + `confirm_force`) |
 | `GET` | `/api/v1/git/repositories/{repository_id}/tags` | List tags |
 | `POST` | `/api/v1/git/repositories/{repository_id}/tags` | Create local tag |
+| `POST` | `/api/v1/git/repositories/{repository_id}/tags/{tag_name}/push` | Push tag to remote (`confirm: true` required) |
 | `DELETE` | `/api/v1/git/repositories/{repository_id}/tags/{tag_name}` | Delete local tag |
+| `GET` | `/api/v1/git/repositories/{repository_id}/utilities` | Inspect `.gitignore`, tracked/ignored counts, GPG signing, sanitized config, and repo health |
 
 ---
 

@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowLeft, ArrowUp, RefreshCw } from 'lucide-react';
+import { ArrowDown, ArrowLeft, ArrowUp, RefreshCw, Terminal as TerminalIcon } from 'lucide-react';
 import { useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { fetchRemote, pullRemote, pushRemote } from '../../services/gitService';
@@ -99,6 +99,13 @@ export function GitNavTabs({ repositoryId, repository, onAfterSync }) {
             <ArrowUp size={13} />
             <span>{syncing === 'push' ? 'Pushing...' : 'Push'}</span>
           </Button>
+          <Link
+            to={repository?.project_id ? `/terminal?projectId=${repository.project_id}` : '/terminal'}
+            className="ds-btn ds-btn--secondary ds-btn--sm"
+          >
+            <TerminalIcon size={13} />
+            <span>Open Terminal</span>
+          </Link>
         </div>
       </div>
 

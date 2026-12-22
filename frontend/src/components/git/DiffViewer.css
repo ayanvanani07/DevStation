@@ -1,7 +1,42 @@
 .ds-diff-viewer {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--space-3);
+}
+
+.ds-diff-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.ds-diff-toolbar__btns {
+  display: flex;
+  gap: 6px;
+}
+
+.ds-diff-split-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-bottom: 1px solid rgba(39, 39, 42, 0.45);
+}
+
+.ds-diff-split-cell {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  padding: 1px var(--space-2);
+  white-space: pre;
+  overflow: hidden;
+  border-right: 1px solid var(--border-primary);
+}
+
+.ds-diff-split-cell:last-child {
+  border-right: none;
+}
+
+.ds-diff-split-empty {
+  background-color: rgba(9, 9, 11, 0.5);
 }
 
 .ds-diff-empty {

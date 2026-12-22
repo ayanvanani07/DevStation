@@ -2,12 +2,15 @@ import { FolderOpen, RefreshCw, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
+import { GitConflictPanel } from '../../components/git/GitConflictPanel';
 import { GitNavTabs } from '../../components/git/GitNavTabs';
 import { GitStatus } from '../../components/git/GitStatus';
+import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import {
   fetchRepositoryOverview,
+  fetchRepositoryUtilities,
   openRepositoryFolder,
   refreshRepository,
   unregisterRepository,
@@ -19,6 +22,7 @@ export function GitRepositoryPage() {
   const navigate = useNavigate();
 
   const [overview, setOverview] = useState(null);
+  const [utilities, setUtilities] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);
@@ -40,10 +44,16 @@ export function GitRepositoryPage() {
 
   useEffect(() => {
     let active = true;
-    fetchRepositoryOverview(repositoryId)
-      .then((data) => {
+    Promise.all([
+      fetchRepositoryOverview(repositoryId),
+      typeof fetchRepositoryUtilities === 'function'
+        ? Promise.resolve(fetchRepositoryUtilities(repositoryId)).catch(() => null)
+        : Promise.resolve(null),
+    ])
+      .then(([data, utilData]) => {
         if (!active) return;
         setOverview(data);
+        setUtilities(utilData || null);
         setError(null);
         setLoading(false);
       })
@@ -136,6 +146,8 @@ export function GitRepositoryPage() {
 
       <GitStatus status={status} remoteCount={remote_count} latestCommit={latest_commit} />
 
+      <GitConflictPanel status={status} projectId={repository?.project_id} />
+
       <div className="ds-detail-grid">
         <Card title="Repository Metadata" subtitle="Registered configuration & actions">
           <dl className="ds-kv-list">
@@ -215,6 +227,59 @@ export function GitRepositoryPage() {
           )}
         </Card>
       </div>
+
+      {utilities && (
+        <div className="ds-detail-grid">
+          <Card
+            title=".gitignore & File Health"
+            subtitle={`Tracked: ${utilities.tracked_count} · Ignored: ${utilities.ignored_count}`}
+            action={
+              <Badge variant={utilities.health?.healthy ? 'active' : 'error'}>
+                {utilities.health?.healthy ? 'Healthy' : utilities.health?.operation_state || 'Check Issues'}
+              </Badge>
+            }
+          >
+            <div className="ds-detail-stack">
+              <div className="ds-kv-list__row">
+                <dt>Commit GPG Signing</dt>
+                <dd className="mono">{utilities.gpg_signing_enabled ? 'Enabled' : 'Not configured'}</dd>
+              </div>
+              {utilities.gitignore_exists ? (
+                <pre className="ds-browser__code mono" style={{ maxHeight: 200 }}>
+                  {utilities.gitignore_content || '(empty .gitignore)'}
+                </pre>
+              ) : (
+                <div className="ds-muted-text">No .gitignore file present at repository root.</div>
+              )}
+            </div>
+          </Card>
+
+          <Card title="Local Git Config (Sanitized)" subtitle="Read-only inspection with credentials redacted">
+            {utilities.config_entries.length === 0 ? (
+              <div className="ds-projects__state">No local configuration entries found.</div>
+            ) : (
+              <div className="ds-table-wrap" style={{ maxHeight: 240 }}>
+                <table className="ds-table">
+                  <thead>
+                    <tr>
+                      <th>Key</th>
+                      <th>Value</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {utilities.config_entries.slice(0, 25).map((entry, idx) => (
+                      <tr key={`${entry.key}-${idx}`}>
+                        <td className="mono">{entry.key}</td>
+                        <td className="mono">{entry.value}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </Card>
+        </div>
+      )}
 
       <ConfirmDialog
         open={removeOpen}

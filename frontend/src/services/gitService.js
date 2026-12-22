@@ -126,15 +126,32 @@ export async function discardFiles(repositoryId, { paths, includeUntracked = fal
   }
 }
 
-export async function fetchCommits(repositoryId, { search = '', branch = '', limit = 30, offset = 0 } = {}) {
+export async function fetchCommits(
+  repositoryId,
+  { search = '', branch = '', author = '', since = '', until = '', limit = 30, offset = 0 } = {}
+) {
   try {
     const response = await apiClient.get(`/git/repositories/${repositoryId}/commits`, {
       params: {
         ...(search ? { search } : {}),
         ...(branch ? { branch } : {}),
+        ...(author ? { author } : {}),
+        ...(since ? { since } : {}),
+        ...(until ? { until } : {}),
         limit,
         offset,
       },
+    });
+    return response.data;
+  } catch (error) {
+    throw new Error(normalizeApiError(error), { cause: error });
+  }
+}
+
+export async function compareCommits(repositoryId, base, target) {
+  try {
+    const response = await apiClient.get(`/git/repositories/${repositoryId}/commits/compare`, {
+      params: { base, target },
     });
     return response.data;
   } catch (error) {
@@ -153,10 +170,14 @@ export async function fetchCommitDetail(repositoryId, commitHash) {
   }
 }
 
-export async function createCommit(repositoryId, { message, amend = false, confirmAmend = false }) {
+export async function createCommit(
+  repositoryId,
+  { message, description = '', amend = false, confirmAmend = false }
+) {
   try {
     const response = await apiClient.post(`/git/repositories/${repositoryId}/commits`, {
       message,
+      ...(description ? { description } : {}),
       amend,
       confirm_amend: confirmAmend,
     });
@@ -189,10 +210,11 @@ export async function createBranch(repositoryId, payload) {
   }
 }
 
-export async function checkoutBranch(repositoryId, branchName) {
+export async function checkoutBranch(repositoryId, branchName, track = false) {
   try {
     const response = await apiClient.post(`/git/repositories/${repositoryId}/checkout`, {
       branch_name: branchName,
+      track,
     });
     return response.data;
   } catch (error) {
@@ -315,6 +337,27 @@ export async function deleteTag(repositoryId, tagName) {
     const response = await apiClient.delete(
       `/git/repositories/${repositoryId}/tags/${encodeURIComponent(tagName)}`
     );
+    return response.data;
+  } catch (error) {
+    throw new Error(normalizeApiError(error), { cause: error });
+  }
+}
+
+export async function pushTag(repositoryId, tagName, { remote = 'origin', confirm = true } = {}) {
+  try {
+    const response = await apiClient.post(
+      `/git/repositories/${repositoryId}/tags/${encodeURIComponent(tagName)}/push`,
+      { remote, confirm }
+    );
+    return response.data;
+  } catch (error) {
+    throw new Error(normalizeApiError(error), { cause: error });
+  }
+}
+
+export async function fetchRepositoryUtilities(repositoryId) {
+  try {
+    const response = await apiClient.get(`/git/repositories/${repositoryId}/utilities`);
     return response.data;
   } catch (error) {
     throw new Error(normalizeApiError(error), { cause: error });

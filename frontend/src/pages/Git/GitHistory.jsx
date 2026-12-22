@@ -1,4 +1,4 @@
-import { Search } from 'lucide-react';
+import { GitCompare, Search } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { CommitList } from '../../components/git/CommitList';
@@ -8,6 +8,7 @@ import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import {
+  compareCommits,
   fetchCommitDetail,
   fetchCommits,
   fetchRepositoryOverview,
@@ -21,23 +22,34 @@ export function GitHistoryPage() {
   const [commits, setCommits] = useState([]);
   const [hasMore, setHasMore] = useState(false);
   const [search, setSearch] = useState('');
+  const [authorFilter, setAuthorFilter] = useState('');
+  const [sinceFilter, setSinceFilter] = useState('');
   const [selectedCommit, setSelectedCommit] = useState(null);
+  const [compareBase, setCompareBase] = useState('');
+  const [compareTarget, setCompareTarget] = useState('');
+  const [comparison, setComparison] = useState(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);
 
   const loadCommits = useCallback(
-    async (offset = 0, append = false, query = search) => {
+    async (offset = 0, append = false, query = search, author = authorFilter, since = sinceFilter) => {
       try {
-        const res = await fetchCommits(repositoryId, { search: query, limit: 30, offset });
+        const res = await fetchCommits(repositoryId, {
+          search: query,
+          author,
+          since,
+          limit: 30,
+          offset,
+        });
         setCommits((prev) => (append ? [...prev, ...res.commits] : res.commits));
         setHasMore(res.has_more);
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Unable to load commit history.');
       }
     },
-    [repositoryId, search]
+    [repositoryId, search, authorFilter, sinceFilter]
   );
 
   useEffect(() => {
@@ -67,8 +79,23 @@ export function GitHistoryPage() {
   const handleSearch = async (e) => {
     e.preventDefault();
     setLoading(true);
-    await loadCommits(0, false, search);
+    await loadCommits(0, false, search, authorFilter, sinceFilter);
     setLoading(false);
+  };
+
+  const handleCompare = async (e) => {
+    e.preventDefault();
+    if (!compareBase.trim() || !compareTarget.trim()) return;
+    setDetailLoading(true);
+    setNotice(null);
+    try {
+      const cmp = await compareCommits(repositoryId, compareBase.trim(), compareTarget.trim());
+      setComparison(cmp);
+    } catch (err) {
+      setNotice(err instanceof Error ? err.message : 'Unable to compare commits.');
+    } finally {
+      setDetailLoading(false);
+    }
   };
 
   const handleSelectCommit = async (commit) => {
@@ -114,10 +141,62 @@ export function GitHistoryPage() {
             aria-label="Search commit messages"
           />
         </div>
+        <input
+          type="text"
+          className="ds-input"
+          placeholder="Filter by author..."
+          value={authorFilter}
+          onChange={(e) => setAuthorFilter(e.target.value)}
+          aria-label="Filter by author"
+          style={{ maxWidth: 180 }}
+        />
+        <input
+          type="text"
+          className="ds-input"
+          placeholder="Since (e.g. 2026-01-01)"
+          value={sinceFilter}
+          onChange={(e) => setSinceFilter(e.target.value)}
+          aria-label="Filter since date"
+          style={{ maxWidth: 170 }}
+        />
         <Button type="submit" variant="secondary" size="md">
           Search
         </Button>
       </form>
+
+      {commits.length >= 2 && (
+        <form className="ds-projects__toolbar" onSubmit={handleCompare}>
+          <select
+            className="ds-input mono"
+            aria-label="Compare base commit"
+            value={compareBase}
+            onChange={(e) => setCompareBase(e.target.value)}
+          >
+            <option value="">Compare base commit...</option>
+            {commits.map((c) => (
+              <option key={`base-${c.hash}`} value={c.hash}>
+                {c.short_hash} — {c.message.slice(0, 48)}
+              </option>
+            ))}
+          </select>
+          <select
+            className="ds-input mono"
+            aria-label="Compare target commit"
+            value={compareTarget}
+            onChange={(e) => setCompareTarget(e.target.value)}
+          >
+            <option value="">Compare target commit...</option>
+            {commits.map((c) => (
+              <option key={`target-${c.hash}`} value={c.hash}>
+                {c.short_hash} — {c.message.slice(0, 48)}
+              </option>
+            ))}
+          </select>
+          <Button type="submit" variant="secondary" size="sm" disabled={!compareBase || !compareTarget}>
+            <GitCompare size={13} /> Compare Commits
+          </Button>
+        </form>
+      )}
 
       {notice && (
         <div className="ds-notice" role="status">
@@ -168,7 +247,18 @@ export function GitHistoryPage() {
                 : 'Select a commit to inspect changed files and diff'
             }
           >
-            {detailLoading ? (
+            {comparison ? (
+              <div className="ds-detail-stack">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <strong>Comparing {comparison.base.slice(0, 8)}..{comparison.target.slice(0, 8)}</strong>
+                  <Button variant="ghost" size="sm" onClick={() => setComparison(null)}>
+                    Close Compare
+                  </Button>
+                </div>
+                {comparison.diff_stat && <pre className="ds-browser__code mono">{comparison.diff_stat}</pre>}
+                <DiffViewer diff={comparison.diff} />
+              </div>
+            ) : detailLoading ? (
               <div className="ds-projects__state">Loading commit diff...</div>
             ) : !selectedCommit ? (
               <div className="ds-projects__state">
@@ -176,9 +266,14 @@ export function GitHistoryPage() {
               </div>
             ) : (
               <div className="ds-detail-stack">
+                {(selectedCommit.commit.parents || []).length > 0 && (
+                  <div className="ds-muted-text mono">
+                    Parents: {selectedCommit.commit.parents.map((p) => p.slice(0, 8)).join(', ')}
+                  </div>
+                )}
                 <div>
                   <div className="ds-section-heading">
-                    Changed Files ({selectedCommit.files.length})
+                    Changed Files ({selectedCommit.commit.changed_files_count ?? selectedCommit.files.length})
                   </div>
                   <div className="ds-project-card__badges">
                     {selectedCommit.files.map((f) => (

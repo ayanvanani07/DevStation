@@ -124,6 +124,13 @@ export function DevStationRoutes({ agentState }) {
         <Route path="/ports" element={<PortsPage />} />
         <Route path="/processes" element={<ProcessesPage />} />
         <Route path="/git" element={<GitOverviewPage />} />
+        <Route path="/git/repositories" element={<GitOverviewPage />} />
+        <Route path="/git/repositories/:repositoryId" element={<GitRepositoryPage />} />
+        <Route path="/git/repositories/:repositoryId/changes" element={<GitChangesPage />} />
+        <Route path="/git/repositories/:repositoryId/history" element={<GitHistoryPage />} />
+        <Route path="/git/repositories/:repositoryId/branches" element={<GitBranchesPage />} />
+        <Route path="/git/repositories/:repositoryId/remotes" element={<GitRemotesPage />} />
+        <Route path="/git/repositories/:repositoryId/tags" element={<GitTagsPage />} />
         <Route path="/git/:repositoryId" element={<GitRepositoryPage />} />
         <Route path="/git/:repositoryId/changes" element={<GitChangesPage />} />
         <Route path="/git/:repositoryId/history" element={<GitHistoryPage />} />

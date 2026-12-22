@@ -67,6 +67,8 @@ class GitStatusDetailSchema(BaseModel):
     is_detached: bool = False
     is_dirty: bool = False
     has_conflicts: bool = False
+    operation_state: str = "clean"
+    recovery_hints: List[str] = Field(default_factory=list)
     staged_count: int = 0
     unstaged_count: int = 0
     untracked_count: int = 0
@@ -89,6 +91,8 @@ class GitCommitSummarySchema(BaseModel):
     author_email: Optional[str] = None
     date: str
     refs: Optional[str] = None
+    parents: List[str] = Field(default_factory=list)
+    changed_files_count: Optional[int] = None
 
 
 class RepositoryOverviewResponse(BaseModel):
@@ -145,6 +149,7 @@ class DiscardChangesRequest(BaseModel):
 
 class CreateCommitRequest(BaseModel):
     message: str = Field(..., min_length=1, max_length=4000)
+    description: Optional[str] = Field(default=None, max_length=8000)
     amend: bool = False
     confirm_amend: bool = False
 
@@ -163,6 +168,14 @@ class CommitDetailResponse(BaseModel):
 class CommitListResponse(BaseModel):
     commits: List[GitCommitSummarySchema]
     has_more: bool
+
+
+class CommitCompareResponse(BaseModel):
+    base: str
+    target: str
+    commits: List[GitCommitSummarySchema] = Field(default_factory=list)
+    diff_stat: str = ""
+    diff: GitDiffResponse
 
 
 class GitBranchSchema(BaseModel):
@@ -195,6 +208,7 @@ class CreateBranchRequest(BaseModel):
 
 class CheckoutBranchRequest(BaseModel):
     branch_name: str = Field(..., min_length=1, max_length=200)
+    track: bool = False
 
 
 class RenameBranchRequest(BaseModel):
@@ -221,6 +235,7 @@ class FetchRequest(BaseModel):
     remote: Optional[str] = None
     all_remotes: bool = False
     prune: bool = False
+    tags: bool = False
 
 
 class PullRequest(BaseModel):
@@ -235,6 +250,11 @@ class PushRequest(BaseModel):
     set_upstream: bool = False
     force_with_lease: bool = False
     confirm_force: bool = False
+
+
+class PushTagRequest(BaseModel):
+    remote: str = Field(default="origin", min_length=1, max_length=100)
+    confirm: bool = False
 
 
 class GitSyncResultResponse(BaseModel):
@@ -259,3 +279,29 @@ class CreateTagRequest(BaseModel):
     target: Optional[str] = Field(default=None, max_length=200)
     message: Optional[str] = Field(default=None, max_length=1000)
     annotated: bool = True
+
+
+class GitConfigEntrySchema(BaseModel):
+    key: str
+    value: str
+
+
+class GitRepositoryHealthSchema(BaseModel):
+    healthy: bool
+    operation_state: str
+    head_valid: bool
+    issues: List[str] = Field(default_factory=list)
+
+
+class GitUtilitiesResponse(BaseModel):
+    git_cli: GitAvailabilitySchema
+    gitignore_exists: bool
+    gitignore_content: Optional[str] = None
+    gitignore_truncated: bool = False
+    tracked_count: int = 0
+    tracked_files: List[str] = Field(default_factory=list)
+    ignored_count: int = 0
+    ignored_files: List[str] = Field(default_factory=list)
+    gpg_signing_enabled: bool = False
+    config_entries: List[GitConfigEntrySchema] = Field(default_factory=list)
+    health: GitRepositoryHealthSchema

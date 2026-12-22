@@ -33,6 +33,8 @@ class ParsedGitStatus:
     is_detached: bool = False
     is_dirty: bool = False
     has_conflicts: bool = False
+    operation_state: str = "clean"
+    recovery_hints: List[str] = field(default_factory=list)
     staged_count: int = 0
     unstaged_count: int = 0
     untracked_count: int = 0

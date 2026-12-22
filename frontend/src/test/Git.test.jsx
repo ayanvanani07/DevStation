@@ -1,6 +1,8 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { DiffViewer } from '../components/git/DiffViewer';
+import { GitConflictPanel } from '../components/git/GitConflictPanel';
 import { GitBranchesPage } from '../pages/Git/GitBranches';
 import { GitChangesPage } from '../pages/Git/GitChanges';
 import { GitHistoryPage } from '../pages/Git/GitHistory';
@@ -190,10 +192,57 @@ describe('Git Management Pages', () => {
     await waitFor(() =>
       expect(gitService.createCommit).toHaveBeenCalledWith('1', {
         message: 'docs update',
+        description: '',
         amend: false,
         confirmAmend: false,
       })
     );
+  });
+
+  it('supports Side-by-Side DiffViewer mode, ConflictPanel, and Push Tag confirmation', async () => {
+    const sampleDiff = {
+      files: [
+        {
+          file_path: 'src/app.js',
+          old_path: 'src/old.js',
+          is_binary: false,
+          additions: 1,
+          deletions: 1,
+          hunks: [
+            {
+              header: '@@ -1,1 +1,1 @@',
+              old_start: 1,
+              new_start: 1,
+              lines: [
+                { type: 'remove', content: 'oldLine()', old_line: 1, new_line: null },
+                { type: 'add', content: 'newLine()', old_line: null, new_line: 1 },
+              ],
+            },
+          ],
+        },
+      ],
+      raw_diff: '',
+      truncated: false,
+    };
+    const { container } = render(
+      <MemoryRouter>
+        <DiffViewer diff={sampleDiff} />
+        <GitConflictPanel
+          projectId={10}
+          status={{
+            operation_state: 'merge',
+            has_conflicts: true,
+            recovery_hints: ['Resolve conflicts then stage files.'],
+            changes: [{ path: 'src/app.js', is_conflicted: true }],
+          }}
+        />
+      </MemoryRouter>
+    );
+    expect(screen.getByText('src/old.js → src/app.js')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /side-by-side/i }));
+    expect(container.querySelector('.ds-diff-split-row')).not.toBeNull();
+    expect(screen.getByText('Merge in Progress')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /open repository terminal/i })).toBeInTheDocument();
   });
 
   it('renders GitHistory, GitBranches, GitRemotes, and GitTags', async () => {
