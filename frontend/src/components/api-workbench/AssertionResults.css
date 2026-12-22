@@ -51,6 +51,12 @@
   transition: opacity var(--transition-fast);
 }
 
+.ds-assertions__row > .ds-btn:last-child {
+  width: 32px;
+  min-width: 32px;
+  padding: 0;
+}
+
 .ds-assertions__row.is-disabled {
   opacity: 0.5;
 }

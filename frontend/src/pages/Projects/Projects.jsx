@@ -1,10 +1,16 @@
 import {
+  AlertTriangle,
   FolderOpen,
+  FolderPlus,
+  FolderSearch,
+  GitBranch,
   Grid,
   List,
   Plus,
+  RotateCcw,
   Search,
   Star,
+  X,
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -127,6 +133,17 @@ export function ProjectsPage() {
       .slice(0, 4);
   }, [projects]);
 
+  const hasActiveFilters = Boolean(
+    search.trim() || technology !== 'all' || category !== 'all' || favoriteOnly
+  );
+
+  const handleClearFilters = () => {
+    setSearch('');
+    setTechnology('all');
+    setCategory('all');
+    setFavoriteOnly(false);
+  };
+
   const handleCreateProject = async (payload) => {
     await createProject(payload);
     await reloadData();
@@ -154,115 +171,149 @@ export function ProjectsPage() {
 
   return (
     <div className="ds-projects">
-      <div className="ds-projects__toolbar">
-        <div className="ds-projects__search-wrap">
-          <Search size={14} className="ds-projects__search-icon" />
-          <input
-            type="search"
-            className="ds-input ds-projects__search"
-            placeholder="Search projects by name, path, framework, or tag..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            aria-label="Search projects"
-          />
-        </div>
-
-        <div className="ds-projects__controls">
-          <select
-            className="ds-input ds-projects__select"
-            value={technology}
-            onChange={(e) => setTechnology(e.target.value)}
-            aria-label="Filter by technology"
-          >
-            <option value="all">All Technologies</option>
-            {technologyOptions.map((tech) => (
-              <option key={tech} value={tech}>
-                {tech}
-              </option>
-            ))}
-          </select>
-
-          <select
-            className="ds-input ds-projects__select"
-            value={category}
-            onChange={(e) => setCategory(e.target.value)}
-            aria-label="Filter by category"
-          >
-            <option value="all">All Categories</option>
-            {categoryOptions.map((cat) => (
-              <option key={cat} value={cat}>
-                {cat}
-              </option>
-            ))}
-          </select>
-
-          <select
-            className="ds-input ds-projects__select"
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value)}
-            aria-label="Sort projects"
-          >
-            <option value="updated_at">Sort: Recently Updated</option>
-            <option value="last_opened">Sort: Recently Opened</option>
-            <option value="name">Sort: Name</option>
-            <option value="created_at">Sort: Date Registered</option>
-          </select>
-
-          <Button
-            variant={favoriteOnly ? 'primary' : 'secondary'}
-            size="sm"
-            onClick={() => setFavoriteOnly((prev) => !prev)}
-            aria-pressed={favoriteOnly}
-          >
-            <Star size={13} fill={favoriteOnly ? 'currentColor' : 'none'} />
-            <span>Favorites</span>
-          </Button>
-
-          <div className="ds-view-toggle" role="group" aria-label="View mode">
-            <button
-              type="button"
-              className={`ds-view-toggle__btn ${viewMode === 'grid' ? 'is-active' : ''}`}
-              onClick={() => setViewMode('grid')}
-              aria-label="Grid view"
-            >
-              <Grid size={14} />
-            </button>
-            <button
-              type="button"
-              className={`ds-view-toggle__btn ${viewMode === 'list' ? 'is-active' : ''}`}
-              onClick={() => setViewMode('list')}
-              aria-label="List view"
-            >
-              <List size={14} />
-            </button>
+      <div className="ds-projects__header-bar">
+        <div className="ds-projects__toolbar">
+          <div className="ds-projects__search-wrap">
+            <Search size={14} className="ds-projects__search-icon" aria-hidden="true" />
+            <input
+              type="search"
+              className="ds-input ds-projects__search"
+              placeholder="Search projects by name, path, framework, or tag..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              aria-label="Search projects"
+            />
           </div>
 
-          <Button variant="primary" size="md" onClick={() => setModalOpen(true)}>
-            <Plus size={14} />
-            <span>Register Project</span>
-          </Button>
+          <div className="ds-projects__primary-actions">
+            <div className="ds-view-toggle" role="group" aria-label="View mode">
+              <button
+                type="button"
+                className={`ds-view-toggle__btn ${viewMode === 'grid' ? 'is-active' : ''}`}
+                onClick={() => setViewMode('grid')}
+                aria-label="Grid view"
+                aria-pressed={viewMode === 'grid'}
+                title="Grid view"
+              >
+                <Grid size={14} />
+              </button>
+              <button
+                type="button"
+                className={`ds-view-toggle__btn ${viewMode === 'list' ? 'is-active' : ''}`}
+                onClick={() => setViewMode('list')}
+                aria-label="List view"
+                aria-pressed={viewMode === 'list'}
+                title="List view"
+              >
+                <List size={14} />
+              </button>
+            </div>
+
+            <Button variant="primary" size="md" onClick={() => setModalOpen(true)}>
+              <Plus size={14} />
+              <span>Register Project</span>
+            </Button>
+          </div>
+        </div>
+
+        <div className="ds-projects__filter-bar">
+          <div className="ds-projects__controls">
+            <select
+              className="ds-input ds-projects__select"
+              value={technology}
+              onChange={(e) => setTechnology(e.target.value)}
+              aria-label="Filter by technology"
+            >
+              <option value="all">All Technologies</option>
+              {technologyOptions.map((tech) => (
+                <option key={tech} value={tech}>
+                  {tech}
+                </option>
+              ))}
+            </select>
+
+            <select
+              className="ds-input ds-projects__select"
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+              aria-label="Filter by category"
+            >
+              <option value="all">All Categories</option>
+              {categoryOptions.map((cat) => (
+                <option key={cat} value={cat}>
+                  {cat}
+                </option>
+              ))}
+            </select>
+
+            <select
+              className="ds-input ds-projects__select"
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value)}
+              aria-label="Sort projects"
+            >
+              <option value="updated_at">Sort: Recently Updated</option>
+              <option value="last_opened">Sort: Recently Opened</option>
+              <option value="name">Sort: Name</option>
+              <option value="created_at">Sort: Date Registered</option>
+            </select>
+
+            <Button
+              variant="secondary"
+              size="sm"
+              className={favoriteOnly ? 'ds-projects__fav-active' : ''}
+              onClick={() => setFavoriteOnly((prev) => !prev)}
+              aria-pressed={favoriteOnly}
+            >
+              <Star size={13} fill={favoriteOnly ? 'currentColor' : 'none'} />
+              <span>Favorites</span>
+            </Button>
+
+            {hasActiveFilters && (
+              <Button variant="ghost" size="sm" onClick={handleClearFilters}>
+                <RotateCcw size={12} />
+                <span>Clear</span>
+              </Button>
+            )}
+          </div>
+
+          {!loading && (
+            <span className="ds-projects__meta mono">
+              {filteredProjects.length === projects.length
+                ? `${projects.length} project${projects.length === 1 ? '' : 's'}`
+                : `${filteredProjects.length} of ${projects.length} shown`}
+            </span>
+          )}
         </div>
       </div>
 
       {actionNotice && (
         <div className="ds-notice" role="status">
-          <span>{actionNotice}</span>
-          <button type="button" className="ds-notice__close" onClick={() => setActionNotice(null)}>
-            Dismiss
+          <span className="ds-notice__content">{actionNotice}</span>
+          <button
+            type="button"
+            className="ds-notice__close"
+            onClick={() => setActionNotice(null)}
+            aria-label="Dismiss notice"
+          >
+            <X size={14} />
           </button>
         </div>
       )}
 
       {error && (
-        <div className="ds-form__error" role="alert">
-          {error}{' '}
+        <div className="ds-form__error ds-projects__error-bar" role="alert">
+          <span className="ds-notice__content">
+            <AlertTriangle size={14} />
+            <span>{error}</span>
+          </span>
           <Button variant="secondary" size="sm" onClick={reloadData}>
             Retry
           </Button>
         </div>
       )}
 
-      {!loading && recentProjects.length > 0 && !search && technology === 'all' && category === 'all' && !favoriteOnly && (
+      {!loading && recentProjects.length > 0 && !hasActiveFilters && (
         <section className="ds-recent-strip">
           <h2 className="ds-section-heading">Recently Opened</h2>
           <div className="ds-recent-strip__items">
@@ -277,25 +328,34 @@ export function ProjectsPage() {
       )}
 
       {loading ? (
-        <Card title="Projects">
-          <div className="ds-projects__state">Loading registered projects...</div>
-        </Card>
+        <div className="ds-projects__skeleton-grid" aria-label="Loading registered projects">
+          <div className="ds-projects__skeleton-card" />
+          <div className="ds-projects__skeleton-card" />
+          <div className="ds-projects__skeleton-card" />
+        </div>
       ) : filteredProjects.length === 0 ? (
-        <Card title="No Projects Found">
-          <div className="ds-projects__empty">
-            <p>
-              {projects.length === 0
-                ? 'No local projects are registered in DevStation yet.'
-                : 'No projects match your current search or filter criteria.'}
-            </p>
-            {projects.length === 0 && (
-              <Button variant="primary" size="sm" onClick={() => setModalOpen(true)}>
-                <Plus size={14} />
-                <span>Register Your First Project</span>
-              </Button>
-            )}
+        <div className="ds-projects__empty-box">
+          <div className="ds-projects__empty-icon">
+            {projects.length === 0 ? <FolderPlus size={20} /> : <FolderSearch size={20} />}
           </div>
-        </Card>
+          <h3>{projects.length === 0 ? 'No Projects Registered' : 'No Matching Projects'}</h3>
+          <p>
+            {projects.length === 0
+              ? 'Register a local repository to inspect its tech stack, manage Git, and spin up dev servers.'
+              : 'No projects match your current search or filter criteria.'}
+          </p>
+          {projects.length === 0 ? (
+            <Button variant="primary" size="sm" onClick={() => setModalOpen(true)}>
+              <Plus size={14} />
+              <span>Register Your First Project</span>
+            </Button>
+          ) : (
+            <Button variant="secondary" size="sm" onClick={handleClearFilters}>
+              <RotateCcw size={13} />
+              <span>Clear Filters</span>
+            </Button>
+          )}
+        </div>
       ) : viewMode === 'grid' ? (
         <div className="ds-projects__grid">
           {filteredProjects.map((project) => (
@@ -323,21 +383,28 @@ export function ProjectsPage() {
               </thead>
               <tbody>
                 {filteredProjects.map((project) => (
-                  <tr key={project.id}>
+                  <tr key={project.id} className="ds-projects__table-row">
                     <td>
                       <Link to={`/projects/${project.id}`} className="ds-table__link">
                         {project.name}
                       </Link>
                     </td>
-                    <td className="mono ds-truncate" title={project.path}>
+                    <td className="mono ds-projects__path-cell" title={project.path}>
                       {project.path}
                     </td>
                     <td>
                       <Badge variant="active">{project.primary_technology}</Badge>
                     </td>
                     <td>{(project.detected_frameworks || []).join(', ') || '—'}</td>
-                    <td className="mono">
-                      {project.has_git ? project.git_branch || 'repo' : '—'}
+                    <td>
+                      {project.has_git ? (
+                        <span className="ds-projects__git-pill mono">
+                          <GitBranch size={11} aria-hidden="true" />
+                          <span>{project.git_branch || 'repo'}</span>
+                        </span>
+                      ) : (
+                        '—'
+                      )}
                     </td>
                     <td>
                       <div className="ds-table__actions">
@@ -346,9 +413,11 @@ export function ProjectsPage() {
                           size="sm"
                           onClick={() => handleToggleFavorite(project)}
                           aria-label={`Favorite ${project.name}`}
+                          title={project.is_favorite ? 'Remove favorite' : 'Add to favorites'}
                         >
                           <Star
                             size={13}
+                            className={project.is_favorite ? 'ds-projects__star-filled' : ''}
                             fill={project.is_favorite ? 'currentColor' : 'none'}
                           />
                         </Button>
@@ -357,6 +426,7 @@ export function ProjectsPage() {
                           size="sm"
                           onClick={() => handleOpenFolder(project)}
                           aria-label={`Open folder for ${project.name}`}
+                          title="Open folder"
                         >
                           <FolderOpen size={13} />
                         </Button>

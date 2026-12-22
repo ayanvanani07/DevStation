@@ -385,57 +385,66 @@ export function TerminalWorkspacePage() {
             ))}
           </div>
           <div className="ds-terminal-layout-controls">
-            <Button
-              variant={layoutMode === 'single' ? 'primary' : 'secondary'}
-              size="sm"
-              onClick={() => setLayoutMode('single')}
-              title="Single Terminal Pane"
-            >
-              <TerminalIcon size={13} /> Single
-            </Button>
-            <Button
-              variant={layoutMode === 'vertical' ? 'primary' : 'secondary'}
-              size="sm"
-              onClick={() => setLayoutMode('vertical')}
-              disabled={sessions.length < 2}
-              title="Side-by-side Split"
-            >
-              <Columns size={13} /> Vertical Split
-            </Button>
-            <Button
-              variant={layoutMode === 'horizontal' ? 'primary' : 'secondary'}
-              size="sm"
-              onClick={() => setLayoutMode('horizontal')}
-              disabled={sessions.length < 2}
-              title="Top-Bottom Split"
-            >
-              <Rows size={13} /> Horizontal Split
-            </Button>
+            <div className="ds-terminal-segmented" role="group" aria-label="Split layout">
+              <button
+                type="button"
+                className={`ds-terminal-seg-btn ${layoutMode === 'single' ? 'is-active' : ''}`}
+                onClick={() => setLayoutMode('single')}
+                title="Single Terminal Pane"
+              >
+                <TerminalIcon size={13} /> Single
+              </button>
+              <button
+                type="button"
+                className={`ds-terminal-seg-btn ${layoutMode === 'vertical' ? 'is-active' : ''}`}
+                onClick={() => setLayoutMode('vertical')}
+                disabled={sessions.length < 2}
+                title="Side-by-side Split"
+              >
+                <Columns size={13} /> Split V
+              </button>
+              <button
+                type="button"
+                className={`ds-terminal-seg-btn ${layoutMode === 'horizontal' ? 'is-active' : ''}`}
+                onClick={() => setLayoutMode('horizontal')}
+                disabled={sessions.length < 2}
+                title="Top-Bottom Split"
+              >
+                <Rows size={13} /> Split H
+              </button>
+            </div>
+
             {layoutMode !== 'single' && (
-              <input
-                aria-label="Split panel size"
-                type="range"
-                min={25}
-                max={75}
-                value={splitPercent}
-                onChange={(e) => setSplitPercent(Number(e.target.value))}
-                className="ds-terminal-split-range"
-              />
+              <div className="ds-terminal-split-wrap">
+                <input
+                  aria-label="Split panel size"
+                  type="range"
+                  min={25}
+                  max={75}
+                  value={splitPercent}
+                  onChange={(e) => setSplitPercent(Number(e.target.value))}
+                  className="ds-terminal-split-range"
+                />
+                <span className="mono">{splitPercent}%</span>
+              </div>
             )}
-            <Button
-              variant={sidePanel === 'presets' ? 'primary' : 'ghost'}
-              size="sm"
-              onClick={() => setSidePanel((p) => (p === 'presets' ? 'none' : 'presets'))}
-            >
-              <Layers size={13} /> Presets
-            </Button>
-            <Button
-              variant={sidePanel === 'history' ? 'primary' : 'ghost'}
-              size="sm"
-              onClick={() => setSidePanel((p) => (p === 'history' ? 'none' : 'history'))}
-            >
-              <History size={13} /> History
-            </Button>
+
+            <div className="ds-terminal-segmented" role="group" aria-label="Side drawer">
+              <button
+                type="button"
+                className={`ds-terminal-seg-btn ${sidePanel === 'presets' ? 'is-active' : ''}`}
+                onClick={() => setSidePanel((p) => (p === 'presets' ? 'none' : 'presets'))}
+              >
+                <Layers size={13} /> Presets
+              </button>
+              <button
+                type="button"
+                className={`ds-terminal-seg-btn ${sidePanel === 'history' ? 'is-active' : ''}`}
+                onClick={() => setSidePanel((p) => (p === 'history' ? 'none' : 'history'))}
+              >
+                <History size={13} /> History
+              </button>
+            </div>
           </div>
         </div>
       </Card>
@@ -507,161 +516,168 @@ export function TerminalWorkspacePage() {
       {loading && sessions.length === 0 ? (
         <LoadingSkeleton variant="cards" count={3} label="Detecting Windows shells and loading terminal workspace..." />
       ) : (
-        <div className="ds-terminal-body">
-        <div
-          className={`ds-terminal-stage ds-terminal-stage--${layoutMode}`}
-          style={
-            layoutMode === 'vertical' && secondarySession
-              ? { gridTemplateColumns: `${splitPercent}% ${100 - splitPercent}%` }
-              : layoutMode === 'horizontal' && secondarySession
-                ? { gridTemplateRows: `${splitPercent}% ${100 - splitPercent}%` }
-                : undefined
-          }
-        >
-          {activeSession ? (
-            <>
-              <TerminalXtermPanel
-                session={activeSession}
-                active
-                onSessionUpdate={(updated) =>
-                  setSessions((prev) => prev.map((s) => (s.session_uid === updated.session_uid ? updated : s)))
-                }
-                onCommandRecorded={(entry) => setHistory((prev) => [entry, ...prev])}
-              />
-              {secondarySession && (
+        <div className={`ds-terminal-body ${sidePanel === 'none' ? 'is-no-drawer' : ''}`}>
+          <div
+            className={`ds-terminal-stage ds-terminal-stage--${layoutMode}`}
+            style={
+              layoutMode === 'vertical' && secondarySession
+                ? { gridTemplateColumns: `${splitPercent}% ${100 - splitPercent}%` }
+                : layoutMode === 'horizontal' && secondarySession
+                  ? { gridTemplateRows: `${splitPercent}% ${100 - splitPercent}%` }
+                  : undefined
+            }
+          >
+            {activeSession ? (
+              <>
                 <TerminalXtermPanel
-                  session={secondarySession}
-                  active={false}
-                  onFocusPane={(uid) => {
-                    setSecondaryUid(activeSession.session_uid);
-                    setActiveUid(uid);
-                  }}
+                  session={activeSession}
+                  active
                   onSessionUpdate={(updated) =>
                     setSessions((prev) => prev.map((s) => (s.session_uid === updated.session_uid ? updated : s)))
                   }
                   onCommandRecorded={(entry) => setHistory((prev) => [entry, ...prev])}
                 />
-              )}
-            </>
-          ) : (
-            <Card className="ds-terminal-empty">
-              <TerminalIcon size={32} />
-              <h3>No Active Terminal Sessions</h3>
-              <p>
-                Choose an available Windows shell and optionally link a project directory above, then click{' '}
-                <strong>New Terminal</strong> to start an interactive session.
-              </p>
-              {limitations.length > 0 && (
-                <ul className="ds-terminal-notes">
-                  {limitations.map((note) => (
-                    <li key={note}>{note}</li>
-                  ))}
-                </ul>
-              )}
-            </Card>
-          )}
-        </div>
-
-        {sidePanel !== 'none' && (
-          <Card key={sidePanel} className="ds-terminal-sidebar ds-section-animate">
-            {sidePanel === 'presets' ? (
-              <div className="ds-terminal-drawer">
-                <div className="ds-terminal-drawer__head">
-                  <h4>Command Presets</h4>
-                  <select
-                    className="ds-input"
-                    value={presetTechFilter}
-                    onChange={(e) => setPresetTechFilter(e.target.value)}
-                  >
-                    <option value="all">All Stacks</option>
-                    <option value="nodejs">Node.js</option>
-                    <option value="python">Python</option>
-                    <option value="docker">Docker</option>
-                    <option value="any">General / Git</option>
-                  </select>
-                </div>
-                <div className="ds-terminal-drawer__list">
-                  {filteredPresets.map((preset) => (
-                    <div key={preset.id} className="ds-terminal-drawer__item">
-                      <div>
-                        <strong>{preset.name}</strong>
-                        <code>{preset.command}</code>
-                      </div>
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        disabled={!activeSession?.live}
-                        onClick={() => handleRunPresetOrHistory(preset.command)}
-                      >
-                        <Play size={12} /> Run
-                      </Button>
-                    </div>
-                  ))}
-                </div>
-                <form className="ds-terminal-drawer__add" onSubmit={handleAddPreset}>
-                  <input
-                    className="ds-input"
-                    placeholder="Preset name"
-                    value={newPresetName}
-                    onChange={(e) => setNewPresetName(e.target.value)}
+                {secondarySession && (
+                  <TerminalXtermPanel
+                    session={secondarySession}
+                    active={false}
+                    onFocusPane={(uid) => {
+                      setSecondaryUid(activeSession.session_uid);
+                      setActiveUid(uid);
+                    }}
+                    onSessionUpdate={(updated) =>
+                      setSessions((prev) => prev.map((s) => (s.session_uid === updated.session_uid ? updated : s)))
+                    }
+                    onCommandRecorded={(entry) => setHistory((prev) => [entry, ...prev])}
                   />
-                  <input
-                    className="ds-input"
-                    placeholder="Command (e.g. pytest -q)"
-                    value={newPresetCmd}
-                    onChange={(e) => setNewPresetCmd(e.target.value)}
-                  />
-                  <Button type="submit" variant="primary" size="sm" disabled={!newPresetName.trim() || !newPresetCmd.trim()}>
-                    <Plus size={12} /> Save Preset
-                  </Button>
-                </form>
-              </div>
+                )}
+              </>
             ) : (
-              <div className="ds-terminal-drawer">
-                <div className="ds-terminal-drawer__head">
-                  <h4>Command History (Redacted)</h4>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    disabled={history.length === 0}
-                    onClick={() => setConfirmClearHistory(true)}
-                  >
-                    Clear
-                  </Button>
+              <Card className="ds-terminal-empty">
+                <div className="ds-terminal-empty__icon">
+                  <TerminalIcon size={24} />
                 </div>
-                <input
-                  className="ds-input"
-                  placeholder="Search commands..."
-                  value={historySearch}
-                  onChange={(e) => setHistorySearch(e.target.value)}
-                />
-                <div className="ds-terminal-drawer__list">
-                  {filteredHistory.length === 0 ? (
-                    <p className="ds-muted">No recorded terminal commands yet.</p>
-                  ) : (
-                    filteredHistory.map((item) => (
-                      <div key={item.id} className="ds-terminal-drawer__item">
-                        <div>
-                          <code>{item.command_redacted}</code>
-                          <span className="ds-muted">{item.working_directory}</span>
+                <h3>No Active Terminal Sessions</h3>
+                <p>
+                  Choose an available Windows shell and optionally link a project directory above, then click{' '}
+                  <strong>New Terminal</strong> to start an interactive session.
+                </p>
+                {limitations.length > 0 && (
+                  <ul className="ds-terminal-notes">
+                    {limitations.map((note) => (
+                      <li key={note}>{note}</li>
+                    ))}
+                  </ul>
+                )}
+              </Card>
+            )}
+          </div>
+
+          {sidePanel !== 'none' && (
+            <Card key={sidePanel} className="ds-terminal-sidebar ds-section-animate">
+              {sidePanel === 'presets' ? (
+                <div className="ds-terminal-drawer">
+                  <div className="ds-terminal-drawer__head">
+                    <h4>Command Presets</h4>
+                    <select
+                      className="ds-input"
+                      style={{ width: 'auto', fontSize: 12 }}
+                      value={presetTechFilter}
+                      onChange={(e) => setPresetTechFilter(e.target.value)}
+                    >
+                      <option value="all">All Stacks</option>
+                      <option value="nodejs">Node.js</option>
+                      <option value="python">Python</option>
+                      <option value="docker">Docker</option>
+                      <option value="any">General / Git</option>
+                    </select>
+                  </div>
+                  <div className="ds-terminal-drawer__list">
+                    {filteredPresets.map((preset) => (
+                      <div key={preset.id} className="ds-terminal-drawer__item">
+                        <div className="ds-terminal-drawer__item-info">
+                          <strong>{preset.name}</strong>
+                          <code>{preset.command}</code>
                         </div>
                         <Button
                           variant="secondary"
                           size="sm"
                           disabled={!activeSession?.live}
-                          onClick={() => handleRunPresetOrHistory(item.command_redacted)}
+                          onClick={() => handleRunPresetOrHistory(preset.command)}
                         >
-                          <Play size={12} /> Re-run
+                          <Play size={12} /> Run
                         </Button>
                       </div>
-                    ))
-                  )}
+                    ))}
+                  </div>
+                  <form className="ds-terminal-drawer__add" onSubmit={handleAddPreset}>
+                    <input
+                      className="ds-input"
+                      placeholder="Preset name"
+                      value={newPresetName}
+                      onChange={(e) => setNewPresetName(e.target.value)}
+                    />
+                    <input
+                      className="ds-input mono"
+                      placeholder="Command (e.g. pytest -q)"
+                      value={newPresetCmd}
+                      onChange={(e) => setNewPresetCmd(e.target.value)}
+                    />
+                    <Button type="submit" variant="primary" size="sm" disabled={!newPresetName.trim() || !newPresetCmd.trim()}>
+                      <Plus size={12} /> Save Preset
+                    </Button>
+                  </form>
                 </div>
-              </div>
-            )}
-          </Card>
-        )}
-      </div>
+              ) : (
+                <div className="ds-terminal-drawer">
+                  <div className="ds-terminal-drawer__head">
+                    <h4>Command History</h4>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      disabled={history.length === 0}
+                      onClick={() => setConfirmClearHistory(true)}
+                    >
+                      Clear
+                    </Button>
+                  </div>
+                  <input
+                    className="ds-input"
+                    placeholder="Search redacted commands..."
+                    value={historySearch}
+                    onChange={(e) => setHistorySearch(e.target.value)}
+                  />
+                  <div className="ds-terminal-drawer__list">
+                    {filteredHistory.length === 0 ? (
+                      <p className="ds-muted" style={{ fontSize: 12.5 }}>
+                        No recorded terminal commands yet.
+                      </p>
+                    ) : (
+                      filteredHistory.map((item) => (
+                        <div key={item.id} className="ds-terminal-drawer__item">
+                          <div className="ds-terminal-drawer__item-info">
+                            <code>{item.command_redacted}</code>
+                            <span className="ds-terminal-drawer__cwd mono" title={item.working_directory}>
+                              {item.working_directory}
+                            </span>
+                          </div>
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            disabled={!activeSession?.live}
+                            onClick={() => handleRunPresetOrHistory(item.command_redacted)}
+                          >
+                            <Play size={12} /> Re-run
+                          </Button>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+              )}
+            </Card>
+          )}
+        </div>
       )}
 
       <TerminalProfileModal

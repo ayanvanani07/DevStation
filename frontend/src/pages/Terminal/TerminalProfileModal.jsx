@@ -1,6 +1,7 @@
-import { Trash2 } from 'lucide-react';
+import { ShieldAlert, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Modal } from '../../components/common/Modal';
+import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 
 export function TerminalProfileModal({
@@ -84,14 +85,14 @@ export function TerminalProfileModal({
             <label className="ds-field">
               <span>Starting Directory (Optional)</span>
               <input
-                className="ds-input"
+                className="ds-input mono"
                 value={startingDir}
                 onChange={(e) => setStartingDir(e.target.value)}
                 placeholder="Default: Home or selected project"
               />
             </label>
             <label className="ds-field">
-              <span>Font Size</span>
+              <span>Font Size (px)</span>
               <input
                 type="number"
                 min={10}
@@ -105,20 +106,23 @@ export function TerminalProfileModal({
           <label className="ds-field">
             <span>Optional Startup Command</span>
             <input
-              className="ds-input"
+              className="ds-input mono"
               value={startupCommand}
               onChange={(e) => setStartupCommand(e.target.value)}
               placeholder="Never auto-runs unless explicitly approved"
             />
           </label>
           {startupCommand.trim() && (
-            <label className="ds-checkbox">
+            <label className="ds-term-profiles__approval">
               <input
                 type="checkbox"
                 checked={startupApproved}
                 onChange={(e) => setStartupApproved(e.target.checked)}
               />
-              <span>I explicitly approve running this startup command when opening sessions with this profile.</span>
+              <span>
+                <ShieldAlert size={13} style={{ verticalAlign: '-2px', marginRight: 4 }} />
+                I explicitly approve running this startup command when opening sessions with this profile.
+              </span>
             </label>
           )}
           <div className="ds-modal-actions">
@@ -131,17 +135,27 @@ export function TerminalProfileModal({
         <div className="ds-term-profiles__list">
           <h4>Saved Profiles ({profiles.length})</h4>
           {profiles.length === 0 ? (
-            <p className="ds-muted">No saved terminal profiles yet.</p>
+            <div className="ds-term-profiles__empty">No saved terminal profiles yet.</div>
           ) : (
             profiles.map((p) => (
               <div key={p.id} className="ds-term-profiles__item">
                 <div>
-                  <strong>{p.name}</strong>
-                  <div className="ds-muted">
-                    {p.shell_type} · {p.font_size}px · {p.starting_directory || 'Home/Project default'}
+                  <div className="ds-term-profiles__item-title">
+                    <strong>{p.name}</strong>
+                    <Badge variant="muted">
+                      <span className="mono">{p.shell_type}</span>
+                    </Badge>
+                  </div>
+                  <div className="ds-term-profiles__item-meta mono">
+                    {p.font_size}px · {p.starting_directory || 'Home / Project default'}
                   </div>
                 </div>
-                <Button variant="ghost" size="sm" onClick={() => onDeleteProfile(p.id)}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => onDeleteProfile(p.id)}
+                  aria-label={`Delete profile ${p.name}`}
+                >
                   <Trash2 size={14} />
                 </Button>
               </div>

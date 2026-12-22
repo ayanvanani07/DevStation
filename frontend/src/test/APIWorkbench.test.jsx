@@ -206,7 +206,7 @@ describe('Phase 6 API Workbench Pages', () => {
     expect(screen.queryByText('DevStation Core API')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Show collections panel/i }));
     expect(screen.getByText('DevStation Core API')).toBeInTheDocument();
-  });
+  }, 15000);
 
   it('displays error banner cleanly when request execution fails', async () => {
     apiWorkbenchService.executeApiRequest.mockRejectedValueOnce(

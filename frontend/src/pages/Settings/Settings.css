@@ -150,12 +150,39 @@
 
 .set-input,
 .set-textarea {
-  background: var(--surface-primary, #18181b);
+  width: 100%;
+  min-width: 0;
+  height: 36px;
+  background: var(--bg-secondary, #111113);
   border: 1px solid var(--border-primary, #27272a);
   color: var(--text-primary, #f4f4f5);
-  border-radius: 6px;
-  padding: 0.5rem 0.7rem;
-  font-size: 0.86rem;
+  border-radius: var(--radius-sm, 8px);
+  padding: 0 0.75rem;
+  font-size: 13px;
+  transition:
+    border-color var(--transition-fast),
+    background-color var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+.set-input:hover:not(:disabled):not(:focus),
+.set-textarea:hover:not(:disabled):not(:focus) {
+  border-color: var(--border-secondary, #3f3f46);
+}
+
+.set-input:focus,
+.set-textarea:focus {
+  outline: none;
+  border-color: var(--text-secondary, #a1a1aa);
+  background: var(--bg-primary, #09090b);
+  box-shadow: 0 0 0 2px rgba(244, 244, 245, 0.08);
+}
+
+.set-textarea {
+  height: auto;
+  min-height: 84px;
+  padding: 0.5rem 0.75rem;
+  resize: vertical;
 }
 
 .set-actions {

@@ -40,6 +40,11 @@ export function TerminalXtermPanel({
     let term = null;
     let fitAddon = null;
     let resizeObserver = null;
+    let resizeRaf = null;
+    let lastWidth = 0;
+    let lastHeight = 0;
+    let lastCols = 0;
+    let lastRows = 0;
 
     try {
       term = new Terminal({
@@ -88,20 +93,36 @@ export function TerminalXtermPanel({
       queueMicrotask(() => setXtermReady(true));
 
       if (typeof ResizeObserver !== 'undefined') {
-        resizeObserver = new ResizeObserver(() => {
-          try {
-            fitAddon.fit();
-            const cols = term.cols || 100;
-            const rows = term.rows || 28;
-            const ws = wsRef.current;
-            if (ws && ws.readyState === WebSocket.OPEN) {
-              ws.send(JSON.stringify({ type: 'resize', cols, rows }));
-            } else if (session.live) {
-              resizeTerminalSession(session.session_uid, cols, rows).catch(() => {});
+        resizeObserver = new ResizeObserver((entries) => {
+          const entry = entries[0];
+          const rect = entry?.contentRect || container.getBoundingClientRect();
+          const width = Math.round(rect.width);
+          const height = Math.round(rect.height);
+          if (width <= 0 || height <= 0) return;
+          if (width === lastWidth && height === lastHeight) return;
+          lastWidth = width;
+          lastHeight = height;
+
+          if (resizeRaf) window.cancelAnimationFrame(resizeRaf);
+          resizeRaf = window.requestAnimationFrame(() => {
+            resizeRaf = null;
+            try {
+              fitAddon.fit();
+              const cols = term.cols || 100;
+              const rows = term.rows || 28;
+              if (cols === lastCols && rows === lastRows) return;
+              lastCols = cols;
+              lastRows = rows;
+              const ws = wsRef.current;
+              if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({ type: 'resize', cols, rows }));
+              } else if (session.live) {
+                resizeTerminalSession(session.session_uid, cols, rows).catch(() => {});
+              }
+            } catch {
+              // Ignore zero-size DOM resize in background tabs
             }
-          } catch {
-            // Ignore zero-size DOM resize in background tabs
-          }
+          });
         });
         resizeObserver.observe(container);
       }
@@ -117,7 +138,6 @@ export function TerminalXtermPanel({
         if (termRef.current) {
           termRef.current.write(text);
         }
-        // Batch fallback text state updates every ~32ms so heavy PTY output never triggers per-line React re-renders
         pendingFallbackRef.current += text;
         if (!flushTimerRef.current) {
           flushTimerRef.current = window.setTimeout(() => {
@@ -152,6 +172,10 @@ export function TerminalXtermPanel({
     wsRef.current = ws;
 
     return () => {
+      if (resizeRaf) {
+        window.cancelAnimationFrame(resizeRaf);
+        resizeRaf = null;
+      }
       if (flushTimerRef.current) {
         window.clearTimeout(flushTimerRef.current);
         flushTimerRef.current = null;
@@ -215,7 +239,7 @@ export function TerminalXtermPanel({
     >
       <div className="ds-term-pane__header">
         <div className="ds-term-pane__meta">
-          <TerminalIcon size={14} />
+          <TerminalIcon size={14} aria-hidden="true" />
           <span className="ds-term-pane__title">{session.name}</span>
           <Badge variant={session.live ? 'success' : 'neutral'}>{session.status}</Badge>
           <Badge variant="neutral">{session.pty_backend === 'conpty' ? 'ConPTY' : 'Piped'}</Badge>
@@ -225,7 +249,10 @@ export function TerminalXtermPanel({
           </span>
         </div>
         <div className="ds-term-pane__actions">
-          <span className="ds-term-pane__ws">{wsStatus}</span>
+          <span className={`ds-term-ws-pill is-${wsStatus}`}>
+            <span className={`ds-dot ${wsStatus === 'connected' ? 'ds-dot--online' : ''}`} />
+            {wsStatus}
+          </span>
           <Button
             variant="secondary"
             size="sm"
@@ -233,7 +260,7 @@ export function TerminalXtermPanel({
             disabled={!session.live}
             title="Send Ctrl+C Interrupt"
           >
-            <Square size={12} /> Ctrl+C
+            <Square size={11} /> Ctrl+C
           </Button>
           <Button variant="ghost" size="sm" onClick={handleClearDisplay} title="Clear terminal screen">
             <Trash2 size={12} />
@@ -241,25 +268,32 @@ export function TerminalXtermPanel({
         </div>
       </div>
 
-      <div ref={containerRef} className="ds-term-pane__xterm" aria-label={`Terminal ${session.name}`}>
-        {!xtermReady && fallbackLog && (
-          <pre className="ds-term-pane__fallback">{fallbackLog}</pre>
-        )}
+      <div className="ds-term-pane__xterm-wrap">
+        <div ref={containerRef} className="ds-term-pane__xterm" aria-label={`Terminal ${session.name}`}>
+          {!xtermReady && fallbackLog && (
+            <pre className="ds-term-pane__fallback">{fallbackLog}</pre>
+          )}
+        </div>
       </div>
 
       <form className="ds-term-pane__cmdbar" onSubmit={handleRunBar}>
-        <input
-          type="text"
-          className="ds-input ds-term-pane__cmdinput"
-          placeholder={
-            session.live
-              ? 'Send command (recorded in redacted history)...'
-              : 'Session exited — open a new session to run commands'
-          }
-          value={commandInput}
-          onChange={(e) => setCommandInput(e.target.value)}
-          disabled={!session.live}
-        />
+        <div className="ds-term-pane__prompt-wrap">
+          <span className="ds-term-pane__prompt-glyph" aria-hidden="true">
+            &gt;
+          </span>
+          <input
+            type="text"
+            className="ds-input ds-term-pane__cmdinput"
+            placeholder={
+              session.live
+                ? 'Send command (recorded in redacted history)...'
+                : 'Session exited — open a new session to run commands'
+            }
+            value={commandInput}
+            onChange={(e) => setCommandInput(e.target.value)}
+            disabled={!session.live}
+          />
+        </div>
         <Button type="submit" variant="primary" size="sm" disabled={!session.live || !commandInput.trim()}>
           <Play size={12} /> Run
         </Button>

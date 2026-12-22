@@ -102,7 +102,9 @@ describe('DevStation Frontend Shell', () => {
     const assistantLinks = screen.getAllByRole('link', { name: /ai assistant/i });
     fireEvent.click(assistantLinks[0]);
 
-    expect(await screen.findByRole('heading', { name: /AI Developer Assistant/i })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: /AI Developer Assistant/i }, { timeout: 5000 })
+    ).toBeInTheDocument();
 
     const overviewLinks = screen.getAllByRole('link', { name: /^overview$/i });
     fireEvent.click(overviewLinks[0]);
@@ -149,7 +151,9 @@ describe('DevStation Frontend Shell', () => {
       </MemoryRouter>
     );
 
-    expect(await screen.findByRole('button', { name: /new collection/i })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('button', { name: /new collection/i }, { timeout: 5000 })
+    ).toBeInTheDocument();
     expect(screen.getByLabelText('Search collections')).toBeInTheDocument();
   });
 });

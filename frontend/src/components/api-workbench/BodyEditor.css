@@ -121,6 +121,12 @@
   align-items: center;
 }
 
+.ds-body-multipart__row > .ds-btn:last-child {
+  width: 32px;
+  min-width: 32px;
+  padding: 0;
+}
+
 .ds-body-multipart__type {
   display: inline-flex;
   align-items: center;
