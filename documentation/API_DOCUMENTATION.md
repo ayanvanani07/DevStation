@@ -258,7 +258,46 @@ Returns service version, API/WebSocket prefixes, and runtime platform metadata.
 
 ---
 
-## 9. WebSocket Endpoints
+## 9. Docker & DevOps Management Endpoints (Phase 9)
+
+| Method | Path | Description |
+|---|---|---|
+| `GET` | `/api/v1/docker/status` | Detect Docker CLI, Engine daemon state (`running`, `daemon_stopped`, `not_installed`, `permission_denied`, `connection_failed`), Compose availability, and active context |
+| `GET` | `/api/v1/docker/info` | Retrieve live `docker info` host/OS/storage metadata when daemon is reachable |
+| `GET` | `/api/v1/docker/contexts` | List configured Docker contexts |
+| `POST` | `/api/v1/docker/contexts/switch` | Switch Docker CLI context (requires `confirm_context_switch: true`) |
+| `GET` | `/api/v1/docker/activity` | List recent Docker & Compose audit log entries |
+| `GET` | `/api/v1/docker/containers` | List containers (`?all=true|false`) |
+| `GET` | `/api/v1/docker/containers/{container_id}` | Inspect container state, ports, mounts, networks, and redacted env names |
+| `POST` | `/api/v1/docker/containers/{container_id}/start` | Start a stopped container |
+| `POST` | `/api/v1/docker/containers/{container_id}/stop` | Stop a running container |
+| `POST` | `/api/v1/docker/containers/{container_id}/restart` | Restart a container |
+| `POST` | `/api/v1/docker/containers/{container_id}/pause` | Pause a running container |
+| `POST` | `/api/v1/docker/containers/{container_id}/unpause` | Unpause a paused container |
+| `DELETE` | `/api/v1/docker/containers/{container_id}` | Remove a container (requires `confirm_remove: true` and `force: true` for running containers) |
+| `GET` | `/api/v1/docker/containers/{container_id}/logs` | Retrieve bounded container stdout/stderr logs (`?tail=10..2000`) |
+| `GET` | `/api/v1/docker/containers/{container_id}/stats` | Retrieve live `docker stats --no-stream` CPU, memory, net I/O, and block I/O metrics |
+| `POST` | `/api/v1/docker/containers/{container_id}/exec` | Execute an explicit command inside a running container using an allowlisted shell (`sh`, `ash`, `bash`, `pwsh`) |
+| `GET` | `/api/v1/docker/images` | List local Docker images |
+| `GET` | `/api/v1/docker/images/{image_id}` | Inspect image layers, tags, size, and referencing containers |
+| `POST` | `/api/v1/docker/images/pull` | Pull an image tag (`image`) |
+| `DELETE` | `/api/v1/docker/images/{image_id}` | Remove an image after checking container references (requires `confirm_remove: true`) |
+| `GET` | `/api/v1/docker/volumes` | List Docker volumes |
+| `GET` | `/api/v1/docker/volumes/{volume_name}` | Inspect volume mountpoint and attached containers |
+| `POST` | `/api/v1/docker/volumes` | Create a named Docker volume |
+| `DELETE` | `/api/v1/docker/volumes/{volume_name}` | Permanently remove a volume (requires `confirm_permanent_data_loss: true`) |
+| `GET` | `/api/v1/docker/networks` | List Docker networks |
+| `GET` | `/api/v1/docker/networks/{network_id}` | Inspect network driver, IPAM subnets/gateways, and connected containers |
+| `POST` | `/api/v1/docker/networks` | Create a Docker network (`bridge`, `overlay`, `macvlan`, `ipvlan`) |
+| `DELETE` | `/api/v1/docker/networks/{network_id}` | Remove a network after inspecting connected containers (requires `confirm_remove: true`) |
+| `GET` | `/api/v1/docker/compose/projects` | Discover Compose configs (`compose.yaml`, `compose.yml`, `docker-compose.yaml`, `docker-compose.yml`) inside registered DevStation project roots |
+| `GET` | `/api/v1/docker/compose/projects/{project_id}` | Inspect validated `docker compose config` and `docker compose ps` status |
+| `POST` | `/api/v1/docker/compose/projects/{project_id}/{operation}` | Execute a Compose lifecycle action (`up`, `down`, `start`, `stop`, `restart`, `pull`, `build`) with confirmation on `up`/`down` |
+| `GET` | `/api/v1/docker/compose/projects/{project_id}/logs` | Retrieve bounded Compose project/service logs |
+
+---
+
+## 10. WebSocket Endpoints
 
 ### `WS /ws/v1/events`
 Local event channel for real-time agent state updates.

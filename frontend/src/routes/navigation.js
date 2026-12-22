@@ -134,8 +134,8 @@ export const NAVIGATION_SECTIONS = [
         path: '/docker',
         icon: Box,
         phase: 9,
-        implemented: false,
-        description: 'Inspect containers, images, Compose projects, and runtime logs.',
+        implemented: true,
+        description: 'Inspect containers, images, volumes, networks, Compose projects, and logs.',
       },
       {
         id: 'testing',
@@ -241,6 +241,9 @@ export function findNavItemByPath(pathname) {
   }
   if (pathname.startsWith('/hosting') || pathname.startsWith('/deployments')) {
     return ALL_NAV_ITEMS.find((item) => item.id === 'hosting') || ALL_NAV_ITEMS[0];
+  }
+  if (pathname.startsWith('/docker')) {
+    return ALL_NAV_ITEMS.find((item) => item.id === 'docker') || ALL_NAV_ITEMS[0];
   }
   return ALL_NAV_ITEMS[0];
 }

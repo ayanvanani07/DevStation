@@ -60,7 +60,14 @@ Security controls enforced from Phase 1 onward:
    - Require explicit confirmation (`409` -> `confirm_deploy: true` / `confirm_cancel: true` / `confirm_provider_update: true` / `confirm_replace: true`) for deployments, cancellations, remote config mutations, and env-var replacements.
    - Never auto-deploy on registration, never auto-sync local `.env` files, and never delete remote sites/accounts when removing local associations.
 
-12. **Future Phase Controls**
+12. **Docker & DevOps Safeguards (Phase 9)**
+   - Execute Docker and Docker Compose CLI operations strictly via `subprocess.run(..., shell=False)` with validated identifier regexes, allowlisted exec shells (`sh`, `ash`, `bash`, `pwsh`), execution timeouts, and bounded log output.
+   - Never auto-start Docker Desktop, never silently switch active Docker contexts, and never expose unrestricted host shell access through container exec.
+   - Redact sensitive container environment variable values by default (`is_sensitive_key`) and never expose arbitrary host filesystem browsing through volume mountpoint metadata.
+   - Discover Compose files read-only inside registered DevStation project roots (`compose.yaml`, `compose.yml`, `docker-compose.yaml`, `docker-compose.yml`) without automatically executing or pulling services.
+   - Require explicit confirmation (`409` -> confirmation flags) before context switching, container removal / force-removal, image removal, permanent volume deletion, network removal, and `docker compose up` / `down`.
+
+13. **Future Phase Controls**
    - Restrict filesystem operations to user-approved project roots with path traversal validation.
    - Never expose arbitrary shell execution endpoints to the renderer.
    - Never execute project scripts automatically during project discovery.

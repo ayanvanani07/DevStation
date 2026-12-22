@@ -1,0 +1,18 @@
+.ds-docker-images {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.ds-docker-pull-form {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.ds-docker-layer-cmd {
+  max-width: 440px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+}

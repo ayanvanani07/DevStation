@@ -9,6 +9,13 @@ import { ImportExportPage } from './pages/APIWorkbench/ImportExport';
 import { DatabasesDashboardPage } from './pages/Databases/DatabasesDashboard';
 import { DatabaseWorkspacePage } from './pages/Databases/DatabaseWorkspace';
 import { EnvironmentPage } from './pages/Environment/Environment';
+import { ComposePage } from './pages/Docker/Compose';
+import { ContainerDetailPage } from './pages/Docker/ContainerDetail';
+import { ContainersPage } from './pages/Docker/Containers';
+import { DockerDashboardPage } from './pages/Docker/DockerDashboard';
+import { ImagesPage } from './pages/Docker/Images';
+import { NetworksPage } from './pages/Docker/Networks';
+import { VolumesPage } from './pages/Docker/Volumes';
 import { DeploymentDetailPage } from './pages/Hosting/DeploymentDetail';
 import { DeploymentsPage } from './pages/Hosting/Deployments';
 import { HostedProjectDetailPage } from './pages/Hosting/HostedProjectDetail';
@@ -40,7 +47,8 @@ export function DevStationRoutes({ agentState }) {
       item.path !== '/git' &&
       item.path !== '/api-workbench' &&
       item.path !== '/databases' &&
-      item.path !== '/hosting'
+      item.path !== '/hosting' &&
+      item.path !== '/docker'
   );
 
   return (
@@ -77,6 +85,14 @@ export function DevStationRoutes({ agentState }) {
         <Route path="/hosting/deployments" element={<DeploymentsPage />} />
         <Route path="/hosting/deployments/:deploymentId" element={<DeploymentDetailPage />} />
         <Route path="/deployments" element={<Navigate to="/hosting" replace />} />
+        <Route path="/docker" element={<DockerDashboardPage />} />
+        <Route path="/docker/containers" element={<ContainersPage />} />
+        <Route path="/docker/containers/:containerId" element={<ContainerDetailPage />} />
+        <Route path="/docker/images" element={<ImagesPage />} />
+        <Route path="/docker/volumes" element={<VolumesPage />} />
+        <Route path="/docker/networks" element={<NetworksPage />} />
+        <Route path="/docker/compose" element={<ComposePage />} />
+        <Route path="/docker/compose/:projectId" element={<ComposePage />} />
         {plannedItems.map((item) => (
           <Route
             key={item.id}

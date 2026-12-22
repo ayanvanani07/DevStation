@@ -1,5 +1,16 @@
 # Changelog
 
+## [Phase 9] - 2026-12-22 — Docker & DevOps Management
+
+### Added
+- **Docker CLI & Compose Adapters (`agent/src/integrations/docker/`):** Implemented controlled `subprocess.run(..., shell=False)` integrations (`base.py`, `client.py`, `environment.py`, `container_adapter.py`, `image_adapter.py`, `volume_adapter.py`, `network_adapter.py`, `compose_adapter.py`) with identifier validation, sensitive container env redaction, Windows named-pipe daemon status classification, and read-only Compose file discovery.
+- **Backend Services & API (`agent/src/`):** Added `/api/v1/docker/*` routes (`docker.py`), schemas (`docker_schema.py`), and seven services (`docker_environment_service`, `docker_container_service`, `docker_stats_service`, `docker_image_service`, `docker_volume_service`, `docker_network_service`, `docker_compose_service`) with explicit `409` confirmation guards and `activity_logs` auditing.
+- **Frontend (`frontend/src/`):** Implemented `/docker`, `/docker/containers`, `/docker/containers/:containerId`, `/docker/images`, `/docker/volumes`, `/docker/networks`, `/docker/compose`, and `/docker/compose/:projectId` (`DockerDashboardPage`, `ContainersPage`, `ContainerDetailPage`, `ImagesPage`, `VolumesPage`, `NetworksPage`, `ComposePage`, `DockerNav`, and `dockerService.js`).
+- **Tests & Docs:** Added `agent/tests/test_docker.py`, `frontend/src/test/Docker.test.jsx`, and `documentation/PHASE_9_DOCKER_DEVOPS.md`, and updated architecture, API, security, roadmap, and testing documentation.
+
+### Fixed
+- Fixed `<Card action={...}>` prop naming across Phase 9 Docker pages (`Compose`, `ContainerDetail`, `Containers`, `DockerDashboard`, `Images`) so card header controls render and function properly.
+
 ## [Phase 8] - 2026-12-22 — Hosting & Deployment Management
 
 ### Added

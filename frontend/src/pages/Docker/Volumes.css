@@ -1,0 +1,13 @@
+.ds-docker-volumes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.ds-docker-mount {
+  max-width: 360px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+}

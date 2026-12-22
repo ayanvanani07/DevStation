@@ -1,0 +1,24 @@
+.ds-docker-compose {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.ds-docker-compose__layout {
+  display: grid;
+  grid-template-columns: 340px minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.ds-docker-compose__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+@media (max-width: 1000px) {
+  .ds-docker-compose__layout {
+    grid-template-columns: 1fr;
+  }
+}

@@ -52,6 +52,12 @@
   - DPAPI token storage, token redaction on expired `401` errors, rate-limit `429` handling, and non-duplicating sync/import (`MockTransport` against Vercel and GitHub Pages REST API schemas)
   - Confirmation guards (`409`) on deployment triggers, remote config updates, and env-var value replacements, plus explicit `501` handling for unsupported GitHub Pages cancel/logs/env-vars actions
 
+- **Phase 9 Coverage (`test_docker.py`):**
+  - Live non-destructive `docker status` diagnostic check verifying real Windows 11 Docker CLI discovery and honest `daemon_stopped` / `running` / `not_installed` state without starting Docker Desktop or mutating resources
+  - Identifier validation (rejecting shell/flag injection and invalid image/exec shell values), subprocess timeout mapping (`504`), and sensitive environment variable masking
+  - `daemon_stopped` `503` reporting across container/image/volume/network operations and context switch `409` confirmation gating
+  - Mocked CLI integration tests covering container lifecycle (`start`/`stop`/`restart`/`pause`/`unpause`/force-remove confirmation), bounded logs, real stats parsing, in-container exec, image pull/inspect/remove, volume permanent data-loss confirmation, network IPAM inspection/removal, and Compose discovery, validation, `up`/`down` confirmation, and logs
+
 ### Frontend (`frontend/src/test/`)
 - **Framework:** `vitest` + `@testing-library/react` + `@testing-library/jest-dom` + `jsdom`
 - **Phase 1–5 Coverage:**
@@ -63,6 +69,7 @@
   - `APIWorkbenchPage`, `CollectionsPage`, `EnvironmentsPage`, `HistoryPage`, and `ImportExportPage` rendering, request editing, execution/error states, secret masking, clear-history confirmation, and import preview (`APIWorkbench.test.jsx`)
   - `DatabasesDashboardPage` and `DatabaseWorkspacePage` rendering, test-before-save workflow, explorer inspection, non-auto-executing saved query load, SQL execution + NULL/pagination display, and destructive confirmation dialog (`Databases.test.jsx`)
   - `HostingDashboardPage`, `HostingProvidersPage`, `HostedProjectsPage`, `HostedProjectDetailPage`, `DeploymentsPage`, and `DeploymentDetailPage` rendering, explicit deployment confirmation modal, error states, and disabled unsupported provider actions (`Hosting.test.jsx`)
+  - `DockerDashboardPage`, `ContainersPage`, `ContainerDetailPage`, `ImagesPage`, `VolumesPage`, `NetworksPage`, and `ComposePage` rendering, context switch confirmation, running-container force-remove confirmation, redacted env vars, logs/stats/exec terminal, volume permanent deletion confirmation, and Compose `up` confirmation workflow (`Docker.test.jsx`)
 
 ### Desktop & End-to-End Verification
 - Verify `npm run lint` and `npm run build` succeed with zero errors.
