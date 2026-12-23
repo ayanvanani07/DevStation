@@ -87,6 +87,13 @@ from src.models.terminal_server import (
     TerminalProfile,
     TerminalSession,
 )
+from src.models.universal_system import (
+    CapabilityAssessmentRecord,
+    PlatformAdapterStatus,
+    ReleaseChannelPreference,
+    ReleaseNoteEntry,
+    SystemProfile,
+)
 from src.models.workspace import Workspace, WorkspaceProject
 
 __all__ = [
@@ -123,6 +130,7 @@ __all__ = [
     "AutomationTrigger",
     "AutomationVariable",
     "AutomationWorkflow",
+    "CapabilityAssessmentRecord",
     "CodeSnippet",
     "CommandPreset",
     "CoverageReport",
@@ -142,11 +150,14 @@ __all__ = [
     "PairedDevice",
     "PairedSession",
     "PairingChallenge",
+    "PlatformAdapterStatus",
     "Project",
     "ProjectTechnology",
     "QualityExecution",
     "QualityFinding",
     "QualityProfile",
+    "ReleaseChannelPreference",
+    "ReleaseNoteEntry",
     "SavedQuery",
     "Repository",
     "ServerGroup",
@@ -154,6 +165,7 @@ __all__ = [
     "ServerLogMetadata",
     "SystemBackupRecord",
     "SystemMetricSnapshot",
+    "SystemProfile",
     "TerminalCommandHistory",
     "TerminalProfile",
     "TerminalSession",

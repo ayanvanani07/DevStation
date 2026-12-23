@@ -1,6 +1,7 @@
 import { motion } from 'motion/react';
 import { PanelLeftClose, PanelLeftOpen, TerminalSquare } from 'lucide-react';
 import { Link, NavLink } from 'react-router-dom';
+import { APP_VERSION } from '../../constants/version';
 import { TRANSITIONS, useMotionPreference } from '../../motion';
 import { NAVIGATION_SECTIONS } from '../../routes/navigation';
 import './Sidebar.css';
@@ -112,14 +113,14 @@ export function Sidebar({ collapsed, onToggle, onNavigate, isMobileDrawer = fals
         {!isCompact ? (
           <>
             <span className="ds-sidebar__footer-label">DevStation</span>
-            <span className="ds-sidebar__version mono">v1.0.0-rc.1</span>
+            <span className="ds-sidebar__version mono">v{APP_VERSION}</span>
           </>
         ) : (
           <span
             className="ds-sidebar__version mono"
-            title="DevStation v1.0.0-rc.1"
+            title={`DevStation v${APP_VERSION}`}
           >
-            1.0
+            {APP_VERSION.split('.').slice(0, 2).join('.')}
           </span>
         )}
       </div>

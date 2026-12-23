@@ -262,6 +262,8 @@ def resolve_required_policy(method: str, path: str) -> Tuple[bool, Optional[str]
     if norm_path.startswith("/api/v1/system/backups"):
         # Read-only status/listing can be checked only on desktop; restore/create strictly desktop-only
         return False, None, True
+    if norm_path.startswith("/api/v1/system/updates/channel") and upper_method not in {"GET", "HEAD"}:
+        return False, None, True
     if norm_path.endswith("/open-folder") or norm_path.endswith("/open-editor"):
         return False, None, True
 
@@ -269,7 +271,18 @@ def resolve_required_policy(method: str, path: str) -> Tuple[bool, Optional[str]
     if norm_path.startswith("/api/v1/auth/session"):
         return False, None, False
 
-    if norm_path.startswith("/api/v1/system/diagnostics") or norm_path.startswith("/api/v1/system/updates"):
+    if (
+        norm_path.startswith("/api/v1/system/diagnostics")
+        or norm_path.startswith("/api/v1/system/updates")
+        or norm_path in {
+            "/api/v1/system/platform",
+            "/api/v1/system/adapters",
+            "/api/v1/system/capabilities",
+            "/api/v1/system/version",
+            "/api/v1/system/compatibility",
+            "/api/v1/system/release-notes",
+        }
+    ):
         return False, "system.read", False
 
     if norm_path.startswith("/api/v1/environment"):

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Activity,
   AlertTriangle,
@@ -1144,6 +1145,21 @@ export function SettingsPage({ agentState }) {
                   <UploadCloud size={16} className="set-callout__icon" aria-hidden="true" />
                   <span>{updateInfo.message}</span>
                 </div>
+
+                {updateInfo.platform_family && (
+                  <div className="set-row">
+                    <div className="set-row__info">
+                      <span className="set-row-title">Target &amp; Migration Gate</span>
+                      <span className="set-row-meta set-mono">
+                        {updateInfo.platform_family}/{updateInfo.architecture} · signature:{' '}
+                        {updateInfo.signature_status || 'unconfigured'}
+                      </span>
+                    </div>
+                    <Link to="/system/versions" className="ds-btn ds-btn--secondary ds-btn--sm">
+                      Open Version &amp; Channel Manager
+                    </Link>
+                  </div>
+                )}
 
                 {(updateInfo.manual_upgrade_steps || []).length > 0 && (
                   <div className="set-list">

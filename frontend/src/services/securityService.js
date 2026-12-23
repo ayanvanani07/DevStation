@@ -65,4 +65,6 @@ export const securityService = {
   checkIntegrity: () => call(async () => (await apiClient.get('/system/integrity')).data),
   getDiagnostics: () => call(async () => (await apiClient.get('/system/diagnostics', { timeout: 10000 })).data),
   checkUpdates: () => call(async () => (await apiClient.get('/system/updates', { timeout: 10000 })).data),
+  updateReleaseChannel: (payload) =>
+    call(async () => (await apiClient.put('/system/updates/channel', payload)).data),
 };

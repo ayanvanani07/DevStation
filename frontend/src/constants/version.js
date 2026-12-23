@@ -1,0 +1,10 @@
+/* global __DEVSTATION_VERSION__, __DEVSTATION_API_VERSION__, __DEVSTATION_SCHEMA_VERSION__ */
+
+export const APP_VERSION =
+  typeof __DEVSTATION_VERSION__ !== 'undefined' ? __DEVSTATION_VERSION__ : '1.0.0-rc.1';
+
+export const EXPECTED_API_VERSION =
+  typeof __DEVSTATION_API_VERSION__ !== 'undefined' ? __DEVSTATION_API_VERSION__ : '1.0.0';
+
+export const EXPECTED_SCHEMA_VERSION =
+  typeof __DEVSTATION_SCHEMA_VERSION__ !== 'undefined' ? __DEVSTATION_SCHEMA_VERSION__ : '0016';

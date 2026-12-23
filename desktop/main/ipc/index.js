@@ -1,9 +1,26 @@
+const fs = require('fs');
+const path = require('path');
 const { app, BrowserWindow, dialog, ipcMain, shell } = require('electron');
 
+function readRootManifestVersion() {
+  try {
+    const manifestPath = path.resolve(__dirname, '..', '..', '..', 'version.json');
+    if (fs.existsSync(manifestPath)) {
+      return JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+    }
+  } catch {
+    // Non-fatal fallback
+  }
+  return {};
+}
+
 function registerIpcHandlers(agentManager) {
+  const manifest = readRootManifestVersion();
   ipcMain.handle('devstation:app:info', () => ({
     name: app.getName() || 'DevStation',
-    version: app.getVersion() || '1.0.0-rc.1',
+    version: app.getVersion() || manifest.version || '1.0.0-rc.1',
+    apiVersion: manifest.apiVersion || '1.0.0',
+    schemaVersion: manifest.schemaVersion || '0016',
     platform: process.platform,
     arch: process.arch,
     electronVersion: process.versions.electron,

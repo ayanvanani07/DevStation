@@ -67,6 +67,17 @@ def build_agent() -> None:
     if spec_file.exists():
         spec_file.unlink()
 
+    data_sep = os.pathsep
+    agent_version_file = AGENT_DIR / "version.json"
+    add_data_args = [
+        "--add-data",
+        f"{AGENT_DIR / 'alembic.ini'}{data_sep}.",
+        "--add-data",
+        f"{AGENT_DIR / 'alembic'}{data_sep}alembic",
+    ]
+    if agent_version_file.is_file():
+        add_data_args.extend(["--add-data", f"{agent_version_file}{data_sep}."])
+
     cmd = [
         sys.executable,
         "-m",
@@ -86,10 +97,7 @@ def build_agent() -> None:
         str(work_dir),
         "--specpath",
         str(AGENT_DIR),
-        "--add-data",
-        f"{AGENT_DIR / 'alembic.ini'};.",
-        "--add-data",
-        f"{AGENT_DIR / 'alembic'};alembic",
+        *add_data_args,
         "--collect-submodules",
         "src",
         "--collect-submodules",
@@ -114,7 +122,8 @@ def build_agent() -> None:
     ]
     print("Running PyInstaller build:", " ".join(cmd))
     subprocess.run(cmd, check=True, cwd=str(ROOT))
-    exe = dist_dir / "devstation-agent" / "devstation-agent.exe"
+    exe_name = "devstation-agent.exe" if sys.platform == "win32" else "devstation-agent"
+    exe = dist_dir / "devstation-agent" / exe_name
     if not exe.exists():
         raise FileNotFoundError(f"Expected bundled executable missing: {exe}")
     print(f"Standalone agent built successfully: {exe} ({exe.stat().st_size} bytes)")

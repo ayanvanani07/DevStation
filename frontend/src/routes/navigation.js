@@ -16,6 +16,7 @@ import {
   Play,
   Send,
   Settings,
+  ShieldCheck,
   Terminal,
   Wrench,
   Workflow,
@@ -207,6 +208,15 @@ export const NAVIGATION_SECTIONS = [
         description: 'Review operations history, warnings, and system notifications.',
       },
       {
+        id: 'system-platform',
+        label: 'Platform & Version',
+        path: '/system',
+        icon: ShieldCheck,
+        phase: 15,
+        implemented: true,
+        description: 'Cross-platform adapters, system capability matrix, build metadata, and version governance.',
+      },
+      {
         id: 'settings',
         label: 'Settings',
         path: '/settings',
@@ -278,6 +288,9 @@ export function findNavItemByPath(pathname) {
   }
   if (pathname.startsWith('/monitoring')) {
     return ALL_NAV_ITEMS.find((item) => item.id === 'monitoring') || ALL_NAV_ITEMS[0];
+  }
+  if (pathname.startsWith('/system')) {
+    return ALL_NAV_ITEMS.find((item) => item.id === 'system-platform') || ALL_NAV_ITEMS[0];
   }
   if (pathname.startsWith('/settings')) {
     return ALL_NAV_ITEMS.find((item) => item.id === 'settings') || ALL_NAV_ITEMS[0];

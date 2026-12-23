@@ -1,9 +1,10 @@
 """Application configuration for the DevStation local FastAPI agent."""
 
 import ipaddress
+import json
 import sys
 from pathlib import Path
-from typing import List, Optional
+from typing import Any, Dict, List, Optional
 from urllib.parse import urlparse
 
 from pydantic import Field
@@ -22,6 +23,26 @@ def resolve_agent_root() -> Path:
     return Path(__file__).resolve().parent
 
 
+def load_version_manifest() -> Dict[str, Any]:
+    """Load the centralized DevStation version manifest cleanly across dev & packaged layouts."""
+    candidates = [
+        resolve_agent_root() / "version.json",
+        resolve_agent_root().parent / "version.json",
+    ]
+    for candidate in candidates:
+        if candidate.is_file():
+            try:
+                data = json.loads(candidate.read_text(encoding="utf-8"))
+                if isinstance(data, dict):
+                    return data
+            except (OSError, json.JSONDecodeError):
+                continue
+    return {}
+
+
+_MANIFEST = load_version_manifest()
+
+
 class Settings(BaseSettings):
     """Typed runtime configuration loaded from environment variables or defaults."""
 
@@ -33,9 +54,9 @@ class Settings(BaseSettings):
     )
 
     app_name: str = "DevStation Agent"
-    app_version: str = "1.0.0-rc.1"
-    api_version: str = "1.0.0"
-    schema_version: str = "0014"
+    app_version: str = _MANIFEST.get("version", "1.0.0-rc.1")
+    api_version: str = _MANIFEST.get("apiVersion", "1.0.0")
+    schema_version: str = _MANIFEST.get("schemaVersion", "0016")
     api_prefix: str = "/api/v1"
     ws_prefix: str = "/ws/v1"
     env: str = "development"

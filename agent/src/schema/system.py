@@ -46,7 +46,11 @@ class VersionResponse(BaseModel):
 
     name: str
     version: str
+    api_version: str = "1.0.0"
+    schema_version: str = "0016"
     api_prefix: str
     ws_prefix: str
     python_version: str
     platform: str
+    platform_family: str = "windows"
+    architecture: str = "x64"

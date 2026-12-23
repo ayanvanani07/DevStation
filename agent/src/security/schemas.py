@@ -188,3 +188,12 @@ class UpdateStatusResponse(BaseModel):
     release_notes: Optional[str] = None
     message: str
     manual_upgrade_steps: List[str] = Field(default_factory=list)
+    preferred_channel: str = "manual"
+    platform_family: str = "windows"
+    architecture: str = "x64"
+    signature_status: str = "unconfigured"
+    asset_name: Optional[str] = None
+    download_url: Optional[str] = None
+    sha256: Optional[str] = None
+    migration_safe: bool = True
+    checked_at: Optional[str] = None

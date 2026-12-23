@@ -17,3 +17,12 @@ export async function fetchAgentVersion() {
     throw new Error(normalizeApiError(error), { cause: error });
   }
 }
+
+export async function fetchAgentCompatibility(params = {}) {
+  try {
+    const response = await apiClient.get('/system/compatibility', { params });
+    return response.data;
+  } catch (error) {
+    throw new Error(normalizeApiError(error), { cause: error });
+  }
+}

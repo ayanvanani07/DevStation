@@ -57,11 +57,19 @@ def get_health_status() -> HealthResponse:
 
 def get_version_info() -> VersionResponse:
     """Return service version and API contract metadata."""
+    from src.system.contracts import normalize_architecture
+    from src.system.registry import get_platform_adapter_registry
+
+    adapter = get_platform_adapter_registry().resolve_active_adapter()
     return VersionResponse(
         name=settings.app_name,
         version=settings.app_version,
+        api_version=settings.api_version,
+        schema_version=settings.schema_version,
         api_prefix=settings.api_prefix,
         ws_prefix=settings.ws_prefix,
         python_version=platform.python_version(),
         platform=platform.platform(),
+        platform_family=adapter.platform_family.value,
+        architecture=normalize_architecture(platform.machine()).value,
     )

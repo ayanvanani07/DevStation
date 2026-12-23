@@ -64,6 +64,9 @@ const QualityProfilesPage = lazyNamed(() => import('./pages/Quality/QualityProfi
 const TestsWorkspacePage = lazyNamed(() => import('./pages/Quality/TestsWorkspace'), 'TestsWorkspacePage');
 const SnippetsManagerPage = lazyNamed(() => import('./pages/Snippets/SnippetsManager'), 'SnippetsManagerPage');
 const SettingsPage = lazyNamed(() => import('./pages/Settings'), 'SettingsPage');
+const SystemOverviewPage = lazyNamed(() => import('./pages/System'), 'SystemOverviewPage');
+const SystemCapabilitiesPage = lazyNamed(() => import('./pages/System'), 'CapabilitiesPage');
+const SystemReleaseInfoPage = lazyNamed(() => import('./pages/System'), 'ReleaseInfoPage');
 const AssistantWorkspacePage = lazyNamed(() => import('./pages/Assistant/AssistantWorkspace'), 'AssistantWorkspacePage');
 const AIProvidersPage = lazyNamed(() => import('./pages/Assistant/ProvidersPage'), 'ProvidersPage');
 const AIHistoryUsagePage = lazyNamed(() => import('./pages/Assistant/HistoryUsagePage'), 'HistoryUsagePage');
@@ -244,6 +247,9 @@ export function DevStationRoutes({ agentState }) {
               <Route path="/assistant/history" element={<AIHistoryUsagePage />} />
               <Route path="/assistant/settings" element={<AssistantSettingsPage />} />
               <Route path="/integrations" element={<AIToolsBrowserMCPPage />} />
+              <Route path="/system" element={<SystemOverviewPage agentState={agentState} />} />
+              <Route path="/system/capabilities" element={<SystemCapabilitiesPage />} />
+              <Route path="/system/versions" element={<SystemReleaseInfoPage agentState={agentState} />} />
               <Route path="/settings" element={<SettingsPage agentState={agentState} />} />
               {plannedItems.map((item) => (
                 <Route

@@ -11,6 +11,8 @@ from urllib.parse import urlparse
 
 import httpx
 
+from config import settings
+
 SUPPORTED_PROVIDERS = {"vercel", "netlify", "github_pages"}
 CANONICAL_STATUSES = {
     "Queued",
@@ -211,7 +213,7 @@ def execute_provider_request(
     req_headers: Dict[str, str] = {
         "Authorization": f"Bearer {token}",
         "Accept": "application/json",
-        "User-Agent": "DevStation/0.1.0",
+        "User-Agent": f"DevStation/{settings.app_version}",
     }
     if headers:
         req_headers.update(headers)

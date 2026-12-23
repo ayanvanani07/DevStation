@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { fetchAgentHealth, fetchAgentVersion } from '../services/agentService';
+import { APP_VERSION, EXPECTED_API_VERSION } from '../constants/version';
+import { fetchAgentCompatibility, fetchAgentHealth, fetchAgentVersion } from '../services/agentService';
 import {
   getAuthSnapshot,
   isDesktopClient,
@@ -11,7 +12,7 @@ import {
 import { securityService } from '../services/securityService';
 import { getLiveConnectionState, subscribeLiveEvents } from './useLiveEvents';
 
-const EXPECTED_APP_VERSION = '1.0.0-rc.1';
+const EXPECTED_APP_VERSION = APP_VERSION;
 
 async function loadAgentSnapshot() {
   let desktopInfo = null;
@@ -57,7 +58,21 @@ async function loadAgentSnapshot() {
     sessionInfo = getAuthSnapshot().sessionInfo;
   }
 
-  return { healthData, versionData, desktopInfo, desktopAgentState, sessionInfo };
+  let compatibility = null;
+  if (typeof fetchAgentCompatibility === 'function') {
+    try {
+      compatibility = await fetchAgentCompatibility({
+        client_version: desktopInfo?.version || EXPECTED_APP_VERSION,
+        client_type: isDesktopClient() ? 'desktop' : 'web',
+        client_platform: desktopInfo?.platform || undefined,
+        expected_api_version: EXPECTED_API_VERSION,
+      });
+    } catch {
+      compatibility = null;
+    }
+  }
+
+  return { healthData, versionData, desktopInfo, desktopAgentState, sessionInfo, compatibility };
 }
 
 export function useAgentStatus() {
@@ -69,6 +84,7 @@ export function useAgentStatus() {
   const [desktopInfo, setDesktopInfo] = useState(null);
   const [desktopAgentState, setDesktopAgentState] = useState(null);
   const [sessionInfo, setLocalSessionInfo] = useState(null);
+  const [compatibility, setCompatibility] = useState(null);
   const [restarting, setRestarting] = useState(false);
   const [liveConnected, setLiveConnected] = useState(getLiveConnectionState);
   const [liveMetrics, setLiveMetrics] = useState(null);
@@ -83,6 +99,7 @@ export function useAgentStatus() {
       setDesktopAgentState(snapshot.desktopAgentState);
     }
     setLocalSessionInfo(snapshot.sessionInfo || null);
+    setCompatibility(snapshot.compatibility || null);
     setError(null);
     setStatus('connected');
     setLastChecked(new Date().toISOString());
@@ -92,6 +109,7 @@ export function useAgentStatus() {
     setHealth(null);
     setVersion(null);
     setLocalSessionInfo(null);
+    setCompatibility(null);
     setError(err instanceof Error ? err.message : 'Failed to connect to local agent.');
     setStatus('error');
     setLastChecked(new Date().toISOString());
@@ -202,12 +220,15 @@ export function useAgentStatus() {
   }, [applyFailure, applySnapshot]);
 
   const versionMismatch =
-    Boolean(version?.version) && version.version !== EXPECTED_APP_VERSION;
+    (compatibility && compatibility.severity === 'incompatible') ||
+    (compatibility && compatibility.severity === 'warn') ||
+    (Boolean(version?.version) && version.version !== EXPECTED_APP_VERSION);
 
   return {
     status,
     health,
     version,
+    compatibility,
     error,
     lastChecked,
     desktopInfo,
