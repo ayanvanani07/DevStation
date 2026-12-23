@@ -10,8 +10,8 @@ DevStation's React + Vite web interface deploys as a static single-page applicat
 ## 1. Repository Hosting Configuration
 
 - Root [`vercel.json`](../vercel.json):
-  - `installCommand`: `npm --prefix frontend ci`
-  - `buildCommand`: `npm --prefix frontend run build:web` (runs `vite build --mode web` with `base: "/"`)
+  - `installCommand`: `if [ -d frontend ]; then cd frontend; fi && npm ci`
+  - `buildCommand`: `if [ -d frontend ]; then cd frontend; fi && npm run build:web` (runs `vite build --mode web` with `base: "/"`)
   - `outputDirectory`: `frontend/dist`
   - SPA fallback rewrite (`/(.*) -> /index.html`) so direct navigation and browser refresh on `/projects`, `/terminal`, `/servers`, `/git`, `/api-workbench`, `/databases`, `/docker`, `/quality`, `/documentation`, `/automation`, `/monitoring`, `/assistant`, `/integrations`, and `/settings` render via `BrowserRouter` without 404s.
   - Security response headers: `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`, `Strict-Transport-Security`, and immutable cache headers (`31536000s`) for hashed `/assets/*`.

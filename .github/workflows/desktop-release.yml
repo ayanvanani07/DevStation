@@ -23,11 +23,16 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Validate release version alignment
+        id: meta
         shell: pwsh
+        env:
+          REF_NAME: ${{ github.ref_name }}
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_TAG: ${{ inputs.tag }}
         run: |
-          $rawTag = "${{ github.ref_name }}"
-          if ("${{ github.event_name }}" -eq "workflow_dispatch") {
-            $rawTag = "${{ inputs.tag }}"
+          $rawTag = $env:REF_NAME
+          if ($env:EVENT_NAME -eq "workflow_dispatch") {
+            $rawTag = $env:INPUT_TAG
           }
           $tagVer = $rawTag.TrimStart('v')
           $pkgVer = (Get-Content package.json -Raw | ConvertFrom-Json).version
@@ -36,9 +41,10 @@ jobs:
             Write-Error "Version mismatch: tag=$tagVer root=$pkgVer frontend=$feVer"
             exit 1
           }
-          echo "VERSION=$pkgVer" >> $env:GITHUB_ENV
-          echo "TAG_NAME=v$pkgVer" >> $env:GITHUB_ENV
-          echo "IS_PRERELEASE=$($pkgVer -match '-')" >> $env:GITHUB_ENV
+          $isPrerelease = if ($pkgVer -match '-') { 'true' } else { 'false' }
+          "version=$pkgVer" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "tag_name=v$pkgVer" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "is_prerelease=$isPrerelease" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
 
       - name: Setup Node.js 22
         uses: actions/setup-node@v4
@@ -56,29 +62,49 @@ jobs:
           cache: pip
           cache-dependency-path: agent/requirements-build.txt
 
-      - name: Install Node & Python build dependencies
-        run: |
-          npm ci
-          npm --prefix frontend ci
-          python -m pip install --upgrade pip
-          pip install -r agent/requirements-build.txt
+      - name: Install root Node dependencies
+        run: npm ci
 
-      - name: Run release gate tests (frontend, backend, desktop security)
-        run: |
-          npm run lint
-          npm --prefix frontend run test
-          pytest agent/tests -v
-          node scripts/test-desktop.js
+      - name: Install frontend Node dependencies
+        working-directory: frontend
+        run: npm ci
 
-      - name: Build production frontend, standalone FastAPI agent, and Windows NSIS installer
+      - name: Upgrade pip
+        run: python -m pip install --upgrade pip
+
+      - name: Install Python build dependencies
+        run: pip install -r agent/requirements-build.txt
+
+      - name: Lint frontend
+        working-directory: frontend
+        run: npm run lint
+
+      - name: Run frontend unit tests
+        working-directory: frontend
+        run: npm run test
+
+      - name: Run FastAPI backend suite
+        run: pytest agent/tests -v
+
+      - name: Run Electron desktop security checks
+        run: node scripts/test-desktop.js
+
+      - name: Build production desktop frontend
+        run: npm run build
+
+      - name: Build standalone FastAPI agent executable
+        run: python scripts/build-agent.py
+
+      - name: Package Windows NSIS installer
         env:
           CSC_LINK: ${{ secrets.CSC_LINK }}
           CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
-        run: |
-          npm run dist:win
+        run: npx electron-builder --win nsis
 
       - name: Verify installer & bundled agent smoke execution
         shell: pwsh
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
         run: |
           $ver = $env:VERSION
           $setupExe = "dist\DevStation Setup $ver.exe"
@@ -86,18 +112,24 @@ jobs:
           if (!(Test-Path $setupExe)) { throw "Missing installer: $setupExe" }
           if (!(Test-Path $agentExe)) { throw "Missing bundled agent: $agentExe" }
 
-          # Smoke-probe bundled devstation-agent.exe cleanly in an isolated temp folder
           $tmpData = Join-Path $env:RUNNER_TEMP "devstation-smoke"
+          New-Item -ItemType Directory -Force -Path $tmpData | Out-Null
+          $stdoutLog = Join-Path $env:RUNNER_TEMP "agent-stdout.log"
+          $stderrLog = Join-Path $env:RUNNER_TEMP "agent-stderr.log"
           $env:DEVSTATION_DATA_DIR = $tmpData
-          $env:DEVSTATION_LOG_DIR = Join-Path $tmpData "logs"
           $env:DEVSTATION_HOST = "127.0.0.1"
           $env:DEVSTATION_PORT = "18765"
           $env:DEVSTATION_ENV = "production"
           $env:DEVSTATION_REQUIRE_AUTH = "true"
-          $proc = Start-Process -FilePath $agentExe -PassThru -WindowStyle Hidden
+          $env:DEVSTATION_DESKTOP_TOKEN = "ci-smoke-token-123456"
+          $proc = Start-Process -FilePath $agentExe -PassThru -WindowStyle Hidden -RedirectStandardOutput $stdoutLog -RedirectStandardError $stderrLog
           try {
             $ok = $false
-            for ($i = 0; $i -lt 30; $i++) {
+            for ($i = 0; $i -lt 40; $i++) {
+              if ($proc.HasExited) {
+                $errText = Get-Content $stderrLog -Raw -ErrorAction SilentlyContinue
+                throw "Bundled agent exited early ($($proc.ExitCode)): $errText"
+              }
               Start-Sleep -Milliseconds 500
               try {
                 $resp = Invoke-RestMethod -Uri "http://127.0.0.1:18765/api/v1/health" -TimeoutSec 2
@@ -105,12 +137,24 @@ jobs:
               } catch {}
             }
             if (-not $ok) { throw "Bundled agent failed smoke health check" }
+
+            $got401 = $false
+            try {
+              Invoke-RestMethod -Uri "http://127.0.0.1:18765/api/v1/projects" -TimeoutSec 2 | Out-Null
+            } catch {
+              if ($_.Exception.Response.StatusCode.value__ -eq 401) { $got401 = $true }
+            }
+            if (-not $got401) { throw "Production mode did not enforce HTTP 401 on unauthenticated /projects" }
           } finally {
             Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
           }
 
       - name: Generate SHA-256 checksums and signing notice
+        id: checksums
         shell: pwsh
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+          CSC_LINK: ${{ secrets.CSC_LINK }}
         run: |
           $ver = $env:VERSION
           $files = @(
@@ -118,36 +162,46 @@ jobs:
             "dist\win-unpacked\DevStation.exe",
             "dist\win-unpacked\resources\agent-bin\devstation-agent.exe"
           )
-          $lines = @()
-          foreach ($f in $files) {
+          $lines = foreach ($f in $files) {
             $h = (Get-FileHash -Path $f -Algorithm SHA256).Hash.ToLower()
-            $lines += "$h  $(Split-Path $f -Leaf)"
+            "$h  $(Split-Path $f -Leaf)"
           }
           $checksumFile = "dist\DevStation-$ver-CHECKSUMS.sha256"
-          $lines | Out-File -FilePath $checksumFile -Encoding utf8
+          $lines | Out-File -FilePath $checksumFile -Encoding ascii
           Get-Content $checksumFile
 
-          if ([string]::IsNullOrWhiteSpace($env:CSC_LINK)) {
-            echo "SIGNING_STATUS=UNSIGNED (No CSC_LINK code signing secret provided; SmartScreen prompt expected.)" >> $env:GITHUB_ENV
+          $signingStatus = if ([string]::IsNullOrWhiteSpace($env:CSC_LINK)) {
+            "UNSIGNED (No CSC_LINK code signing secret provided; SmartScreen prompt expected.)"
           } else {
-            echo "SIGNING_STATUS=SIGNED" >> $env:GITHUB_ENV
+            "SIGNED"
           }
+          "signing_status=$signingStatus" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+      - name: Upload Windows installer artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: devstation-windows-${{ steps.meta.outputs.version }}
+          path: |
+            dist/DevStation Setup ${{ steps.meta.outputs.version }}.exe
+            dist/DevStation Setup ${{ steps.meta.outputs.version }}.exe.blockmap
+            dist/latest.yml
+            dist/DevStation-${{ steps.meta.outputs.version }}-CHECKSUMS.sha256
 
       - name: Publish GitHub Release
-        if: github.event_name == 'push'
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ env.TAG_NAME }}
-          prerelease: ${{ env.IS_PRERELEASE == 'True' }}
-          name: "DevStation ${{ env.TAG_NAME }}"
+          tag_name: ${{ steps.meta.outputs.tag_name }}
+          prerelease: ${{ steps.meta.outputs.is_prerelease == 'true' }}
+          name: "DevStation ${{ steps.meta.outputs.tag_name }}"
           body: |
             Automated Windows release artifact built cleanly from `${{ github.sha }}`.
 
-            **Signing status:** ${{ env.SIGNING_STATUS }}
+            **Signing status:** ${{ steps.checksums.outputs.signing_status }}
 
-            Verify integrity against `DevStation-${{ env.VERSION }}-CHECKSUMS.sha256` before installation.
+            Verify integrity against `DevStation-${{ steps.meta.outputs.version }}-CHECKSUMS.sha256` before installation.
           files: |
-            dist/DevStation Setup ${{ env.VERSION }}.exe
-            dist/DevStation Setup ${{ env.VERSION }}.exe.blockmap
+            dist/DevStation Setup ${{ steps.meta.outputs.version }}.exe
+            dist/DevStation Setup ${{ steps.meta.outputs.version }}.exe.blockmap
             dist/latest.yml
-            dist/DevStation-${{ env.VERSION }}-CHECKSUMS.sha256
+            dist/DevStation-${{ steps.meta.outputs.version }}-CHECKSUMS.sha256

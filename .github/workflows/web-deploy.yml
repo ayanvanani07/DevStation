@@ -44,13 +44,20 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
 
       - name: Install frontend dependencies
-        run: npm --prefix frontend ci
+        working-directory: frontend
+        run: npm ci
 
-      - name: Lint, test & compile web bundle
-        run: |
-          npm --prefix frontend run lint
-          npm --prefix frontend run test
-          npm --prefix frontend run build:web
+      - name: Lint frontend
+        working-directory: frontend
+        run: npm run lint
+
+      - name: Run frontend unit tests
+        working-directory: frontend
+        run: npm run test
+
+      - name: Compile web bundle
+        working-directory: frontend
+        run: npm run build:web
 
   deploy-preview:
     name: Deploy Vercel Preview
@@ -62,24 +69,38 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Verify Vercel secrets are configured
+      - name: Check Vercel deployment secrets
+        id: secrets_check
         shell: bash
         env:
+          EVENT_NAME: ${{ github.event_name }}
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
         run: |
           if [ -z "$VERCEL_TOKEN" ] || [ -z "$VERCEL_ORG_ID" ] || [ -z "$VERCEL_PROJECT_ID" ]; then
-            echo "::error::Missing required GitHub secrets: VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID."
-            exit 1
+            if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+              echo "::error::Missing required GitHub Repository secrets: VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID."
+              exit 1
+            fi
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Skipping Vercel Preview deploy because VERCEL_TOKEN, VERCEL_ORG_ID, or VERCEL_PROJECT_ID are not configured in GitHub Secrets."
+            {
+              echo "### Vercel Preview Deploy Skipped"
+              echo "Add \`VERCEL_TOKEN\`, \`VERCEL_ORG_ID\`, and \`VERCEL_PROJECT_ID\` under **Settings -> Secrets and variables -> Actions -> Repository secrets** to enable automated deploys."
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
           fi
+          echo "configured=true" >> "$GITHUB_OUTPUT"
 
       - name: Setup Node.js 22 & deploy preview
+        if: steps.secrets_check.outputs.configured == 'true'
         uses: actions/setup-node@v4
         with:
           node-version: '22'
 
       - name: Deploy Preview via Vercel CLI
+        if: steps.secrets_check.outputs.configured == 'true'
         shell: bash
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
@@ -90,7 +111,7 @@ jobs:
           vercel pull --yes --environment=preview --token="$VERCEL_TOKEN"
           vercel build --token="$VERCEL_TOKEN"
           DEPLOY_URL=$(vercel deploy --prebuilt --token="$VERCEL_TOKEN")
-          echo "Preview deployed: $DEPLOY_URL"
+          echo "Preview deployed: $DEPLOY_URL" >> "$GITHUB_STEP_SUMMARY"
 
   deploy-production:
     name: Deploy Vercel Production
@@ -102,24 +123,38 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Verify Vercel secrets are configured
+      - name: Check Vercel deployment secrets
+        id: secrets_check
         shell: bash
         env:
+          EVENT_NAME: ${{ github.event_name }}
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
         run: |
           if [ -z "$VERCEL_TOKEN" ] || [ -z "$VERCEL_ORG_ID" ] || [ -z "$VERCEL_PROJECT_ID" ]; then
-            echo "::error::Missing required GitHub secrets: VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID."
-            exit 1
+            if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+              echo "::error::Missing required GitHub Repository secrets: VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID."
+              exit 1
+            fi
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Skipping Vercel Production CLI deploy because VERCEL_TOKEN, VERCEL_ORG_ID, or VERCEL_PROJECT_ID are not configured in GitHub Secrets."
+            {
+              echo "### Vercel Production Deploy Skipped"
+              echo "Add \`VERCEL_TOKEN\`, \`VERCEL_ORG_ID\`, and \`VERCEL_PROJECT_ID\` under **Settings -> Secrets and variables -> Actions -> Repository secrets** (or use Vercel's native GitHub integration) to publish production builds."
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
           fi
+          echo "configured=true" >> "$GITHUB_OUTPUT"
 
-      - name: Setup Node.js 22
+      - name: Setup Node.js 22 & deploy production
+        if: steps.secrets_check.outputs.configured == 'true'
         uses: actions/setup-node@v4
         with:
           node-version: '22'
 
       - name: Deploy Production via Vercel CLI
+        if: steps.secrets_check.outputs.configured == 'true'
         shell: bash
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
@@ -130,4 +165,4 @@ jobs:
           vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
           vercel build --prod --token="$VERCEL_TOKEN"
           DEPLOY_URL=$(vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN")
-          echo "Production deployed: $DEPLOY_URL"
+          echo "Production deployed: $DEPLOY_URL" >> "$GITHUB_STEP_SUMMARY"

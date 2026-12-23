@@ -34,28 +34,34 @@ jobs:
         run: npm ci
 
       - name: Install frontend dependencies cleanly
-        run: npm --prefix frontend ci
+        working-directory: frontend
+        run: npm ci
 
       - name: Lint frontend
-        run: npm --prefix frontend run lint
+        working-directory: frontend
+        run: npm run lint
 
       - name: Run frontend unit tests (Vitest)
-        run: npm --prefix frontend run test -- --reporter=default --reporter=junit --outputFile=frontend-junit.xml
+        working-directory: frontend
+        run: npm run test -- --reporter=default --reporter=junit --outputFile=frontend-junit.xml
 
       - name: Verify Electron desktop build (base ./)
-        run: npm --prefix frontend run build
+        working-directory: frontend
+        run: npm run build
 
       - name: Verify Web hosting build (base /)
-        run: npm --prefix frontend run build:web
+        working-directory: frontend
+        run: npm run build:web
 
       - name: Verify Web build embeds no hardcoded localhost production leaks when configured
+        working-directory: frontend
         env:
           VITE_AGENT_API_URL: https://agent.devstation.example.com
           VITE_CLIENT_MODE: web
         run: |
-          npm --prefix frontend run build:web
-          test -f frontend/dist/index.html
-          grep -q 'src="/assets/' frontend/dist/index.html
+          npm run build:web
+          test -f dist/index.html
+          grep -q 'src="/assets/' dist/index.html
 
       - name: Run desktop shell security tests
         run: node scripts/test-desktop.js
@@ -83,15 +89,18 @@ jobs:
           cache-dependency-path: agent/requirements.txt
 
       - name: Install backend dependencies
+        shell: pwsh
         run: |
           python -m pip install --upgrade pip
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           pip install -r agent/requirements.txt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           pip check
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Run FastAPI backend & integration tests
         shell: pwsh
-        run: |
-          pytest agent/tests -v --junitxml=agent-junit.xml
+        run: pytest agent/tests -v --junitxml=agent-junit.xml
 
       - name: Upload backend test report
         if: always()
@@ -122,12 +131,24 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.13'
+          cache: pip
+          cache-dependency-path: agent/requirements-build.txt
 
-      - name: Install dependencies
-        run: |
-          npm ci
-          npm --prefix frontend ci
-          python -m pip install -r agent/requirements-build.txt
+      - name: Install root Node dependencies
+        run: npm ci
 
-      - name: Validate standalone agent + unpacked Electron build
-        run: npm run pack:desktop
+      - name: Install frontend Node dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Install Python build dependencies
+        run: python -m pip install -r agent/requirements-build.txt
+
+      - name: Build frontend desktop assets
+        run: npm run build
+
+      - name: Build standalone FastAPI agent binary
+        run: python scripts/build-agent.py
+
+      - name: Validate unpacked Electron package
+        run: npx electron-builder --dir
