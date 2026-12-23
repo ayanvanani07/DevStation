@@ -1,9 +1,21 @@
-import { AlertTriangle, FolderSearch, Plus, ScanSearch, Search } from 'lucide-react';
+import {
+  AlertTriangle,
+  CheckCircle2,
+  FolderGit2,
+  FolderSearch,
+  GitBranch,
+  Link2,
+  Plus,
+  RotateCcw,
+  ScanSearch,
+  Search,
+  Terminal,
+  X,
+} from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Modal } from '../../components/common/Modal';
 import { RepositoryCard } from '../../components/git/RepositoryCard';
 import { Button } from '../../components/ui/Button';
-import { Card } from '../../components/ui/Card';
 import {
   discoverRepositories,
   fetchRepositories,
@@ -54,8 +66,9 @@ function RegisterRepoForm({ projects, onClose, onRegister }) {
   return (
     <form className="ds-form" onSubmit={handleSubmit}>
       {error && (
-        <div className="ds-form__error" role="alert">
-          {error}
+        <div className="ds-form__error ds-git-form-error" role="alert">
+          <AlertTriangle size={14} />
+          <span>{error}</span>
         </div>
       )}
       <div className="ds-form__field">
@@ -127,11 +140,18 @@ export function GitOverviewPage() {
   const [gitCli, setGitCli] = useState({ available: true, version: null });
   const [projects, setProjects] = useState([]);
   const [search, setSearch] = useState('');
+  const [scopeFilter, setScopeFilter] = useState('all'); // all | linked | standalone
   const [loading, setLoading] = useState(true);
   const [discovering, setDiscovering] = useState(false);
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);
+  const [noticeTone, setNoticeTone] = useState('info'); // info | success | error
   const [modalOpen, setModalOpen] = useState(false);
+
+  const pushNotice = (message, tone = 'info') => {
+    setNotice(message);
+    setNoticeTone(tone);
+  };
 
   const reloadData = useCallback(async () => {
     setLoading(true);
@@ -169,15 +189,35 @@ export function GitOverviewPage() {
     };
   }, []);
 
+  const stats = useMemo(() => {
+    const total = repositories.length;
+    const linked = repositories.filter((r) => Boolean(r.project_id || r.project_name)).length;
+    const branches = new Set(
+      repositories.map((r) => r.current_branch).filter(Boolean)
+    ).size;
+    const hasDirtyField = repositories.some(
+      (r) => typeof r.is_dirty === 'boolean' || typeof r.changed_files_count === 'number'
+    );
+    const dirtyCount = repositories.filter(
+      (r) => r.is_dirty === true || Number(r.changed_files_count) > 0
+    ).length;
+    return { total, linked, branches, hasDirtyField, dirtyCount };
+  }, [repositories]);
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return repositories;
-    return repositories.filter((r) =>
-      `${r.repository_name} ${r.repository_path} ${r.current_branch || ''} ${r.project_name || ''}`
+    return repositories.filter((r) => {
+      const isLinked = Boolean(r.project_id || r.project_name);
+      if (scopeFilter === 'linked' && !isLinked) return false;
+      if (scopeFilter === 'standalone' && isLinked) return false;
+      if (!q) return true;
+      return `${r.repository_name} ${r.repository_path} ${r.current_branch || ''} ${r.project_name || ''}`
         .toLowerCase()
-        .includes(q)
-    );
-  }, [repositories, search]);
+        .includes(q);
+    });
+  }, [repositories, search, scopeFilter]);
+
+  const hasFilters = Boolean(search.trim() || scopeFilter !== 'all');
 
   const handleDiscover = async () => {
     setDiscovering(true);
@@ -185,11 +225,12 @@ export function GitOverviewPage() {
     try {
       const res = await discoverRepositories();
       setRepositories(res.repositories || []);
-      setNotice(
-        `Scanned registered projects: ${res.discovered_count} Git repository(s) found, ${res.registered_count} newly registered.`
+      pushNotice(
+        `Scanned registered projects: ${res.discovered_count} Git repository(s) found, ${res.registered_count} newly registered.`,
+        res.registered_count > 0 ? 'success' : 'info'
       );
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : 'Repository discovery failed.');
+      pushNotice(err instanceof Error ? err.message : 'Repository discovery failed.', 'error');
     } finally {
       setDiscovering(false);
     }
@@ -198,14 +239,15 @@ export function GitOverviewPage() {
   const handleRegister = async (payload) => {
     await registerRepository(payload);
     await reloadData();
+    pushNotice('Repository registered successfully.', 'success');
   };
 
   const handleOpenFolder = async (repo) => {
     try {
       const res = await openRepositoryFolder(repo.id);
-      setNotice(res.message);
+      pushNotice(res.message, 'info');
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : 'Unable to open repository folder.');
+      pushNotice(err instanceof Error ? err.message : 'Unable to open repository folder.', 'error');
     }
   };
 
@@ -213,76 +255,216 @@ export function GitOverviewPage() {
     try {
       await refreshRepository(repo.id);
       await reloadData();
-      setNotice(`Refreshed '${repo.repository_name}'.`);
+      pushNotice(`Refreshed '${repo.repository_name}'.`, 'success');
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : 'Unable to refresh repository.');
+      pushNotice(err instanceof Error ? err.message : 'Unable to refresh repository.', 'error');
     }
   };
 
   return (
     <div className="ds-git-overview">
-      <div className="ds-projects__toolbar">
-        <div className="ds-projects__search-wrap">
-          <Search size={14} className="ds-projects__search-icon" />
-          <input
-            type="search"
-            className="ds-input ds-projects__search"
-            placeholder="Search repositories by name, path, or branch..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            aria-label="Search repositories"
-          />
+      {!loading && (
+        <div className="ds-git-kpi-strip">
+          <div className="ds-git-kpi is-info">
+            <div className="ds-git-kpi__body">
+              <span className="ds-git-kpi__label">Repositories</span>
+              <span className="ds-git-kpi__value">{stats.total}</span>
+              <span className="ds-git-kpi__sub">Registered local repos</span>
+            </div>
+            <span className="ds-git-kpi__icon" aria-hidden="true">
+              <FolderGit2 size={17} />
+            </span>
+          </div>
+
+          <div className="ds-git-kpi">
+            <div className="ds-git-kpi__body">
+              <span className="ds-git-kpi__label">Project Linked</span>
+              <span className="ds-git-kpi__value">{stats.linked}</span>
+              <span className="ds-git-kpi__sub">
+                {stats.total - stats.linked} standalone
+              </span>
+            </div>
+            <span className="ds-git-kpi__icon" aria-hidden="true">
+              <Link2 size={17} />
+            </span>
+          </div>
+
+          <div
+            className={`ds-git-kpi ${
+              stats.hasDirtyField && stats.dirtyCount > 0 ? 'is-warn' : ''
+            }`}
+          >
+            <div className="ds-git-kpi__body">
+              <span className="ds-git-kpi__label">
+                {stats.hasDirtyField ? 'Pending Changes' : 'Active Branches'}
+              </span>
+              <span className="ds-git-kpi__value">
+                {stats.hasDirtyField ? stats.dirtyCount : stats.branches}
+              </span>
+              <span className="ds-git-kpi__sub">
+                {stats.hasDirtyField
+                  ? `${stats.total - stats.dirtyCount} clean repos`
+                  : 'Distinct current branches'}
+              </span>
+            </div>
+            <span className="ds-git-kpi__icon" aria-hidden="true">
+              <GitBranch size={17} />
+            </span>
+          </div>
+
+          <div className={`ds-git-kpi ${gitCli.available ? 'is-ok' : 'is-err'}`}>
+            <div className="ds-git-kpi__body">
+              <span className="ds-git-kpi__label">Git CLI</span>
+              <span className="ds-git-kpi__value">
+                {gitCli.available ? (gitCli.version ? `v${gitCli.version}` : 'Ready') : 'Missing'}
+              </span>
+              <span className="ds-git-kpi__sub">
+                {gitCli.available ? 'Available on PATH' : 'Install Git for Windows'}
+              </span>
+            </div>
+            <span className="ds-git-kpi__icon" aria-hidden="true">
+              <Terminal size={17} />
+            </span>
+          </div>
+        </div>
+      )}
+
+      <div className="ds-git-toolbar">
+        <div className="ds-git-toolbar__main">
+          <div className="ds-git-search-wrap">
+            <Search size={14} className="ds-git-search-icon" aria-hidden="true" />
+            <input
+              type="text"
+              className="ds-input ds-git-search-input"
+              placeholder="Search repositories by name, path, or branch..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              aria-label="Search repositories"
+            />
+            {search && (
+              <button
+                type="button"
+                className="ds-git-search-clear"
+                onClick={() => setSearch('')}
+                aria-label="Clear search"
+              >
+                <X size={13} />
+              </button>
+            )}
+          </div>
+
+          <div className="ds-git-toolbar__actions">
+            <Button
+              variant="secondary"
+              size="md"
+              onClick={handleDiscover}
+              disabled={discovering || !gitCli.available}
+            >
+              <ScanSearch size={14} className={discovering ? 'ds-spin' : ''} />
+              <span>{discovering ? 'Discovering...' : 'Discover in Projects'}</span>
+            </Button>
+            <Button
+              variant="primary"
+              size="md"
+              onClick={() => setModalOpen(true)}
+              disabled={!gitCli.available}
+            >
+              <Plus size={14} />
+              <span>Register Repository</span>
+            </Button>
+          </div>
         </div>
 
-        <div className="ds-projects__controls">
-          <Button
-            variant="secondary"
-            size="md"
-            onClick={handleDiscover}
-            disabled={discovering || !gitCli.available}
-          >
-            <ScanSearch size={14} />
-            <span>{discovering ? 'Discovering...' : 'Discover in Projects'}</span>
-          </Button>
-          <Button
-            variant="primary"
-            size="md"
-            onClick={() => setModalOpen(true)}
-            disabled={!gitCli.available}
-          >
-            <Plus size={14} />
-            <span>Register Repository</span>
-          </Button>
+        <div className="ds-git-toolbar__sub">
+          <div className="ds-git-toolbar__actions">
+            <div className="ds-git-segmented" role="group" aria-label="Filter repositories">
+              {[
+                { id: 'all', label: 'All' },
+                { id: 'linked', label: 'Project Linked' },
+                { id: 'standalone', label: 'Standalone' },
+              ].map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  className={`ds-git-seg-btn ${scopeFilter === opt.id ? 'is-active' : ''}`}
+                  onClick={() => setScopeFilter(opt.id)}
+                  aria-pressed={scopeFilter === opt.id}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+
+            {hasFilters && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setSearch('');
+                  setScopeFilter('all');
+                }}
+              >
+                <RotateCcw size={12} />
+                <span>Clear</span>
+              </Button>
+            )}
+          </div>
+
+          {!loading && (
+            <span className="ds-git-count">
+              {filtered.length === repositories.length
+                ? `${repositories.length} repo${repositories.length === 1 ? '' : 's'}`
+                : `${filtered.length} of ${repositories.length} shown`}
+            </span>
+          )}
         </div>
       </div>
 
       {!loading && !gitCli.available && (
-        <div className="ds-alert ds-alert--error" role="alert">
-          <div className="ds-alert__content">
-            <AlertTriangle size={18} className="ds-alert__icon" />
-            <div>
-              <h2 className="ds-alert__title">Git CLI Unavailable</h2>
-              <p className="ds-alert__message">
-                Git was not detected on PATH. Install Git for Windows and check the Environment
-                Manager before using Git operations.
-              </p>
-            </div>
+        <div className="ds-git-alert-box" role="alert">
+          <AlertTriangle size={18} className="ds-git-alert-box__icon" aria-hidden="true" />
+          <div>
+            <h2 className="ds-git-alert-box__title">Git CLI Unavailable</h2>
+            <p className="ds-git-alert-box__msg">
+              Git was not detected on PATH. Install Git for Windows and check the Environment
+              Manager before using Git operations.
+            </p>
           </div>
         </div>
       )}
 
       {notice && (
-        <div className="ds-notice" role="status">
-          <span>{notice}</span>
-          <button type="button" className="ds-notice__close" onClick={() => setNotice(null)}>
-            Dismiss
+        <div
+          className={`ds-git-banner is-${noticeTone}`}
+          role={noticeTone === 'error' ? 'alert' : 'status'}
+        >
+          <span className="ds-git-banner__main">
+            {noticeTone === 'error' ? (
+              <AlertTriangle size={15} />
+            ) : noticeTone === 'success' ? (
+              <CheckCircle2 size={15} />
+            ) : (
+              <FolderGit2 size={15} />
+            )}
+            <span>{notice}</span>
+          </span>
+          <button
+            type="button"
+            className="ds-git-banner__close"
+            onClick={() => setNotice(null)}
+            aria-label="Dismiss notice"
+          >
+            <X size={14} />
           </button>
         </div>
       )}
 
       {error && (
-        <div className="ds-form__error" role="alert">
-          {error}{' '}
+        <div className="ds-git-banner is-error" role="alert">
+          <span className="ds-git-banner__main">
+            <AlertTriangle size={15} />
+            <span>{error}</span>
+          </span>
           <Button variant="secondary" size="sm" onClick={reloadData}>
             Retry
           </Button>
@@ -290,31 +472,53 @@ export function GitOverviewPage() {
       )}
 
       {loading ? (
-        <Card title="Git Repositories">
-          <div className="ds-projects__state">Loading registered repositories...</div>
-        </Card>
+        <div className="ds-git-skeleton-grid" aria-label="Loading registered repositories">
+          <div className="ds-git-skeleton-card" />
+          <div className="ds-git-skeleton-card" />
+          <div className="ds-git-skeleton-card" />
+        </div>
       ) : filtered.length === 0 ? (
-        <Card title="No Repositories Found">
-          <div className="ds-projects__empty">
-            <p>
-              {repositories.length === 0
-                ? 'No Git repositories are registered yet. Discover repositories inside your DevStation projects or register one manually.'
-                : 'No repositories match your search.'}
-            </p>
-            {repositories.length === 0 && gitCli.available && (
-              <div className="ds-alert__actions">
-                <Button variant="secondary" size="sm" onClick={handleDiscover}>
-                  Discover in Projects
-                </Button>
-                <Button variant="primary" size="sm" onClick={() => setModalOpen(true)}>
-                  Register Repository
-                </Button>
-              </div>
-            )}
-          </div>
-        </Card>
+        <div className="ds-git-empty">
+          <span className="ds-git-empty__icon" aria-hidden="true">
+            <FolderGit2 size={20} />
+          </span>
+          <h3>
+            {repositories.length === 0 ? 'No Repositories Registered' : 'No Matching Repositories'}
+          </h3>
+          <p>
+            {repositories.length === 0
+              ? 'Discover repositories inside your DevStation projects or register an existing local Git directory manually.'
+              : 'No repositories match your current search or filter.'}
+          </p>
+          {repositories.length === 0 && gitCli.available ? (
+            <div className="ds-git-empty__actions">
+              <Button variant="secondary" size="sm" onClick={handleDiscover}>
+                <ScanSearch size={13} />
+                <span>Discover in Projects</span>
+              </Button>
+              <Button variant="primary" size="sm" onClick={() => setModalOpen(true)}>
+                <Plus size={13} />
+                <span>Register Repository</span>
+              </Button>
+            </div>
+          ) : (
+            hasFilters && (
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  setSearch('');
+                  setScopeFilter('all');
+                }}
+              >
+                <RotateCcw size={13} />
+                <span>Clear Filters</span>
+              </Button>
+            )
+          )}
+        </div>
       ) : (
-        <div className="ds-projects__grid">
+        <div className="ds-git-grid">
           {filtered.map((repo) => (
             <RepositoryCard
               key={repo.id}

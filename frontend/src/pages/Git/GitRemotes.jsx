@@ -1,4 +1,11 @@
-import { Plus } from 'lucide-react';
+import {
+  AlertTriangle,
+  CheckCircle2,
+  Globe,
+  Plus,
+  ShieldCheck,
+  X,
+} from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
@@ -15,6 +22,7 @@ import {
   removeRemote,
   updateRemote,
 } from '../../services/gitService';
+import './GitRepository.css';
 
 function RemoteForm({ mode, initialRemote, onClose, onSubmit }) {
   const [name, setName] = useState(initialRemote?.name || '');
@@ -47,8 +55,9 @@ function RemoteForm({ mode, initialRemote, onClose, onSubmit }) {
   return (
     <form className="ds-form" onSubmit={handleSubmit}>
       {error && (
-        <div className="ds-form__error" role="alert">
-          {error}
+        <div className="ds-form__error ds-git-form-error" role="alert">
+          <AlertTriangle size={14} />
+          <span>{error}</span>
         </div>
       )}
       {mode === 'create' && (
@@ -97,11 +106,17 @@ export function GitRemotesPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);
+  const [noticeTone, setNoticeTone] = useState('info');
 
   const [addOpen, setAddOpen] = useState(false);
   const [editTarget, setEditTarget] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
+
+  const pushNotice = (message, tone = 'info') => {
+    setNotice(message);
+    setNoticeTone(tone);
+  };
 
   const reloadRemotes = useCallback(async () => {
     setError(null);
@@ -142,25 +157,26 @@ export function GitRemotesPage() {
   const handleAdd = async (payload) => {
     const next = await addRemote(repositoryId, payload);
     setRemotes(next);
-    setNotice(`Added remote '${payload.name}'.`);
+    pushNotice(`Added remote '${payload.name}'.`, 'success');
   };
 
   const handleUpdate = async (name, url) => {
     const next = await updateRemote(repositoryId, name, url);
     setRemotes(next);
-    setNotice(`Updated URL for '${name}'.`);
+    pushNotice(`Updated URL for '${name}'.`, 'success');
   };
 
   const handleDelete = async () => {
     if (!deleteTarget) return;
+    const targetName = deleteTarget.name;
     setDeleteBusy(true);
     try {
-      const next = await removeRemote(repositoryId, deleteTarget.name);
+      const next = await removeRemote(repositoryId, targetName);
       setRemotes(next);
-      setNotice(`Removed remote '${deleteTarget.name}'.`);
+      pushNotice(`Removed remote '${targetName}'.`, 'success');
       setDeleteTarget(null);
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : 'Unable to remove remote.');
+      pushNotice(err instanceof Error ? err.message : 'Unable to remove remote.', 'error');
       setDeleteTarget(null);
     } finally {
       setDeleteBusy(false);
@@ -171,9 +187,12 @@ export function GitRemotesPage() {
     setNotice(null);
     try {
       const res = await fetchRemote(repositoryId, { remote: remoteName, all_remotes: false });
-      setNotice(res.output);
+      pushNotice(res.output, 'success');
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : `Failed to fetch ${remoteName}.`);
+      pushNotice(
+        err instanceof Error ? err.message : `Failed to fetch ${remoteName}.`,
+        'error'
+      );
     }
   };
 
@@ -185,9 +204,13 @@ export function GitRemotesPage() {
         onAfterSync={reloadRemotes}
       />
 
-      <div className="ds-projects__toolbar">
-        <div className="ds-muted-text">
-          Supports GitHub, GitLab, Bitbucket, and generic Git remotes. Embedded URL credentials are redacted.
+      <div className="ds-git-subtoolbar">
+        <div className="ds-git-subtoolbar__note">
+          <ShieldCheck size={15} aria-hidden="true" />
+          <span>
+            Supports GitHub, GitLab, Bitbucket, and generic Git remotes. Embedded URL credentials
+            are redacted.
+          </span>
         </div>
         <Button variant="primary" size="md" onClick={() => setAddOpen(true)}>
           <Plus size={14} />
@@ -196,23 +219,45 @@ export function GitRemotesPage() {
       </div>
 
       {notice && (
-        <div className="ds-notice" role="status">
-          <span className="mono">{notice}</span>
-          <button type="button" className="ds-notice__close" onClick={() => setNotice(null)}>
-            Dismiss
+        <div
+          className={`ds-git-banner is-${noticeTone}`}
+          role={noticeTone === 'error' ? 'alert' : 'status'}
+        >
+          <span className="ds-git-banner__main mono">
+            {noticeTone === 'error' ? (
+              <AlertTriangle size={15} />
+            ) : noticeTone === 'success' ? (
+              <CheckCircle2 size={15} />
+            ) : (
+              <Globe size={15} />
+            )}
+            <span>{notice}</span>
+          </span>
+          <button
+            type="button"
+            className="ds-git-banner__close"
+            onClick={() => setNotice(null)}
+            aria-label="Dismiss notice"
+          >
+            <X size={14} />
           </button>
         </div>
       )}
 
       {error && (
-        <div className="ds-form__error" role="alert">
-          {error}
+        <div className="ds-git-banner is-error" role="alert">
+          <span className="ds-git-banner__main">
+            <AlertTriangle size={15} />
+            <span>{error}</span>
+          </span>
         </div>
       )}
 
       <Card title="Configured Remotes" subtitle={`${remotes.length} remote(s)`}>
         {loading ? (
-          <div className="ds-projects__state">Loading remotes...</div>
+          <div className="ds-git-skeleton-stack" aria-label="Loading remotes">
+            <div className="ds-git-skeleton-block" />
+          </div>
         ) : (
           <RemoteList
             remotes={remotes}

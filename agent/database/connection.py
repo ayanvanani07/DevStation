@@ -1,10 +1,15 @@
 """SQLite database engine, session management, and initialization helpers."""
 
+import json
+import sqlite3
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, Generator, Optional
 
 from alembic import command
 from alembic.config import Config
+from alembic.migration import MigrationContext
+from alembic.script import ScriptDirectory
 from sqlalchemy import create_engine, event, inspect, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session, sessionmaker
@@ -111,6 +116,57 @@ def _run_alembic_migrations(engine: Engine, database_url: str) -> None:
             command.stamp(alembic_cfg, "0002")
         else:
             command.stamp(alembic_cfg, "0001")
+
+    script = ScriptDirectory.from_config(alembic_cfg)
+    head_rev = script.get_current_head()
+    with engine.connect() as conn:
+        current_rev = MigrationContext.configure(conn).get_current_revision()
+
+    if (
+        "alembic_version" in existing_tables
+        and current_rev
+        and head_rev
+        and current_rev != head_rev
+        and database_url.startswith("sqlite:///")
+    ):
+        db_file = Path(database_url.replace("sqlite:///", "", 1))
+        if db_file.exists() and db_file.stat().st_size > 0:
+            backups_dir = (
+                settings.resolved_backups_dir
+                if db_file.resolve() == settings.resolved_db_path
+                else (db_file.parent / "backups")
+            )
+            backups_dir.mkdir(parents=True, exist_ok=True)
+            stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S-%f")[:22]
+            pre_path = backups_dir / f"pre-migration-{current_rev}-to-{head_rev}-{stamp}.db"
+            src_conn = sqlite3.connect(str(db_file))
+            dst_conn = sqlite3.connect(str(pre_path))
+            try:
+                src_conn.backup(dst_conn)
+            finally:
+                dst_conn.close()
+                src_conn.close()
+            pre_path.with_suffix(".meta.json").write_text(
+                json.dumps(
+                    {
+                        "filename": pre_path.name,
+                        "from_revision": current_rev,
+                        "to_revision": head_rev,
+                        "created_at": datetime.now(timezone.utc).isoformat(),
+                    },
+                    indent=2,
+                ),
+                encoding="utf-8",
+            )
+            max_keep = max(3, int(settings.backup_retention_count))
+            auto_snaps = sorted(
+                backups_dir.glob("pre-migration-*.db"),
+                key=lambda p: p.stat().st_mtime,
+                reverse=True,
+            )
+            for stale in auto_snaps[max_keep:]:
+                stale.unlink(missing_ok=True)
+                stale.with_suffix(".meta.json").unlink(missing_ok=True)
 
     command.upgrade(alembic_cfg, "head")
 

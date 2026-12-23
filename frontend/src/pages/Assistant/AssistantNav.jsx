@@ -1,4 +1,5 @@
 import { AnimatedTabs } from '../../motion';
+import './Assistant.css';
 
 export function AssistantNav() {
   const items = [
@@ -13,10 +14,12 @@ export function AssistantNav() {
   ];
 
   return (
-    <AnimatedTabs
-      items={items}
-      layoutGroup="assistant-subnav"
-      ariaLabel="AI Assistant sections"
-    />
+    <div className="ds-ai-subnav-wrap">
+      <AnimatedTabs
+        items={items}
+        layoutGroup="assistant-subnav"
+        ariaLabel="AI Assistant sections"
+      />
+    </div>
   );
 }

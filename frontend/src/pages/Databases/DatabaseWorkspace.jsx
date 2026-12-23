@@ -5,14 +5,17 @@ import {
   Clock,
   Eraser,
   Folder,
+  Lock,
   PanelRightClose,
   PanelRightOpen,
   Play,
-  Plus,
   Plug,
+  Plus,
   Save,
+  Search,
   Sparkles,
   Square,
+  Terminal,
   Trash2,
   Unplug,
   X,
@@ -48,6 +51,14 @@ import {
 } from '../../services/databaseService';
 import './DatabaseWorkspace.css';
 
+function getDurationClass(ms) {
+  const num = Number(ms);
+  if (Number.isNaN(num)) return '';
+  if (num < 100) return 'ds-db-dur-fast';
+  if (num <= 500) return 'ds-db-dur-med';
+  return 'ds-db-dur-slow';
+}
+
 function SaveQueryForm({ initial, activeSql, connectionId, onSave, onCancel, saving }) {
   const [name, setName] = useState(initial?.name || '');
   const [folderName, setFolderName] = useState(initial?.folder_name || 'General');
@@ -74,8 +85,11 @@ function SaveQueryForm({ initial, activeSql, connectionId, onSave, onCancel, sav
   return (
     <form className="ds-form" onSubmit={handleSubmit}>
       {error && (
-        <div className="ds-form__error" role="alert">
-          {error}
+        <div className="ds-db-ws-banner" role="alert">
+          <span className="ds-db-ws-banner__main">
+            <AlertTriangle size={14} />
+            <span>{error}</span>
+          </span>
         </div>
       )}
       <div className="ds-form__grid">
@@ -116,6 +130,13 @@ function SaveQueryForm({ initial, activeSql, connectionId, onSave, onCancel, sav
           placeholder="Optional description of what this query inspects"
         />
       </div>
+
+      {activeSql.trim() && (
+        <div className="ds-form__field">
+          <label>SQL Preview</label>
+          <pre className="ds-db-save-preview mono">{activeSql}</pre>
+        </div>
+      )}
 
       <div className="ds-form__actions">
         <Button variant="secondary" size="sm" onClick={onCancel} disabled={saving}>
@@ -173,9 +194,9 @@ export function DatabaseWorkspacePage() {
   const [executing, setExecuting] = useState(false);
 
   const [workspaceError, setWorkspaceError] = useState(null);
-  const [saveModalState, setSaveModalState] = useState(null); // { initial: null | savedQuery }
+  const [saveModalState, setSaveModalState] = useState(null);
   const [savingQuery, setSavingQuery] = useState(false);
-  const [pendingConfirm, setPendingConfirm] = useState(null); // { message, verb, sql, page, size }
+  const [pendingConfirm, setPendingConfirm] = useState(null);
   const [confirmClearHist, setConfirmClearHist] = useState(false);
 
   const activeTab = useMemo(
@@ -249,7 +270,9 @@ export function DatabaseWorkspacePage() {
           setWorkspaceError(null);
         } catch (err) {
           if (active) {
-            setWorkspaceError(err instanceof Error ? err.message : 'Unable to connect to database.');
+            setWorkspaceError(
+              err instanceof Error ? err.message : 'Unable to connect to database.'
+            );
           }
         } finally {
           if (active) setExplorerLoading(false);
@@ -327,8 +350,7 @@ export function DatabaseWorkspacePage() {
       updateTab(tabId, { result: res, error: null });
       await refreshSavedAndHistory(numericConnId);
       if (res.has_result_set === false) {
-        // Refresh schemas/tables after DDL/DML changes.
-        await refreshMetadata(numericConnId, activeSchema).catch(() => {});
+        await refreshMetadata(numericConnId, activeSchema).catch(() => { });
       }
     } catch (err) {
       if (err && err.requiresConfirmation) {
@@ -343,7 +365,7 @@ export function DatabaseWorkspacePage() {
         updateTab(tabId, {
           error: err instanceof Error ? err.message : 'Query execution failed.',
         });
-        await refreshSavedAndHistory(numericConnId).catch(() => {});
+        await refreshSavedAndHistory(numericConnId).catch(() => { });
       }
     } finally {
       setExecuting(false);
@@ -381,7 +403,13 @@ export function DatabaseWorkspacePage() {
 
   const handleCloseTab = (tabId) => {
     if (tabs.length <= 1) {
-      updateTab(tabId, { title: 'Query 1', sql: '', savedQueryId: null, result: null, error: null });
+      updateTab(tabId, {
+        title: 'Query 1',
+        sql: '',
+        savedQueryId: null,
+        result: null,
+        error: null,
+      });
       return;
     }
     const nextTabs = tabs.filter((t) => t.id !== tabId);
@@ -393,16 +421,13 @@ export function DatabaseWorkspacePage() {
 
   const handleInsertSelect = (detail) => {
     const quoted =
-      connection?.database_type === 'mysql'
-        ? `\`${detail.name}\``
-        : `"${detail.name}"`;
+      connection?.database_type === 'mysql' ? `\`${detail.name}\`` : `"${detail.name}"`;
     const sql = `SELECT *\nFROM ${quoted}\nLIMIT 100;`;
     updateTab(activeTab.id, { sql, title: detail.name });
     setMainView('editor');
   };
 
   const handleOpenSavedQuery = (sq) => {
-    // Do NOT execute automatically when opening a saved query.
     const existing = tabs.find((t) => t.savedQueryId === sq.id);
     if (existing) {
       setActiveTabId(existing.id);
@@ -486,7 +511,9 @@ export function DatabaseWorkspacePage() {
     const q = historySearch.trim().toLowerCase();
     if (!q) return historyEntries;
     return historyEntries.filter((h) =>
-      `${h.query_text} ${h.error_summary || ''} ${h.execution_status}`.toLowerCase().includes(q)
+      `${h.query_text} ${h.error_summary || ''} ${h.execution_status}`
+        .toLowerCase()
+        .includes(q)
     );
   }, [historyEntries, historySearch]);
 
@@ -502,7 +529,7 @@ export function DatabaseWorkspacePage() {
           </Link>
 
           <select
-            className="ds-input"
+            className="ds-input ds-db-workspace__conn-select"
             value={connectionId}
             onChange={(e) => navigate(`/databases/${e.target.value}`)}
             aria-label="Switch database connection"
@@ -516,18 +543,29 @@ export function DatabaseWorkspacePage() {
 
           {connection && (
             <>
-              <Badge variant={connection.status === 'connected' ? 'success' : 'error'}>
+              <span
+                className={`ds-db-ws-status ${connection.status === 'connected' ? 'is-connected' : ''
+                  }`}
+              >
+                <span className="ds-db-ws-status__dot" aria-hidden="true" />
                 {connection.status}
-              </Badge>
-              {connection.is_read_only && <Badge variant="warning">Read-Only</Badge>}
+              </span>
+              {connection.is_read_only && (
+                <span className="ds-db-ws-readonly">
+                  <Lock size={10} aria-hidden="true" />
+                  Read-Only
+                </span>
+              )}
               {connection.server_version && (
-                <span className="mono ds-db-workspace__ver">{connection.server_version}</span>
+                <span className="mono ds-db-workspace__ver">
+                  {connection.server_version}
+                </span>
               )}
             </>
           )}
         </div>
 
-        <div className="ds-table__actions">
+        <div className="ds-db-workspace__topbar-right">
           {connection && (
             <Button variant="secondary" size="sm" onClick={handleToggleConnect}>
               {connection.status === 'connected' ? <Unplug size={13} /> : <Plug size={13} />}
@@ -535,7 +573,7 @@ export function DatabaseWorkspacePage() {
             </Button>
           )}
           <Button
-            variant="secondary"
+            variant={showInfoPanel ? 'primary' : 'secondary'}
             size="sm"
             onClick={() => setShowInfoPanel((p) => !p)}
           >
@@ -546,9 +584,19 @@ export function DatabaseWorkspacePage() {
       </header>
 
       {workspaceError && (
-        <div className="ds-form__error" role="alert">
-          <AlertTriangle size={14} />
-          <span>{workspaceError}</span>
+        <div className="ds-db-ws-banner" role="alert">
+          <span className="ds-db-ws-banner__main">
+            <AlertTriangle size={15} />
+            <span>{workspaceError}</span>
+          </span>
+          <button
+            type="button"
+            className="ds-db-ws-banner__close"
+            onClick={() => setWorkspaceError(null)}
+            aria-label="Dismiss error"
+          >
+            <X size={14} />
+          </button>
         </div>
       )}
 
@@ -572,24 +620,42 @@ export function DatabaseWorkspacePage() {
               <span className="ds-section-heading">Saved Queries</span>
               <Badge variant="muted">{savedQueries.length}</Badge>
             </div>
-            <input
-              type="search"
-              className="ds-input"
-              value={savedSearch}
-              onChange={(e) => setSavedSearch(e.target.value)}
-              placeholder="Search saved queries..."
-              aria-label="Search saved queries"
-            />
+            <div className="ds-db-saved-search-wrap">
+              <Search size={12} className="ds-db-saved-search-icon" aria-hidden="true" />
+              <input
+                type="text"
+                className="ds-input ds-db-saved-search-input"
+                value={savedSearch}
+                onChange={(e) => setSavedSearch(e.target.value)}
+                placeholder="Search saved queries..."
+                aria-label="Search saved queries"
+              />
+              {savedSearch && (
+                <button
+                  type="button"
+                  className="ds-db-saved-search-clear"
+                  onClick={() => setSavedSearch('')}
+                  aria-label="Clear saved query search"
+                >
+                  <X size={12} />
+                </button>
+              )}
+            </div>
 
             <div className="ds-db-saved-panel__list">
               {Object.keys(groupedSavedQueries).length === 0 ? (
-                <div className="ds-kv-editor__empty">No saved queries yet.</div>
+                <div className="ds-db-saved-empty">
+                  {savedSearch ? 'No matching queries.' : 'No saved queries yet.'}
+                </div>
               ) : (
                 Object.entries(groupedSavedQueries).map(([folder, items]) => (
                   <div key={folder} className="ds-db-saved-folder">
                     <div className="ds-db-saved-folder__name">
-                      <Folder size={12} />
-                      <span>{folder}</span>
+                      <span className="ds-db-saved-folder__title">
+                        <Folder size={11} aria-hidden="true" />
+                        <span>{folder}</span>
+                      </span>
+                      <span className="mono">{items.length}</span>
                     </div>
                     {items.map((sq) => (
                       <div key={sq.id} className="ds-db-saved-row">
@@ -599,14 +665,15 @@ export function DatabaseWorkspacePage() {
                           onClick={() => handleOpenSavedQuery(sq)}
                           title={sq.description || sq.name}
                         >
-                          <Bookmark size={12} />
+                          <Bookmark size={12} aria-hidden="true" />
                           <span>{sq.name}</span>
                         </button>
                         <button
                           type="button"
-                          className="ds-col-req__icon-btn"
+                          className="ds-db-saved-row__delete"
                           onClick={() => handleDeleteSavedQuery(sq.id)}
                           aria-label={`Delete saved query ${sq.name}`}
+                          title="Delete saved query"
                         >
                           <Trash2 size={11} />
                         </button>
@@ -620,21 +687,27 @@ export function DatabaseWorkspacePage() {
         </aside>
 
         <main className="ds-db-workspace__main">
-          <div className="ds-db-workspace__subtabs">
+          <div className="ds-db-workspace__subtabs" role="tablist" aria-label="Workspace view">
             <button
               type="button"
-              className={`ds-tab ${mainView === 'editor' ? 'is-active' : ''}`}
+              role="tab"
+              aria-selected={mainView === 'editor'}
+              className={`ds-db-subtab ${mainView === 'editor' ? 'is-active' : ''}`}
               onClick={() => setMainView('editor')}
             >
-              SQL Query Editor
+              <Terminal size={13} aria-hidden="true" />
+              <span>SQL Query Editor</span>
             </button>
             <button
               type="button"
-              className={`ds-tab ${mainView === 'history' ? 'is-active' : ''}`}
+              role="tab"
+              aria-selected={mainView === 'history'}
+              className={`ds-db-subtab ${mainView === 'history' ? 'is-active' : ''}`}
               onClick={() => setMainView('history')}
             >
-              <Clock size={12} />
-              <span>History ({historyEntries.length})</span>
+              <Clock size={13} aria-hidden="true" />
+              <span>History</span>
+              <span className="ds-db-subtab__count">{historyEntries.length}</span>
             </button>
           </div>
 
@@ -650,6 +723,7 @@ export function DatabaseWorkspacePage() {
                       type="button"
                       className="ds-db-query-tab__label"
                       onClick={() => setActiveTabId(tab.id)}
+                      title={tab.title}
                     >
                       {tab.title}
                     </button>
@@ -663,13 +737,19 @@ export function DatabaseWorkspacePage() {
                     </button>
                   </div>
                 ))}
-                <Button variant="ghost" size="sm" onClick={handleAddTab} aria-label="New query tab">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleAddTab}
+                  aria-label="New query tab"
+                  title="New query tab"
+                >
                   <Plus size={13} />
                 </Button>
               </div>
 
               <div className="ds-db-editor-controls">
-                <div className="ds-table__actions">
+                <div className="ds-db-editor-actions">
                   <Button
                     variant="primary"
                     size="sm"
@@ -689,15 +769,17 @@ export function DatabaseWorkspacePage() {
                     variant="secondary"
                     size="sm"
                     onClick={handleFormatSql}
-                    disabled={!activeTab.sql.trim()}
+                    disabled={executing || !activeTab.sql.trim()}
                   >
                     <Sparkles size={13} />
                     <span>Format SQL</span>
                   </Button>
                   <Button
-                    variant="secondary"
+                    variant="ghost"
                     size="sm"
-                    onClick={() => updateTab(activeTab.id, { sql: '', result: null, error: null })}
+                    onClick={() =>
+                      updateTab(activeTab.id, { sql: '', result: null, error: null })
+                    }
                   >
                     <Eraser size={13} />
                     <span>Clear</span>
@@ -772,17 +854,31 @@ export function DatabaseWorkspacePage() {
           ) : (
             <div className="ds-db-history-pane">
               <div className="ds-db-history-pane__bar">
-                <input
-                  type="search"
-                  className="ds-input"
-                  value={historySearch}
-                  onChange={(e) => setHistorySearch(e.target.value)}
-                  placeholder="Search SQL history..."
-                  aria-label="Search SQL query history"
-                />
+                <div className="ds-db-saved-search-wrap ds-db-history-search">
+                  <Search size={13} className="ds-db-saved-search-icon" aria-hidden="true" />
+                  <input
+                    type="text"
+                    className="ds-input ds-db-saved-search-input"
+                    value={historySearch}
+                    onChange={(e) => setHistorySearch(e.target.value)}
+                    placeholder="Search SQL history..."
+                    aria-label="Search SQL query history"
+                  />
+                  {historySearch && (
+                    <button
+                      type="button"
+                      className="ds-db-saved-search-clear"
+                      onClick={() => setHistorySearch('')}
+                      aria-label="Clear history search"
+                    >
+                      <X size={12} />
+                    </button>
+                  )}
+                </div>
                 <Button
                   variant="secondary"
                   size="sm"
+                  className="ds-db-ws-delete-btn"
                   disabled={historyEntries.length === 0}
                   onClick={() => setConfirmClearHist(true)}
                 >
@@ -792,9 +888,16 @@ export function DatabaseWorkspacePage() {
               </div>
 
               {filteredHistory.length === 0 ? (
-                <div className="ds-empty-state">No query execution history for this connection yet.</div>
+                <div className="ds-db-ws-empty">
+                  <Clock size={18} aria-hidden="true" />
+                  <span>
+                    {historySearch
+                      ? 'No history entries match your search.'
+                      : 'No query execution history for this connection yet.'}
+                  </span>
+                </div>
               ) : (
-                <div className="ds-table-wrap">
+                <div className="ds-db-history-table-wrap">
                   <table className="ds-table">
                     <thead>
                       <tr>
@@ -808,30 +911,44 @@ export function DatabaseWorkspacePage() {
                     </thead>
                     <tbody>
                       {filteredHistory.map((row) => (
-                        <tr key={row.id}>
+                        <tr key={row.id} className="ds-db-history-row">
                           <td>
-                            <Badge variant={row.execution_status === 'success' ? 'success' : 'error'}>
+                            <span
+                              className={`ds-db-history-status ${row.execution_status === 'success' ? 'is-success' : ''
+                                }`}
+                            >
+                              <span
+                                className="ds-db-history-status__dot"
+                                aria-hidden="true"
+                              />
                               {row.execution_status}
-                            </Badge>
+                            </span>
                           </td>
                           <td className="mono ds-db-history-sql">
                             <div>{row.query_text}</div>
                             {row.error_summary && (
-                              <div className="ds-db-conn-err">{row.error_summary}</div>
+                              <div className="ds-db-history-err">{row.error_summary}</div>
                             )}
                           </td>
                           <td className="mono">{row.returned_row_count}</td>
-                          <td className="mono">{row.execution_duration} ms</td>
-                          <td className="mono">
+                          <td
+                            className={`mono ${getDurationClass(row.execution_duration)}`}
+                          >
+                            {row.execution_duration} ms
+                          </td>
+                          <td className="mono ds-db-history-date">
                             {new Date(row.executed_at).toLocaleString()}
                           </td>
                           <td>
-                            <div className="ds-table__actions">
+                            <div className="ds-db-ws-actions">
                               <Button
                                 variant="secondary"
                                 size="sm"
                                 onClick={() => {
-                                  updateTab(activeTab.id, { sql: row.query_text, error: null });
+                                  updateTab(activeTab.id, {
+                                    sql: row.query_text,
+                                    error: null,
+                                  });
                                   setMainView('editor');
                                 }}
                               >
@@ -839,13 +956,15 @@ export function DatabaseWorkspacePage() {
                                 <span>Load</span>
                               </Button>
                               <Button
-                                variant="secondary"
+                                variant="ghost"
                                 size="sm"
+                                className="ds-db-ws-delete-btn"
                                 onClick={async () => {
                                   await deleteDatabaseHistoryEntry(row.id);
                                   await refreshSavedAndHistory(numericConnId);
                                 }}
                                 aria-label={`Delete history ${row.id}`}
+                                title="Delete entry"
                               >
                                 <Trash2 size={12} />
                               </Button>

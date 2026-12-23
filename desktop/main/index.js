@@ -37,7 +37,7 @@ if (!gotLock) {
 
     // Performance: Show the desktop window shell immediately while starting the local
     // FastAPI agent concurrently so cold boot renders usable feedback instead of blocking.
-    mainWindow = createMainWindow(PROJECT_ROOT);
+    mainWindow = createMainWindow(PROJECT_ROOT, () => agentManager.getUrl());
     mainWindow.on('closed', () => {
       mainWindow = null;
     });
@@ -55,7 +55,7 @@ if (!gotLock) {
 
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) {
-        mainWindow = createMainWindow(PROJECT_ROOT);
+        mainWindow = createMainWindow(PROJECT_ROOT, () => agentManager.getUrl());
       }
     });
   });

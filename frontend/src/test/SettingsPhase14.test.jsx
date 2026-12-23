@@ -126,15 +126,18 @@ describe('Phase 14 Web Pairing, Backups, Security, Diagnostics & ErrorBoundary',
     fireEvent.click(screen.getByRole('button', { name: /generate pairing code/i }));
     await waitFor(() => expect(screen.getByText('ABCD-2345')).toBeInTheDocument());
 
-    fireEvent.click(screen.getByRole('button', { name: /approve pairing/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^approve$/i }));
     await waitFor(() => expect(securityService.approvePairing).toHaveBeenCalledWith('ch-1', ['system.read']));
 
-    fireEvent.click(screen.getByRole('button', { name: /revoke access/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^revoke$/i }));
     expect(screen.getByText(/Revoke Paired Device/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /revoke device/i }));
     await waitFor(() => expect(securityService.revokeDevice).toHaveBeenCalledWith('dev-1'));
+    await waitFor(() =>
+      expect(screen.queryByText(/Revoke Paired Device/i)).not.toBeInTheDocument()
+    );
 
-    fireEvent.click(screen.getByRole('button', { name: /database backups/i }));
+    fireEvent.click(screen.getByRole('tab', { name: /database backups/i }));
     await waitFor(() => expect(screen.getByText('devstation-backup-001.db')).toBeInTheDocument());
     fireEvent.click(screen.getByRole('button', { name: /^restore$/i }));
     expect(screen.getByText(/Restore Database Backup/i)).toBeInTheDocument();

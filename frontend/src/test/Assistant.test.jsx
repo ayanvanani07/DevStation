@@ -118,7 +118,7 @@ describe('Phase 21 AI Assistant Frontend Pages', () => {
     );
 
     await waitFor(() => expect(screen.getByText(/AI Developer Assistant/i)).toBeInTheDocument());
-    expect(screen.getByText(/AI Assistant is currently disabled in settings/i)).toBeInTheDocument();
+    expect(screen.getByText(/AI Assistant is currently disabled/i)).toBeInTheDocument();
   });
 
   it('sends a message, previews redacted context, and approves pending AI action', async () => {

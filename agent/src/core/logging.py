@@ -5,17 +5,39 @@ import re
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
-_SENSITIVE_PATTERN = re.compile(
-    r"(?i)(authorization|bearer|token|password|secret|api[_-]?key)\s*[:=]\s*([^\s,;]+)"
-)
+_SENSITIVE_PATTERNS = [
+    re.compile(r"(Bearer\s+)[^\s,;]+", re.IGNORECASE),
+    re.compile(r"([a-zA-Z][a-zA-Z0-9+.-]*://[^:/@\s]+:)([^@\s]+)(@)"),
+    re.compile(
+        r"(?i)(authorization|bearer|token|password|passwd|secret|api[_-]?key|credential)\s*[:=]\s*([^\s,;]+)"
+    ),
+]
+
+
+def redact_log_text(raw: str) -> str:
+    """Redact credentials, bearer JWTs, and connection string passwords from log lines."""
+    text = str(raw or "")
+    text = _SENSITIVE_PATTERNS[0].sub(r"\1[REDACTED]", text)
+    text = _SENSITIVE_PATTERNS[1].sub(r"\1[REDACTED]\3", text)
+    text = _SENSITIVE_PATTERNS[2].sub(r"\1=[REDACTED]", text)
+    return text
+
+
+_SENSITIVE_PATTERN = _SENSITIVE_PATTERNS[2]
 
 
 class SensitiveDataFilter(logging.Filter):
-    """Redact common credential key-value pairs from log messages."""
+    """Redact credential patterns across formatted log messages and arguments."""
 
     def filter(self, record: logging.LogRecord) -> bool:
-        if isinstance(record.msg, str):
-            record.msg = _SENSITIVE_PATTERN.sub(r"\1=[REDACTED]", record.msg)
+        try:
+            formatted = record.getMessage()
+        except Exception:
+            formatted = str(record.msg)
+        cleaned = redact_log_text(formatted)
+        if cleaned != formatted or isinstance(record.msg, str):
+            record.msg = cleaned
+            record.args = ()
         return True
 
 

@@ -1,8 +1,10 @@
 """Application configuration for the DevStation local FastAPI agent."""
 
+import ipaddress
 import sys
 from pathlib import Path
 from typing import List, Optional
+from urllib.parse import urlparse
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -61,6 +63,7 @@ class Settings(BaseSettings):
 
     # Optional release manifest HTTPS URL (blank = local offline mode)
     update_manifest_url: Optional[str] = None
+    backup_retention_count: int = 10
 
     # Runtime storage outside the Git repository
     data_dir: Path = Field(default_factory=default_data_dir)
@@ -106,11 +109,15 @@ class Settings(BaseSettings):
 
     @property
     def resolved_log_dir(self) -> Path:
-        """Return resolved log directory."""
-        if self.db_path is not None or self.data_dir != default_data_dir():
-            # Keep isolated test logs separate when tests override data_dir/log_dir
-            return Path(self.log_dir).expanduser().resolve()
-        return Path(self.log_dir).expanduser().resolve()
+        """Return resolved log directory, following custom data_dir unless log_dir is overridden."""
+        configured_log = Path(self.log_dir).expanduser().resolve()
+        default_log = (default_data_dir() / "logs").expanduser().resolve()
+        default_root = default_data_dir().expanduser().resolve()
+        if configured_log == default_log and (
+            self.db_path is not None or Path(self.data_dir).expanduser().resolve() != default_root
+        ):
+            return (self.resolved_data_dir / "logs").resolve()
+        return configured_log
 
     @property
     def database_url(self) -> str:
@@ -121,7 +128,50 @@ class Settings(BaseSettings):
         """Ensure runtime data, backup, and log directories exist."""
         self.resolved_data_dir.mkdir(parents=True, exist_ok=True)
         self.resolved_backups_dir.mkdir(parents=True, exist_ok=True)
-        Path(self.log_dir).mkdir(parents=True, exist_ok=True)
+        self.resolved_log_dir.mkdir(parents=True, exist_ok=True)
+
+    def validate_startup_config(self) -> None:
+        """Fail fast on invalid or unsafe startup configuration."""
+        allowed_envs = {"development", "testing", "staging", "production"}
+        env_norm = str(self.env or "").strip().lower()
+        if env_norm not in allowed_envs:
+            raise ValueError(
+                f"Invalid DEVSTATION_ENV '{self.env}'. Must be one of: {', '.join(sorted(allowed_envs))}."
+            )
+
+        if not (1 <= int(self.port) <= 65535):
+            raise ValueError(f"Invalid DEVSTATION_PORT '{self.port}'. Must be between 1 and 65535.")
+
+        if int(self.backup_retention_count) < 1:
+            raise ValueError("DEVSTATION_BACKUP_RETENTION_COUNT must be >= 1.")
+
+        manifest_url = (self.update_manifest_url or "").strip()
+        if manifest_url and not manifest_url.startswith("https://"):
+            raise ValueError("DEVSTATION_UPDATE_MANIFEST_URL must start with https://.")
+
+        for raw_origin in list(self.cors_origins) + list(self.allowed_web_origins):
+            clean = str(raw_origin or "").strip().rstrip("/")
+            if not clean:
+                continue
+            if clean == "*":
+                raise ValueError("Wildcard '*' is forbidden in CORS/allowed_web_origins configuration.")
+            if clean != "null":
+                parsed = urlparse(clean)
+                if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+                    raise ValueError(f"Invalid web origin configured: '{raw_origin}'.")
+
+        host_clean = str(self.host or "").strip().lower()
+        is_loopback = host_clean in {"127.0.0.1", "localhost", "::1"}
+        if not is_loopback:
+            try:
+                is_loopback = ipaddress.ip_address(host_clean).is_loopback
+            except ValueError:
+                is_loopback = False
+
+        if env_norm == "production" and not is_loopback and not self.require_auth:
+            raise ValueError(
+                "Refusing to start in production on non-loopback host without DEVSTATION_REQUIRE_AUTH=true."
+            )
 
 
 settings = Settings()

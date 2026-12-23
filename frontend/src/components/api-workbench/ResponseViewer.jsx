@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { MOTION_VARIANTS, ProgressBar, TRANSITIONS, useMotionPreference } from '../../motion';
+import { getAgentRootUrl } from '../../services/authSessionStore';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { AssertionResults } from './AssertionResults';
@@ -103,7 +104,9 @@ function formatSize(bytes) {
 }
 
 const EXAMPLE_URL = 'https://dummyjson.com/test';
-const LOCAL_HEALTH_URL = 'http://127.0.0.1:8765/api/v1/health';
+function getLocalHealthUrl() {
+  return `${getAgentRootUrl()}/api/v1/health`;
+}
 
 export function ResponseViewer({ response, loading, error, onUseExample }) {
   const [tab, setTab] = useState('pretty');
@@ -212,7 +215,7 @@ export function ResponseViewer({ response, loading, error, onUseExample }) {
             <Button variant="secondary" size="sm" onClick={() => onUseExample(EXAMPLE_URL)}>
               Try {EXAMPLE_URL}
             </Button>
-            <Button variant="ghost" size="sm" onClick={() => onUseExample(LOCAL_HEALTH_URL)}>
+            <Button variant="ghost" size="sm" onClick={() => onUseExample(getLocalHealthUrl())}>
               Try Local Agent Health
             </Button>
           </div>

@@ -46,8 +46,35 @@ export function isDesktopClient() {
   return false;
 }
 
+export function isLocalBrowserHost() {
+  if (typeof window === 'undefined') return true;
+  const host = (window.location?.hostname || '').toLowerCase();
+  return !host || host === 'localhost' || host === '127.0.0.1' || host === '::1';
+}
+
+export function isWebAgentConfigured() {
+  if (isDesktopClient()) return true;
+  if (import.meta?.env?.VITE_AGENT_API_URL) return true;
+  if (typeof window !== 'undefined') {
+    try {
+      if (window.localStorage.getItem(WEB_AGENT_URL_KEY)) return true;
+    } catch {
+      // Ignore storage failures
+    }
+  }
+  return isLocalBrowserHost();
+}
+
 export function getAgentRootUrl() {
   return state.agentUrl || DEFAULT_AGENT_URL;
+}
+
+export function setDesktopAgentUrl(url) {
+  const clean = String(url || '').trim().replace(/\/+$/, '');
+  if (clean) {
+    state.agentUrl = clean;
+    notify();
+  }
 }
 
 export function setWebAgentRootUrl(url) {

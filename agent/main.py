@@ -10,8 +10,7 @@ from contextlib import asynccontextmanager, suppress
 from datetime import datetime, timezone
 
 import uvicorn
-from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
-from fastapi.middleware.cors import CORSMiddleware
+from fastapi import FastAPI, HTTPException, Request, Response, WebSocket, WebSocketDisconnect
 from fastapi.responses import JSONResponse
 
 from config import settings
@@ -23,7 +22,12 @@ from src.core.ws_events import ws_event_hub
 from src.models.system import AgentSession
 from src.monitoring import monitoring_collector
 from src.routes import api_router
-from src.security.auth_service import authenticate_websocket, enforce_http_policy
+from src.security.auth_service import (
+    authenticate_websocket,
+    enforce_http_policy,
+    is_origin_allowed,
+    load_persisted_network_settings,
+)
 from src.servers.health_checker import server_health_monitor
 from src.servers.server_lifecycle import managed_server_registry, reconcile_server_states
 from src.terminal.pty_session import pty_session_registry
@@ -34,7 +38,8 @@ logger = logging.getLogger("devstation.main")
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Initialize logging, runtime data directory, SQLite schema, and session record."""
+    """Initialize logging, config validation, SQLite schema, and session record."""
+    settings.validate_startup_config()
     settings.ensure_directories()
     configure_logging(settings.resolved_log_dir, settings.log_level)
     init_database()
@@ -44,6 +49,7 @@ async def lifespan(app: FastAPI):
 
     SessionLocal = get_session_factory()
     with SessionLocal() as db:
+        load_persisted_network_settings(db)
         reconcile_terminal_sessions(db)
         reconcile_server_states(db)
         db.add(
@@ -104,14 +110,49 @@ def create_app() -> FastAPI:
     )
 
     MAX_REQUEST_BODY_BYTES = 10 * 1024 * 1024  # 10 MB ingress limit
+    ALLOWED_METHODS_STR = "GET, POST, PUT, PATCH, DELETE, OPTIONS"
+    ALLOWED_HEADERS_STR = (
+        "Content-Type, Authorization, X-Requested-With, "
+        "X-DevStation-Desktop-Token, X-DevStation-Client, "
+        "X-CSRF-Token, X-Pairing-Claim-Secret"
+    )
+
+    def _attach_cors_headers(resp: Response, origin: str | None) -> Response:
+        if origin and is_origin_allowed(origin):
+            resp.headers["Access-Control-Allow-Origin"] = origin.strip().rstrip("/")
+            resp.headers["Access-Control-Allow-Credentials"] = "true"
+            resp.headers["Access-Control-Expose-Headers"] = "Content-Disposition"
+            vary = resp.headers.get("Vary", "")
+            if "Origin" not in vary:
+                resp.headers["Vary"] = f"{vary}, Origin".strip(", ")
+        return resp
 
     @app.middleware("http")
     async def security_policy_middleware(request: Request, call_next):
+        origin = request.headers.get("Origin")
+
+        if request.method.upper() == "OPTIONS":
+            if not is_origin_allowed(origin):
+                return JSONResponse(
+                    status_code=403,
+                    content={
+                        "error": {
+                            "code": "http_error",
+                            "message": f"Origin '{origin}' rejected.",
+                        }
+                    },
+                )
+            preflight = Response(status_code=204)
+            preflight.headers["Access-Control-Allow-Methods"] = ALLOWED_METHODS_STR
+            preflight.headers["Access-Control-Allow-Headers"] = ALLOWED_HEADERS_STR
+            preflight.headers["Access-Control-Max-Age"] = "600"
+            return _attach_cors_headers(preflight, origin)
+
         content_length = request.headers.get("content-length")
         if content_length:
             try:
                 if int(content_length) > MAX_REQUEST_BODY_BYTES:
-                    return JSONResponse(
+                    err_resp = JSONResponse(
                         status_code=413,
                         content={
                             "error": {
@@ -120,12 +161,13 @@ def create_app() -> FastAPI:
                             }
                         },
                     )
+                    return _attach_cors_headers(err_resp, origin)
             except ValueError:
                 pass
         try:
             enforce_http_policy(request)
         except HTTPException as exc:
-            return JSONResponse(
+            err_resp = JSONResponse(
                 status_code=exc.status_code,
                 content={
                     "error": {
@@ -134,23 +176,10 @@ def create_app() -> FastAPI:
                     }
                 },
             )
-        return await call_next(request)
+            return _attach_cors_headers(err_resp, origin)
 
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=settings.effective_cors_origins,
-        allow_credentials=True,
-        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-        allow_headers=[
-            "Content-Type",
-            "Authorization",
-            "X-Requested-With",
-            "X-DevStation-Desktop-Token",
-            "X-DevStation-Client",
-            "X-CSRF-Token",
-            "X-Pairing-Claim-Secret",
-        ],
-    )
+        response = await call_next(request)
+        return _attach_cors_headers(response, origin)
 
     register_exception_handlers(app)
     app.include_router(api_router, prefix=settings.api_prefix)

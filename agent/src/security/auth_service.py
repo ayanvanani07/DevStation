@@ -5,12 +5,13 @@ from __future__ import annotations
 import hashlib
 import hmac
 import ipaddress
+import json
 import os
 import secrets
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any, Dict, Optional, Set
+from typing import Any, Dict, List, Optional, Set
 from urllib.parse import urlparse
 
 import jwt
@@ -21,8 +22,11 @@ from sqlalchemy.orm import Session
 from config import settings
 from database.connection import get_session_factory
 from src.models.security import PairedDevice, PairedSession
+from src.models.system import AppSetting
 from src.security.scopes import resolve_required_policy
 from src.utils.secret_vault import _dpapi_protect, _dpapi_unprotect  # reuse proven Windows DPAPI helpers
+
+NETWORK_POLICY_SETTING_KEY = "security.network_policy"
 
 REFRESH_COOKIE_NAME = "devstation_refresh"
 CSRF_COOKIE_NAME = "devstation_csrf"
@@ -287,6 +291,93 @@ def authenticate_request(request: Request, db: Session) -> AuthPrincipal:
     )
 
 
+def sanitize_allowed_origins(origins: List[str]) -> List[str]:
+    """Validate and normalize origin strings, rejecting wildcards and invalid schemes."""
+    cleaned: List[str] = []
+    for raw in origins:
+        val = str(raw or "").strip().rstrip("/")
+        if not val:
+            continue
+        if val == "*":
+            raise HTTPException(status_code=422, detail="Wildcard '*' CORS origins are forbidden.")
+        if val != "null":
+            parsed = urlparse(val)
+            if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+                raise HTTPException(status_code=422, detail=f"Invalid origin URL: '{raw}'.")
+        if val not in cleaned:
+            cleaned.append(val)
+    return cleaned
+
+
+def load_persisted_network_settings(db: Session) -> None:
+    """Restore persisted Network & Auth Policy settings from SQLite AppSetting."""
+    row = db.execute(
+        select(AppSetting).where(AppSetting.key == NETWORK_POLICY_SETTING_KEY).limit(1)
+    ).scalar_one_or_none()
+    if row is None or not row.value:
+        return
+    try:
+        data = json.loads(row.value)
+    except ValueError:
+        return
+    if not isinstance(data, dict):
+        return
+
+    if isinstance(data.get("lan_enabled"), bool):
+        settings.lan_enabled = data["lan_enabled"]
+
+    # Packaged desktop or explicit production policy must never weaken require_auth downward
+    env_require_auth = (os.environ.get("DEVSTATION_REQUIRE_AUTH") or "").strip().lower()
+    if isinstance(data.get("require_auth"), bool):
+        if env_require_auth == "true":
+            settings.require_auth = True
+        else:
+            settings.require_auth = data["require_auth"]
+
+    if isinstance(data.get("allowed_web_origins"), list):
+        try:
+            settings.allowed_web_origins = sanitize_allowed_origins(data["allowed_web_origins"])
+        except HTTPException:
+            pass
+
+
+def save_persisted_network_settings(
+    db: Session,
+    *,
+    lan_enabled: Optional[bool] = None,
+    require_auth: Optional[bool] = None,
+    allowed_web_origins: Optional[List[str]] = None,
+) -> None:
+    """Update live runtime network policy and persist it cleanly to SQLite."""
+    if lan_enabled is not None:
+        settings.lan_enabled = bool(lan_enabled)
+    if require_auth is not None:
+        settings.require_auth = bool(require_auth)
+    if allowed_web_origins is not None:
+        settings.allowed_web_origins = sanitize_allowed_origins(allowed_web_origins)
+
+    payload = json.dumps(
+        {
+            "lan_enabled": settings.lan_enabled,
+            "require_auth": settings.require_auth,
+            "allowed_web_origins": settings.allowed_web_origins,
+        }
+    )
+    row = db.execute(
+        select(AppSetting).where(AppSetting.key == NETWORK_POLICY_SETTING_KEY).limit(1)
+    ).scalar_one_or_none()
+    if row is None:
+        row = AppSetting(
+            key=NETWORK_POLICY_SETTING_KEY,
+            value=payload,
+            category="security",
+        )
+        db.add(row)
+    else:
+        row.value = payload
+    db.commit()
+
+
 def enforce_http_policy(request: Request) -> Optional[AuthPrincipal]:
     """Enforce authentication, origin validation, desktop-only restrictions, and capability scopes."""
     allow_anon, required_scope, desktop_only = resolve_required_policy(request.method, request.url.path)
@@ -366,3 +457,90 @@ def authenticate_websocket(websocket: WebSocket, initial_auth_token: Optional[st
         is_desktop=True,
         client_context="local_desktop",
     )
+
+
+def sanitize_allowed_origins(origins: List[str]) -> List[str]:
+    """Validate and normalize origin strings, rejecting wildcards and invalid schemes."""
+    cleaned: List[str] = []
+    for raw in origins:
+        val = str(raw or "").strip().rstrip("/")
+        if not val:
+            continue
+        if val == "*":
+            raise HTTPException(status_code=422, detail="Wildcard '*' CORS origins are forbidden.")
+        if val != "null":
+            parsed = urlparse(val)
+            if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+                raise HTTPException(status_code=422, detail=f"Invalid origin URL: '{raw}'.")
+        if val not in cleaned:
+            cleaned.append(val)
+    return cleaned
+
+
+def load_persisted_network_settings(db: Session) -> None:
+    """Restore persisted Network & Auth Policy settings from SQLite AppSetting."""
+    row = db.execute(
+        select(AppSetting).where(AppSetting.key == NETWORK_POLICY_SETTING_KEY).limit(1)
+    ).scalar_one_or_none()
+    if row is None or not row.value:
+        return
+    try:
+        data = json.loads(row.value)
+    except ValueError:
+        return
+    if not isinstance(data, dict):
+        return
+
+    if isinstance(data.get("lan_enabled"), bool):
+        settings.lan_enabled = data["lan_enabled"]
+
+    # Packaged desktop or explicit production policy must never weaken require_auth downward
+    env_require_auth = (os.environ.get("DEVSTATION_REQUIRE_AUTH") or "").strip().lower()
+    if isinstance(data.get("require_auth"), bool):
+        if env_require_auth == "true":
+            settings.require_auth = True
+        else:
+            settings.require_auth = data["require_auth"]
+
+    if isinstance(data.get("allowed_web_origins"), list):
+        try:
+            settings.allowed_web_origins = sanitize_allowed_origins(data["allowed_web_origins"])
+        except HTTPException:
+            pass
+
+
+def save_persisted_network_settings(
+    db: Session,
+    *,
+    lan_enabled: Optional[bool] = None,
+    require_auth: Optional[bool] = None,
+    allowed_web_origins: Optional[List[str]] = None,
+) -> None:
+    """Update live runtime network policy and persist it cleanly to SQLite."""
+    if lan_enabled is not None:
+        settings.lan_enabled = bool(lan_enabled)
+    if require_auth is not None:
+        settings.require_auth = bool(require_auth)
+    if allowed_web_origins is not None:
+        settings.allowed_web_origins = sanitize_allowed_origins(allowed_web_origins)
+
+    payload = json.dumps(
+        {
+            "lan_enabled": settings.lan_enabled,
+            "require_auth": settings.require_auth,
+            "allowed_web_origins": settings.allowed_web_origins,
+        }
+    )
+    row = db.execute(
+        select(AppSetting).where(AppSetting.key == NETWORK_POLICY_SETTING_KEY).limit(1)
+    ).scalar_one_or_none()
+    if row is None:
+        row = AppSetting(
+            key=NETWORK_POLICY_SETTING_KEY,
+            value=payload,
+            category="security",
+        )
+        db.add(row)
+    else:
+        row.value = payload
+    db.commit()

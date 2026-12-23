@@ -1,5 +1,5 @@
 import { Suspense, lazy } from 'react';
-import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { AppShell } from './components/layout/AppShell';
 import { LoadingSkeleton } from './components/ui/LoadingSkeleton';
@@ -243,6 +243,7 @@ export function DevStationRoutes({ agentState }) {
               <Route path="/assistant/permissions" element={<AIPermissionsMemoryPage />} />
               <Route path="/assistant/history" element={<AIHistoryUsagePage />} />
               <Route path="/assistant/settings" element={<AssistantSettingsPage />} />
+              <Route path="/integrations" element={<AIToolsBrowserMCPPage />} />
               <Route path="/settings" element={<SettingsPage agentState={agentState} />} />
               {plannedItems.map((item) => (
                 <Route
@@ -260,14 +261,21 @@ export function DevStationRoutes({ agentState }) {
   );
 }
 
+function shouldUseBrowserRouter() {
+  if (typeof window === 'undefined') return false;
+  if (window.location?.protocol === 'file:') return false;
+  return import.meta.env.BASE_URL === '/';
+}
+
 function App() {
   const agentState = useAgentStatus();
+  const Router = shouldUseBrowserRouter() ? BrowserRouter : HashRouter;
 
   return (
     <ErrorBoundary>
-      <HashRouter>
+      <Router>
         <DevStationRoutes agentState={agentState} />
-      </HashRouter>
+      </Router>
     </ErrorBoundary>
   );
 }

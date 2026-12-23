@@ -1,0 +1,153 @@
+name: DevStation Windows Desktop Release
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag matching package.json version (e.g. v1.0.0-rc.1 or v1.0.0)
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release-windows:
+    name: Build, Verify & Package Windows Installer
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate release version alignment
+        shell: pwsh
+        run: |
+          $rawTag = "${{ github.ref_name }}"
+          if ("${{ github.event_name }}" -eq "workflow_dispatch") {
+            $rawTag = "${{ inputs.tag }}"
+          }
+          $tagVer = $rawTag.TrimStart('v')
+          $pkgVer = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $feVer = (Get-Content frontend/package.json -Raw | ConvertFrom-Json).version
+          if ($tagVer -ne $pkgVer -or $tagVer -ne $feVer) {
+            Write-Error "Version mismatch: tag=$tagVer root=$pkgVer frontend=$feVer"
+            exit 1
+          }
+          echo "VERSION=$pkgVer" >> $env:GITHUB_ENV
+          echo "TAG_NAME=v$pkgVer" >> $env:GITHUB_ENV
+          echo "IS_PRERELEASE=$($pkgVer -match '-')" >> $env:GITHUB_ENV
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            frontend/package-lock.json
+
+      - name: Setup Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: agent/requirements-build.txt
+
+      - name: Install Node & Python build dependencies
+        run: |
+          npm ci
+          npm --prefix frontend ci
+          python -m pip install --upgrade pip
+          pip install -r agent/requirements-build.txt
+
+      - name: Run release gate tests (frontend, backend, desktop security)
+        run: |
+          npm run lint
+          npm --prefix frontend run test
+          pytest agent/tests -v
+          node scripts/test-desktop.js
+
+      - name: Build production frontend, standalone FastAPI agent, and Windows NSIS installer
+        env:
+          CSC_LINK: ${{ secrets.CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+        run: |
+          npm run dist:win
+
+      - name: Verify installer & bundled agent smoke execution
+        shell: pwsh
+        run: |
+          $ver = $env:VERSION
+          $setupExe = "dist\DevStation Setup $ver.exe"
+          $agentExe = "dist\win-unpacked\resources\agent-bin\devstation-agent.exe"
+          if (!(Test-Path $setupExe)) { throw "Missing installer: $setupExe" }
+          if (!(Test-Path $agentExe)) { throw "Missing bundled agent: $agentExe" }
+
+          # Smoke-probe bundled devstation-agent.exe cleanly in an isolated temp folder
+          $tmpData = Join-Path $env:RUNNER_TEMP "devstation-smoke"
+          $env:DEVSTATION_DATA_DIR = $tmpData
+          $env:DEVSTATION_LOG_DIR = Join-Path $tmpData "logs"
+          $env:DEVSTATION_HOST = "127.0.0.1"
+          $env:DEVSTATION_PORT = "18765"
+          $env:DEVSTATION_ENV = "production"
+          $env:DEVSTATION_REQUIRE_AUTH = "true"
+          $proc = Start-Process -FilePath $agentExe -PassThru -WindowStyle Hidden
+          try {
+            $ok = $false
+            for ($i = 0; $i -lt 30; $i++) {
+              Start-Sleep -Milliseconds 500
+              try {
+                $resp = Invoke-RestMethod -Uri "http://127.0.0.1:18765/api/v1/health" -TimeoutSec 2
+                if ($resp.service -eq "DevStation Agent") { $ok = $true; break }
+              } catch {}
+            }
+            if (-not $ok) { throw "Bundled agent failed smoke health check" }
+          } finally {
+            Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
+          }
+
+      - name: Generate SHA-256 checksums and signing notice
+        shell: pwsh
+        run: |
+          $ver = $env:VERSION
+          $files = @(
+            "dist\DevStation Setup $ver.exe",
+            "dist\win-unpacked\DevStation.exe",
+            "dist\win-unpacked\resources\agent-bin\devstation-agent.exe"
+          )
+          $lines = @()
+          foreach ($f in $files) {
+            $h = (Get-FileHash -Path $f -Algorithm SHA256).Hash.ToLower()
+            $lines += "$h  $(Split-Path $f -Leaf)"
+          }
+          $checksumFile = "dist\DevStation-$ver-CHECKSUMS.sha256"
+          $lines | Out-File -FilePath $checksumFile -Encoding utf8
+          Get-Content $checksumFile
+
+          if ([string]::IsNullOrWhiteSpace($env:CSC_LINK)) {
+            echo "SIGNING_STATUS=UNSIGNED (No CSC_LINK code signing secret provided; SmartScreen prompt expected.)" >> $env:GITHUB_ENV
+          } else {
+            echo "SIGNING_STATUS=SIGNED" >> $env:GITHUB_ENV
+          }
+
+      - name: Publish GitHub Release
+        if: github.event_name == 'push'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.TAG_NAME }}
+          prerelease: ${{ env.IS_PRERELEASE == 'True' }}
+          name: "DevStation ${{ env.TAG_NAME }}"
+          body: |
+            Automated Windows release artifact built cleanly from `${{ github.sha }}`.
+
+            **Signing status:** ${{ env.SIGNING_STATUS }}
+
+            Verify integrity against `DevStation-${{ env.VERSION }}-CHECKSUMS.sha256` before installation.
+          files: |
+            dist/DevStation Setup ${{ env.VERSION }}.exe
+            dist/DevStation Setup ${{ env.VERSION }}.exe.blockmap
+            dist/latest.yml
+            dist/DevStation-${{ env.VERSION }}-CHECKSUMS.sha256

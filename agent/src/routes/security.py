@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from config import settings
 from database.connection import get_db
 from src.security import pairing_service
+from src.security.auth_service import save_persisted_network_settings
 from src.security.schemas import (
     DeviceScopesUpdateRequest,
     NetworkSettingsResponse,
@@ -74,16 +75,14 @@ def get_network_settings() -> NetworkSettingsResponse:
 
 
 @router.put("/network", response_model=NetworkSettingsResponse)
-def update_network_settings(payload: NetworkSettingsUpdateRequest) -> NetworkSettingsResponse:
-    if payload.lan_enabled is not None:
-        settings.lan_enabled = bool(payload.lan_enabled)
-    if payload.require_auth is not None:
-        settings.require_auth = bool(payload.require_auth)
-    if payload.allowed_web_origins is not None:
-        cleaned = [
-            o.strip().rstrip("/")
-            for o in payload.allowed_web_origins
-            if o and o.strip() and o.strip() != "*"
-        ]
-        settings.allowed_web_origins = cleaned
+def update_network_settings(
+    payload: NetworkSettingsUpdateRequest,
+    db: Session = Depends(get_db),
+) -> NetworkSettingsResponse:
+    save_persisted_network_settings(
+        db,
+        lan_enabled=payload.lan_enabled,
+        require_auth=payload.require_auth,
+        allowed_web_origins=payload.allowed_web_origins,
+    )
     return get_network_settings()

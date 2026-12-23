@@ -1,4 +1,4 @@
-import { Check, Copy } from 'lucide-react';
+import { Check, Code2, Copy } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '../../components/ui/Button';
 
@@ -27,7 +27,7 @@ function parseSegments(markdown) {
 }
 
 function renderInlineFormatting(line) {
-  const parts = line.split(/(`[^`]+`)/g);
+  const parts = line.split(/(`[^`]+`|\*\*[^*]+\*\*)/g);
   return parts.map((part, i) => {
     if (part.startsWith('`') && part.endsWith('`') && part.length >= 2) {
       return (
@@ -35,6 +35,9 @@ function renderInlineFormatting(line) {
           {part.slice(1, -1)}
         </code>
       );
+    }
+    if (part.startsWith('**') && part.endsWith('**') && part.length >= 4) {
+      return <strong key={i}>{part.slice(2, -2)}</strong>;
     }
     return part;
   });
@@ -56,7 +59,10 @@ function CodeBlock({ lang, content }) {
   return (
     <div className="ds-ai-codeblock">
       <div className="ds-ai-codeblock__head">
-        <span className="mono">{lang || 'code'}</span>
+        <span className="ds-ai-codeblock__lang">
+          <Code2 size={12} aria-hidden="true" />
+          <span>{lang || 'code'}</span>
+        </span>
         <Button type="button" variant="ghost" size="sm" onClick={handleCopy}>
           {copied ? <Check size={12} /> : <Copy size={12} />}
           <span>{copied ? 'Copied' : 'Copy'}</span>
@@ -69,6 +75,49 @@ function CodeBlock({ lang, content }) {
   );
 }
 
+function TextSegment({ content }) {
+  const lines = content.split(/\r?\n/);
+  const blocks = [];
+  let listBuffer = [];
+
+  const flushList = (keyPrefix) => {
+    if (listBuffer.length > 0) {
+      blocks.push(
+        <ul key={`${keyPrefix}-ul`} className="ds-ai-md__list">
+          {listBuffer.map((item, idx) => (
+            <li key={idx}>{renderInlineFormatting(item)}</li>
+          ))}
+        </ul>
+      );
+      listBuffer = [];
+    }
+  };
+
+  lines.forEach((line, lIdx) => {
+    const bulletMatch = /^\s*[-*]\s+(.+)$/.exec(line);
+    if (bulletMatch) {
+      listBuffer.push(bulletMatch[1]);
+      return;
+    }
+    flushList(`l-${lIdx}`);
+
+    if (line.startsWith('### ')) {
+      blocks.push(<h4 key={lIdx}>{renderInlineFormatting(line.slice(4))}</h4>);
+    } else if (line.startsWith('## ')) {
+      blocks.push(<h3 key={lIdx}>{renderInlineFormatting(line.slice(3))}</h3>);
+    } else if (line.startsWith('# ')) {
+      blocks.push(<h2 key={lIdx}>{renderInlineFormatting(line.slice(2))}</h2>);
+    } else if (!line.trim()) {
+      blocks.push(<div key={lIdx} className="ds-ai-md__gap" />);
+    } else {
+      blocks.push(<p key={lIdx}>{renderInlineFormatting(line)}</p>);
+    }
+  });
+  flushList('end');
+
+  return <div className="ds-ai-md__text">{blocks}</div>;
+}
+
 export function MarkdownMessage({ content }) {
   const segments = parseSegments(content);
   return (
@@ -77,23 +126,7 @@ export function MarkdownMessage({ content }) {
         seg.type === 'code' ? (
           <CodeBlock key={idx} lang={seg.lang} content={seg.content} />
         ) : (
-          <div key={idx} className="ds-ai-md__text">
-            {seg.content.split(/\r?\n/).map((line, lIdx) => {
-              if (line.startsWith('### ')) {
-                return <h4 key={lIdx}>{renderInlineFormatting(line.slice(4))}</h4>;
-              }
-              if (line.startsWith('## ')) {
-                return <h3 key={lIdx}>{renderInlineFormatting(line.slice(3))}</h3>;
-              }
-              if (line.startsWith('# ')) {
-                return <h2 key={lIdx}>{renderInlineFormatting(line.slice(2))}</h2>;
-              }
-              if (!line.trim()) {
-                return <div key={lIdx} className="ds-ai-md__gap" />;
-              }
-              return <p key={lIdx}>{renderInlineFormatting(line)}</p>;
-            })}
-          </div>
+          <TextSegment key={idx} content={seg.content} />
         )
       )}
     </div>

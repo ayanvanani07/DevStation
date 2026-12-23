@@ -1,5 +1,8 @@
 # DevStation — V1.0 Release Audit & Defect Register
 
+> [!NOTE]
+> **Historical Phase 15 Baseline (2026-12-22):** Phase 4 (Terminal & Local Servers) and Phase 21 (AI Assistant & Universal AI) were subsequently implemented on `2026-12-23`. For the current repository-wide status and production readiness register, see [PRODUCTION_READINESS_AUDIT.md](file:///d:/DevStation/documentation/PRODUCTION_READINESS_AUDIT.md) and [DEVSTATION_PRODUCTION_RELEASE_REPORT.md](file:///d:/DevStation/documentation/DEVSTATION_PRODUCTION_RELEASE_REPORT.md).
+
 **Audit Date:** 2026-12-22  
 **Target Release Candidate:** `1.0.0-rc.1`
 

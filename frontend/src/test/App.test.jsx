@@ -61,7 +61,7 @@ describe('DevStation Frontend Shell', () => {
       </MemoryRouter>
     );
 
-    expect(screen.getByText('DevStation')).toBeInTheDocument();
+    expect(screen.getAllByText('DevStation').length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText('Agent Connected')).toBeInTheDocument();
     expect(screen.getByText('4321')).toBeInTheDocument();
     expect(screen.getByText('sqlite')).toBeInTheDocument();
@@ -87,7 +87,7 @@ describe('DevStation Frontend Shell', () => {
     expect(screen.getByText('Agent Offline')).toBeInTheDocument();
     expect(screen.getByRole('alert')).toHaveTextContent('Local Agent Connection Unavailable');
 
-    fireEvent.click(screen.getByRole('button', { name: /retry connection/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^retry$/i }));
     expect(retry).toHaveBeenCalledTimes(1);
   });
 
@@ -126,8 +126,8 @@ describe('DevStation Frontend Shell', () => {
       </MemoryRouter>
     );
 
-    expect(screen.getByText('Planned · Not Implemented')).toBeInTheDocument();
-    expect(screen.getByText(/Scheduled for Phase 99/i)).toBeInTheDocument();
+    expect(screen.getByText('Planned')).toBeInTheDocument();
+    expect(screen.getByText(/scheduled for Phase 99/i)).toBeInTheDocument();
   });
 
   it('toggles sidebar collapsed state', () => {
@@ -155,5 +155,22 @@ describe('DevStation Frontend Shell', () => {
       await screen.findByRole('button', { name: /new collection/i }, { timeout: 5000 })
     ).toBeInTheDocument();
     expect(screen.getByLabelText('Search collections')).toBeInTheDocument();
+  });
+
+  it('renders /integrations route cleanly', async () => {
+    const state = createAgentState();
+    render(
+      <MemoryRouter initialEntries={['/integrations']}>
+        <DevStationRoutes agentState={state} />
+      </MemoryRouter>
+    );
+
+    expect(
+      await screen.findByRole(
+        'heading',
+        { name: /Universal Tools, Browser Control & MCP/i },
+        { timeout: 5000 }
+      )
+    ).toBeInTheDocument();
   });
 });

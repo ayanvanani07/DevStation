@@ -21,7 +21,11 @@ export class ErrorBoundary extends Component {
   handleReload = () => {
     this.setState({ hasError: false, errorMessage: '' });
     if (typeof window !== 'undefined') {
-      window.location.hash = '#/';
+      if (window.location.protocol === 'file:' || window.location.hash.startsWith('#/')) {
+        window.location.hash = '#/';
+      } else {
+        window.history.replaceState(null, '', '/');
+      }
     }
   };
 

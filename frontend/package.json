@@ -6,9 +6,11 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:web": "vite build --mode web",
     "lint": "eslint .",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "validate": "npm run lint && npm test && npm run build && npm run build:web"
   },
   "dependencies": {
     "@lottiefiles/dotlottie-react": "^0.22.5",

@@ -3,19 +3,50 @@ const { spawn, execFileSync } = require('child_process');
 const crypto = require('crypto');
 const fs = require('fs');
 const http = require('http');
+const net = require('net');
 const os = require('os');
 const path = require('path');
 
 const AGENT_HOST = process.env.DEVSTATION_HOST || '127.0.0.1';
 const AGENT_PORT = Number(process.env.DEVSTATION_PORT || 8765);
 const AGENT_URL = `http://${AGENT_HOST}:${AGENT_PORT}`;
+const MAX_DESKTOP_LOG_BYTES = 2 * 1024 * 1024;
+const MAX_DESKTOP_LOG_BACKUPS = 3;
+
+function redactDesktopLog(raw) {
+  return String(raw || '')
+    .replace(/(Bearer\s+)[^\s,;]+/gi, '$1[REDACTED]')
+    .replace(/([a-zA-Z][a-zA-Z0-9+.-]*:\/\/[^:/@\s]+:)([^@\s]+)(@)/g, '$1[REDACTED]$3')
+    .replace(/(token|password|passwd|secret|api[_-]?key|desktop_token)\s*[:=]\s*([^\s,;]+)/gi, '$1=[REDACTED]');
+}
+
+function rotateDesktopLogIfNeeded(logPath) {
+  try {
+    if (!fs.existsSync(logPath)) return;
+    if (fs.statSync(logPath).size < MAX_DESKTOP_LOG_BYTES) return;
+    for (let i = MAX_DESKTOP_LOG_BACKUPS - 1; i >= 1; i -= 1) {
+      const src = `${logPath}.${i}`;
+      const dst = `${logPath}.${i + 1}`;
+      if (fs.existsSync(dst)) fs.unlinkSync(dst);
+      if (fs.existsSync(src)) fs.renameSync(src, dst);
+    }
+    const first = `${logPath}.1`;
+    if (fs.existsSync(first)) fs.unlinkSync(first);
+    fs.renameSync(logPath, first);
+  } catch {
+    // Non-fatal if log rotation cannot rename open file
+  }
+}
 
 function writeDesktopLog(level, message) {
   try {
     const logDir = path.join(os.homedir(), '.devstation', 'logs');
     fs.mkdirSync(logDir, { recursive: true });
-    const line = `${new Date().toISOString()} | ${level.padEnd(5)} | [desktop] ${message}\n`;
-    fs.appendFileSync(path.join(logDir, 'desktop.log'), line, 'utf8');
+    const logPath = path.join(logDir, 'desktop.log');
+    rotateDesktopLogIfNeeded(logPath);
+    const cleanMsg = redactDesktopLog(message);
+    const line = `${new Date().toISOString()} | ${level.padEnd(5)} | [desktop] ${cleanMsg}\n`;
+    fs.appendFileSync(logPath, line, 'utf8');
   } catch {
     // Non-fatal if user profile log write fails
   }
@@ -25,6 +56,8 @@ class AgentManager {
   constructor(projectRoot) {
     this.projectRoot = projectRoot;
     this.agentDir = path.join(projectRoot, 'agent');
+    this.host = AGENT_HOST;
+    this.port = AGENT_PORT;
     this.process = null;
     this.managedByDesktop = false;
     this.lastError = null;
@@ -34,14 +67,14 @@ class AgentManager {
   }
 
   getUrl() {
-    return AGENT_URL;
+    return `http://${this.host}:${this.port}`;
   }
 
   getDesktopToken() {
     return this.desktopToken;
   }
 
-  resolveLaunchTarget() {
+  resolveLaunchTarget(port = this.port) {
     const exeName = process.platform === 'win32' ? 'devstation-agent.exe' : 'devstation-agent';
 
     // 1. Packaged Electron resource executable (standalone Windows installer / unpacked dist)
@@ -78,7 +111,7 @@ class AgentManager {
         return {
           mode: 'dev-venv',
           command: devPython,
-          args: ['-m', 'uvicorn', 'main:app', '--host', AGENT_HOST, '--port', String(AGENT_PORT)],
+          args: ['-m', 'uvicorn', 'main:app', '--host', this.host, '--port', String(port)],
           cwd: this.agentDir,
         };
       }
@@ -97,11 +130,26 @@ class AgentManager {
     return null;
   }
 
-  probeHealth(timeoutMs = 1500) {
+  probeHealth(timeoutMs = 1500, port = this.port) {
     return new Promise((resolve) => {
-      const req = http.get(`${AGENT_URL}/api/v1/health`, { timeout: timeoutMs }, (res) => {
-        res.resume();
-        resolve(res.statusCode >= 200 && res.statusCode < 500);
+      const url = `http://${this.host}:${port}/api/v1/health`;
+      const req = http.get(url, { timeout: timeoutMs }, (res) => {
+        let body = '';
+        res.on('data', (chunk) => {
+          if (body.length < 4096) body += chunk;
+        });
+        res.on('end', () => {
+          if (res.statusCode !== 200) {
+            resolve(false);
+            return;
+          }
+          try {
+            const parsed = JSON.parse(body);
+            resolve(Boolean(parsed && parsed.service === 'DevStation Agent'));
+          } catch {
+            resolve(false);
+          }
+        });
       });
       req.on('error', () => resolve(false));
       req.on('timeout', () => {
@@ -111,10 +159,39 @@ class AgentManager {
     });
   }
 
+  isPortAvailable(port) {
+    return new Promise((resolve) => {
+      const server = net.createServer();
+      server.unref();
+      server.once('error', () => resolve(false));
+      server.once('listening', () => {
+        server.close(() => resolve(true));
+      });
+      server.listen(port, this.host);
+    });
+  }
+
+  allocateDynamicPort() {
+    return new Promise((resolve, reject) => {
+      const server = net.createServer();
+      server.unref();
+      server.once('error', reject);
+      server.once('listening', () => {
+        const addr = server.address();
+        const chosen = typeof addr === 'object' && addr ? addr.port : 0;
+        server.close((err) => {
+          if (err) reject(err);
+          else resolve(chosen);
+        });
+      });
+      server.listen(0, this.host);
+    });
+  }
+
   async waitForReady(maxWaitMs = 16000, intervalMs = 300) {
     const deadline = Date.now() + maxWaitMs;
     while (Date.now() < deadline) {
-      if (await this.probeHealth(1000)) {
+      if (await this.probeHealth(1000, this.port)) {
         return true;
       }
       if (this.process && this.process.exitCode !== null) {
@@ -128,29 +205,40 @@ class AgentManager {
   async ensureStarted() {
     this.lastError = null;
 
-    // Never spawn a duplicate agent if one is already listening on loopback.
-    const alreadyRunning = await this.probeHealth(1000);
+    // Never spawn a duplicate agent if a genuine DevStation Agent is already listening on loopback.
+    const alreadyRunning = await this.probeHealth(1000, this.port);
     if (alreadyRunning) {
-      writeDesktopLog('INFO', `Attached to existing agent listening at ${AGENT_URL}.`);
+      writeDesktopLog('INFO', `Attached to existing agent listening at ${this.getUrl()}.`);
       return {
         started: true,
         managedByDesktop: this.managedByDesktop,
         external: !this.managedByDesktop,
-        url: AGENT_URL,
+        url: this.getUrl(),
       };
     }
 
     if (this.process && this.process.exitCode === null) {
       const ready = await this.waitForReady();
-      return { started: ready, managedByDesktop: true, external: false, url: AGENT_URL };
+      return { started: ready, managedByDesktop: true, external: false, url: this.getUrl() };
     }
 
-    const target = this.resolveLaunchTarget();
+    // If default port is occupied by another unrelated local service, dynamically select an available loopback port.
+    const preferredFree = await this.isPortAvailable(this.port);
+    if (!preferredFree) {
+      const prevPort = this.port;
+      this.port = await this.allocateDynamicPort();
+      writeDesktopLog(
+        'WARN',
+        `Loopback port ${prevPort} is occupied by another process; assigned dynamic loopback port ${this.port}.`
+      );
+    }
+
+    const target = this.resolveLaunchTarget(this.port);
     if (!target) {
       this.lastError =
         'DevStation Agent executable was not found. Reinstall DevStation or run `npm run build:agent`.';
       writeDesktopLog('ERROR', this.lastError);
-      return { started: false, managedByDesktop: false, error: this.lastError, url: AGENT_URL };
+      return { started: false, managedByDesktop: false, error: this.lastError, url: this.getUrl() };
     }
 
     this.stopping = false;
@@ -158,8 +246,8 @@ class AgentManager {
     const childEnv = {
       ...process.env,
       PYTHONUNBUFFERED: '1',
-      DEVSTATION_HOST: AGENT_HOST,
-      DEVSTATION_PORT: String(AGENT_PORT),
+      DEVSTATION_HOST: this.host,
+      DEVSTATION_PORT: String(this.port),
       DEVSTATION_DESKTOP_TOKEN: this.desktopToken,
       DEVSTATION_REQUIRE_AUTH: isPackaged
         ? 'true'
@@ -167,7 +255,7 @@ class AgentManager {
       DEVSTATION_ENV: isPackaged ? 'production' : process.env.DEVSTATION_ENV || 'development',
     };
 
-    writeDesktopLog('INFO', `Starting agent (${target.mode}): ${target.command}`);
+    writeDesktopLog('INFO', `Starting agent (${target.mode}) on ${this.getUrl()}: ${target.command}`);
     const child = spawn(target.command, target.args, {
       cwd: target.cwd,
       env: childEnv,
@@ -215,17 +303,17 @@ class AgentManager {
       managedByDesktop: this.managedByDesktop,
       external: false,
       error: this.lastError,
-      url: AGENT_URL,
+      url: this.getUrl(),
     };
   }
 
   async getStatus() {
-    const healthy = await this.probeHealth(1000);
+    const healthy = await this.probeHealth(1000, this.port);
     return {
       running: healthy,
       managedByDesktop: this.managedByDesktop && Boolean(this.process),
       pid: this.process ? this.process.pid : null,
-      url: AGENT_URL,
+      url: this.getUrl(),
       lastError: this.lastError,
     };
   }
@@ -262,14 +350,14 @@ class AgentManager {
       return this.ensureStarted();
     }
 
-    const healthy = await this.probeHealth(1000);
+    const healthy = await this.probeHealth(1000, this.port);
     if (healthy) {
       return {
         started: true,
         managedByDesktop: false,
         external: true,
         message: 'Agent is running externally and was not started by Electron.',
-        url: AGENT_URL,
+        url: this.getUrl(),
       };
     }
 
@@ -277,4 +365,4 @@ class AgentManager {
   }
 }
 
-module.exports = { AgentManager, AGENT_URL };
+module.exports = { AgentManager, AGENT_URL, redactDesktopLog };

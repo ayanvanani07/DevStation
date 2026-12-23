@@ -147,7 +147,32 @@ def create_backup(db: Session, payload: BackupCreateRequest, *, prefix: str = "d
     )
     db.commit()
     db.refresh(row)
+
+    if prefix in {"pre-restore-safety", "pre-migration"}:
+        _prune_auto_safety_backups(db, prefix=prefix)
+
     return _record_to_schema(row)
+
+
+def _prune_auto_safety_backups(db: Session, *, prefix: str) -> None:
+    """Keep bounded history of automatic safety/migration snapshots."""
+    max_keep = max(3, int(settings.backup_retention_count))
+    rows = (
+        db.execute(
+            select(SystemBackupRecord)
+            .where(SystemBackupRecord.filename.like(f"{prefix}-%"))
+            .order_by(desc(SystemBackupRecord.created_at), desc(SystemBackupRecord.id))
+        )
+        .scalars()
+        .all()
+    )
+    for stale in rows[max_keep:]:
+        path = Path(stale.file_path)
+        path.unlink(missing_ok=True)
+        path.with_suffix(".meta.json").unlink(missing_ok=True)
+        db.delete(stale)
+    if len(rows) > max_keep:
+        db.commit()
 
 
 def list_backups(db: Session) -> List[SystemBackupSchema]:

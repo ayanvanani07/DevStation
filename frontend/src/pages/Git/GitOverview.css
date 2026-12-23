@@ -1,5 +1,443 @@
 .ds-git-overview {
   display: flex;
   flex-direction: column;
-  gap: var(--space-5);
+  gap: var(--space-4, 16px);
+}
+
+/* KPI Strip */
+.ds-git-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-3, 12px);
+}
+
+.ds-git-kpi {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3, 12px);
+  padding: 14px 16px;
+  border: 1px solid var(--border-primary, #27272a);
+  border-radius: var(--radius-md, 8px);
+  background-color: var(--surface-primary, #111113);
+  transition: border-color 140ms ease;
+}
+
+.ds-git-kpi:hover {
+  border-color: var(--border-secondary, #3f3f46);
+}
+
+.ds-git-kpi__body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.ds-git-kpi__label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted, #71717a);
+}
+
+.ds-git-kpi__value {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--text-primary, #f4f4f5);
+  font-variant-numeric: tabular-nums;
+}
+
+.ds-git-kpi__sub {
+  font-size: 11.5px;
+  color: var(--text-secondary, #a1a1aa);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ds-git-kpi__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  border: 1px solid var(--border-primary, #27272a);
+  background-color: var(--bg-secondary, #09090b);
+  color: var(--text-secondary, #a1a1aa);
+  flex-shrink: 0;
+}
+
+.ds-git-kpi.is-ok .ds-git-kpi__value {
+  color: #4ade80;
+}
+
+.ds-git-kpi.is-ok .ds-git-kpi__icon {
+  color: #4ade80;
+  border-color: rgba(34, 197, 94, 0.25);
+  background-color: rgba(34, 197, 94, 0.08);
+}
+
+.ds-git-kpi.is-warn .ds-git-kpi__value {
+  color: #fbbf24;
+}
+
+.ds-git-kpi.is-warn .ds-git-kpi__icon {
+  color: #fbbf24;
+  border-color: rgba(245, 158, 11, 0.25);
+  background-color: rgba(245, 158, 11, 0.08);
+}
+
+.ds-git-kpi.is-info .ds-git-kpi__icon {
+  color: #60a5fa;
+  border-color: rgba(59, 130, 246, 0.25);
+  background-color: rgba(59, 130, 246, 0.08);
+}
+
+.ds-git-kpi.is-err .ds-git-kpi__value {
+  color: #f87171;
+}
+
+.ds-git-kpi.is-err .ds-git-kpi__icon {
+  color: #f87171;
+  border-color: rgba(239, 68, 68, 0.28);
+  background-color: rgba(239, 68, 68, 0.08);
+}
+
+/* Unified Toolbar */
+.ds-git-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3, 12px);
+  padding: 12px 14px;
+  border: 1px solid var(--border-primary, #27272a);
+  border-radius: var(--radius-md, 8px);
+  background-color: var(--surface-primary, #111113);
+}
+
+.ds-git-toolbar__main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.ds-git-toolbar__sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-primary, #27272a);
+}
+
+.ds-git-search-wrap {
+  position: relative;
+  flex: 1 1 280px;
+  max-width: 480px;
+  display: flex;
+  align-items: center;
+}
+
+.ds-git-search-icon {
+  position: absolute;
+  left: 11px;
+  color: var(--text-muted, #71717a);
+  pointer-events: none;
+}
+
+.ds-git-search-input {
+  width: 100%;
+  padding-left: 34px !important;
+  padding-right: 30px !important;
+  font-size: 13px;
+}
+
+.ds-git-search-clear {
+  position: absolute;
+  right: 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-muted, #71717a);
+  cursor: pointer;
+}
+
+.ds-git-search-clear:hover {
+  color: var(--text-primary, #f4f4f5);
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+.ds-git-toolbar__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.ds-git-segmented {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--border-primary, #27272a);
+  border-radius: var(--radius-md, 8px);
+  background-color: var(--bg-secondary, #09090b);
+}
+
+.ds-git-seg-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 11px;
+  border: none;
+  border-radius: calc(var(--radius-md, 8px) - 2px);
+  background: transparent;
+  color: var(--text-secondary, #a1a1aa);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
+}
+
+.ds-git-seg-btn:hover {
+  color: var(--text-primary, #f4f4f5);
+  background-color: var(--surface-primary, #111113);
+}
+
+.ds-git-seg-btn.is-active {
+  color: var(--text-primary, #f4f4f5);
+  background-color: var(--surface-secondary, #18181b);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.22);
+}
+
+.ds-git-count {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11.5px;
+  color: var(--text-muted, #71717a);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Banners */
+.ds-git-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3, 12px);
+  padding: 10px 14px;
+  border-radius: var(--radius-md, 8px);
+  border: 1px solid rgba(59, 130, 246, 0.35);
+  background-color: rgba(59, 130, 246, 0.08);
+  color: #93c5fd;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.ds-git-banner.is-success {
+  border-color: rgba(34, 197, 94, 0.35);
+  background-color: rgba(34, 197, 94, 0.08);
+  color: #4ade80;
+}
+
+.ds-git-banner.is-error {
+  border-color: rgba(239, 68, 68, 0.4);
+  background-color: rgba(239, 68, 68, 0.08);
+  color: #fca5a5;
+}
+
+.ds-git-banner__main {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ds-git-banner__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: currentColor;
+  opacity: 0.72;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.ds-git-banner__close:hover {
+  opacity: 1;
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+.ds-git-alert-box {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: var(--radius-md, 8px);
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  background-color: rgba(239, 68, 68, 0.08);
+  color: #fca5a5;
+}
+
+.ds-git-alert-box__icon {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: #f87171;
+}
+
+.ds-git-alert-box__title {
+  margin: 0 0 3px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #fecaca;
+}
+
+.ds-git-alert-box__msg {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #fca5a5;
+}
+
+/* Repo Grid */
+.ds-git-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4, 16px);
+}
+
+/* Empty & Skeleton States */
+.ds-git-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 12px;
+  padding: 44px 24px;
+  border: 1px dashed var(--border-primary, #27272a);
+  border-radius: var(--radius-md, 8px);
+  background-color: var(--surface-primary, #111113);
+}
+
+.ds-git-empty__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  border: 1px solid var(--border-primary, #27272a);
+  background-color: var(--bg-secondary, #09090b);
+  color: var(--text-secondary, #a1a1aa);
+}
+
+.ds-git-empty h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-primary, #f4f4f5);
+}
+
+.ds-git-empty p {
+  margin: 0;
+  max-width: 440px;
+  font-size: 13px;
+  color: var(--text-secondary, #a1a1aa);
+  line-height: 1.5;
+}
+
+.ds-git-empty__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.ds-git-skeleton-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-4, 16px);
+}
+
+.ds-git-skeleton-card {
+  height: 170px;
+  border-radius: var(--radius-md, 8px);
+  border: 1px solid var(--border-primary, #27272a);
+  background: linear-gradient(
+    90deg,
+    var(--surface-primary, #111113) 25%,
+    var(--surface-secondary, #18181b) 50%,
+    var(--surface-primary, #111113) 75%
+  );
+  background-size: 200% 100%;
+  animation: ds-git-shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes ds-git-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.ds-git-form-error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+@media (max-width: 1200px) {
+  .ds-git-grid,
+  .ds-git-skeleton-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 980px) {
+  .ds-git-kpi-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .ds-git-kpi-strip,
+  .ds-git-grid,
+  .ds-git-skeleton-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ds-git-search-wrap {
+    max-width: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ds-git-skeleton-card {
+    animation: none;
+  }
+
+  .ds-git-kpi,
+  .ds-git-seg-btn {
+    transition: none;
+  }
 }

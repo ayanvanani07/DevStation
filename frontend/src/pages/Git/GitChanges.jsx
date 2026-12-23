@@ -1,4 +1,12 @@
-import { Check, Minus, Plus } from 'lucide-react';
+import {
+  AlertTriangle,
+  Check,
+  CheckCircle2,
+  FileDiff,
+  Minus,
+  Plus,
+  X,
+} from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
@@ -39,6 +47,12 @@ export function GitChangesPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);
+  const [noticeTone, setNoticeTone] = useState('info');
+
+  const pushNotice = (message, tone = 'info') => {
+    setNotice(message);
+    setNoticeTone(tone);
+  };
 
   const reloadChanges = useCallback(async () => {
     setError(null);
@@ -87,7 +101,7 @@ export function GitChangesPage() {
       const res = await fetchRepositoryDiff(repositoryId, { path: item.path, staged });
       setDiff(res);
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : 'Unable to load file diff.');
+      pushNotice(err instanceof Error ? err.message : 'Unable to load file diff.', 'error');
     } finally {
       setDiffLoading(false);
     }
@@ -106,7 +120,7 @@ export function GitChangesPage() {
         setDiff(res);
       }
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : 'Unable to stage file(s).');
+      pushNotice(err instanceof Error ? err.message : 'Unable to stage file(s).', 'error');
     }
   };
 
@@ -123,7 +137,7 @@ export function GitChangesPage() {
         setDiff(res);
       }
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : 'Unable to unstage file(s).');
+      pushNotice(err instanceof Error ? err.message : 'Unable to unstage file(s).', 'error');
     }
   };
 
@@ -141,10 +155,10 @@ export function GitChangesPage() {
         setSelectedFile(null);
         setDiff(null);
       }
-      setNotice(`Discarded changes for ${discardTarget.path}.`);
+      pushNotice(`Discarded changes for ${discardTarget.path}.`, 'success');
       setDiscardTarget(null);
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : 'Unable to discard changes.');
+      pushNotice(err instanceof Error ? err.message : 'Unable to discard changes.', 'error');
     } finally {
       setDiscardBusy(false);
     }
@@ -153,7 +167,7 @@ export function GitChangesPage() {
   const handleCommit = async (e) => {
     e.preventDefault();
     if (!commitMessage.trim()) {
-      setNotice('Commit message cannot be empty.');
+      pushNotice('Commit message cannot be empty.', 'error');
       return;
     }
     setCommitting(true);
@@ -170,16 +184,21 @@ export function GitChangesPage() {
       setAmend(false);
       setSelectedFile(null);
       setDiff(null);
-      setNotice(`Committed ${created.short_hash}: ${created.message}`);
+      pushNotice(`Committed ${created.short_hash}: ${created.message}`, 'success');
       await reloadChanges();
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : 'Commit failed.');
+      pushNotice(err instanceof Error ? err.message : 'Commit failed.', 'error');
     } finally {
       setCommitting(false);
     }
   };
 
   const stagedCount = status?.staged_count || 0;
+  const unstagedCount = status?.unstaged_count || 0;
+  const untrackedCount = status?.untracked_count || 0;
+  const totalChanges = stagedCount + unstagedCount + untrackedCount;
+  const msgLength = commitMessage.length;
+  const commitDisabled = committing || !commitMessage.trim() || (stagedCount === 0 && !amend);
 
   return (
     <div className="ds-git-page">
@@ -189,35 +208,82 @@ export function GitChangesPage() {
         onAfterSync={reloadChanges}
       />
 
+      {!loading && status && (
+        <div className="ds-changes-summary">
+          {totalChanges === 0 ? (
+            <span className="ds-changes-pill is-clean">
+              <span className="ds-changes-pill__dot" aria-hidden="true" />
+              Working Tree Clean
+            </span>
+          ) : (
+            <>
+              <span className="ds-changes-pill is-staged">
+                <span className="ds-changes-pill__dot" aria-hidden="true" />
+                <strong>{stagedCount}</strong> Staged
+              </span>
+              <span className="ds-changes-pill is-unstaged">
+                <span className="ds-changes-pill__dot" aria-hidden="true" />
+                <strong>{unstagedCount}</strong> Unstaged
+              </span>
+              <span className="ds-changes-pill is-untracked">
+                <span className="ds-changes-pill__dot" aria-hidden="true" />
+                <strong>{untrackedCount}</strong> Untracked
+              </span>
+            </>
+          )}
+        </div>
+      )}
+
       {notice && (
-        <div className="ds-notice" role="status">
-          <span>{notice}</span>
-          <button type="button" className="ds-notice__close" onClick={() => setNotice(null)}>
-            Dismiss
+        <div
+          className={`ds-changes-banner is-${noticeTone}`}
+          role={noticeTone === 'error' ? 'alert' : 'status'}
+        >
+          <span className="ds-changes-banner__main">
+            {noticeTone === 'error' ? (
+              <AlertTriangle size={15} />
+            ) : noticeTone === 'success' ? (
+              <CheckCircle2 size={15} />
+            ) : (
+              <FileDiff size={15} />
+            )}
+            <span>{notice}</span>
+          </span>
+          <button
+            type="button"
+            className="ds-changes-banner__close"
+            onClick={() => setNotice(null)}
+            aria-label="Dismiss notice"
+          >
+            <X size={14} />
           </button>
         </div>
       )}
 
       {error && (
-        <div className="ds-form__error" role="alert">
-          {error}
+        <div className="ds-changes-banner is-error" role="alert">
+          <span className="ds-changes-banner__main">
+            <AlertTriangle size={15} />
+            <span>{error}</span>
+          </span>
         </div>
       )}
 
       <GitConflictPanel status={status} projectId={repository?.project_id} />
 
       {loading ? (
-        <Card title="Working Tree Changes">
-          <div className="ds-projects__state">Inspecting working tree changes...</div>
-        </Card>
+        <div className="ds-changes-skeleton-grid" aria-label="Inspecting working tree changes">
+          <div className="ds-changes-skeleton-block" />
+          <div className="ds-changes-skeleton-block" />
+        </div>
       ) : (
         <div className="ds-changes-layout">
           <div className="ds-changes-sidebar">
             <Card
               title="Changed Files"
-              subtitle={`Staged: ${stagedCount} · Unstaged: ${status?.unstaged_count || 0} · Untracked: ${status?.untracked_count || 0}`}
+              subtitle={`Staged: ${stagedCount} · Unstaged: ${unstagedCount} · Untracked: ${untrackedCount}`}
               action={
-                <div className="ds-table__actions">
+                <div className="ds-changes-header-actions">
                   <Button
                     variant="secondary"
                     size="sm"
@@ -253,14 +319,22 @@ export function GitChangesPage() {
             <Card title="Create Commit" subtitle="Commits only staged changes">
               <form className="ds-form" onSubmit={handleCommit}>
                 <div className="ds-form__field">
-                  <label htmlFor="commit-msg">Commit Message</label>
+                  <div className="ds-changes-label-row">
+                    <label htmlFor="commit-msg">Commit Message</label>
+                    <span
+                      className={`ds-changes-char-count ${msgLength > 72 ? 'is-long' : ''}`}
+                      title="Recommended summary length is 72 characters or fewer"
+                    >
+                      {msgLength}/72
+                    </span>
+                  </div>
                   <textarea
                     id="commit-msg"
                     className="ds-input ds-textarea"
                     rows={2}
                     value={commitMessage}
                     onChange={(e) => setCommitMessage(e.target.value)}
-                    placeholder="Commit summary..."
+                    placeholder="Summarize your staged changes..."
                     required
                   />
                 </div>
@@ -277,38 +351,56 @@ export function GitChangesPage() {
                   />
                 </div>
 
-                <label className="ds-checkbox">
+                <label className={`ds-changes-amend-box ${amend ? 'is-checked' : ''}`}>
                   <input
                     type="checkbox"
                     checked={amend}
                     onChange={(e) => setAmend(e.target.checked)}
                   />
-                  <span>Amend previous commit (rewrites local history)</span>
+                  <span>
+                    Amend previous commit{' '}
+                    {amend && <strong>(rewrites local commit history)</strong>}
+                  </span>
                 </label>
 
                 <Button
                   type="submit"
                   variant="primary"
                   size="md"
-                  disabled={committing || !commitMessage.trim() || (stagedCount === 0 && !amend)}
+                  disabled={commitDisabled}
                 >
                   <Check size={14} />
                   <span>{committing ? 'Committing...' : 'Commit Staged Changes'}</span>
                 </Button>
+
+                {stagedCount === 0 && !amend && (
+                  <span className="ds-changes-commit-hint">
+                    Stage at least one file or enable Amend to create a commit.
+                  </span>
+                )}
               </form>
             </Card>
           </div>
 
-          <Card
-            title="Unified Diff"
-            subtitle={
-              selectedFile
-                ? `${selectedFile} (${selectedStaged ? 'staged' : 'working tree'})`
-                : 'Select a changed file'
-            }
-          >
-            <DiffViewer diff={diff} loading={diffLoading} />
-          </Card>
+          <div className="ds-changes-diff-card">
+            <Card
+              title="Unified Diff"
+              subtitle={selectedFile || 'Select a changed file from the list'}
+              action={
+                selectedFile ? (
+                  <span
+                    className={`ds-changes-scope-pill ${
+                      selectedStaged ? 'is-staged' : 'is-working'
+                    }`}
+                  >
+                    {selectedStaged ? 'Staged' : 'Working Tree'}
+                  </span>
+                ) : null
+              }
+            >
+              <DiffViewer diff={diff} loading={diffLoading} />
+            </Card>
+          </div>
         </div>
       )}
 

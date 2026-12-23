@@ -2,6 +2,7 @@ import { motion } from 'motion/react';
 import { Check, Copy, RotateCcw, Save, Send, ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
 import { TRANSITIONS, useMotionPreference } from '../../motion';
+import { getAgentRootUrl } from '../../services/authSessionStore';
 import { Button } from '../ui/Button';
 import { AssertionResults } from './AssertionResults';
 import { AuthEditor } from './AuthEditor';
@@ -35,7 +36,7 @@ function buildCurlCommand(request) {
   } else if (cfg.body?.type === 'raw' && cfg.body?.text) {
     parts.push(`-d '${cfg.body.text.replace(/'/g, "'\\''")}'`);
   }
-  parts.push(`"${request.url || 'http://127.0.0.1:8765/api/v1/health'}"`);
+  parts.push(`"${request.url || `${getAgentRootUrl()}/api/v1/health`}"`);
   return parts.join(' \\\n  ');
 }
 

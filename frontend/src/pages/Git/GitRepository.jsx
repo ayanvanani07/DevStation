@@ -1,4 +1,15 @@
-import { FolderOpen, RefreshCw, Trash2 } from 'lucide-react';
+import {
+  AlertTriangle,
+  ArrowLeft,
+  CheckCircle2,
+  FolderOpen,
+  GitBranch,
+  RefreshCw,
+  ShieldCheck,
+  ShieldOff,
+  Trash2,
+  X,
+} from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
@@ -26,9 +37,15 @@ export function GitRepositoryPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);
+  const [noticeTone, setNoticeTone] = useState('info');
   const [refreshing, setRefreshing] = useState(false);
   const [removeOpen, setRemoveOpen] = useState(false);
   const [removing, setRemoving] = useState(false);
+
+  const pushNotice = (message, tone = 'info') => {
+    setNotice(message);
+    setNoticeTone(tone);
+  };
 
   const reloadOverview = useCallback(async () => {
     setError(null);
@@ -73,9 +90,9 @@ export function GitRepositoryPage() {
     try {
       const data = await refreshRepository(repositoryId);
       setOverview(data);
-      setNotice('Repository status and metadata refreshed.');
+      pushNotice('Repository status and metadata refreshed.', 'success');
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : 'Refresh failed.');
+      pushNotice(err instanceof Error ? err.message : 'Refresh failed.', 'error');
     } finally {
       setRefreshing(false);
     }
@@ -84,9 +101,9 @@ export function GitRepositoryPage() {
   const handleOpenFolder = async () => {
     try {
       const res = await openRepositoryFolder(repositoryId);
-      setNotice(res.message);
+      pushNotice(res.message, 'info');
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : 'Unable to open folder.');
+      pushNotice(err instanceof Error ? err.message : 'Unable to open folder.', 'error');
     }
   };
 
@@ -96,7 +113,7 @@ export function GitRepositoryPage() {
       await unregisterRepository(repositoryId);
       navigate('/git');
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : 'Failed to unregister repository.');
+      pushNotice(err instanceof Error ? err.message : 'Failed to unregister repository.', 'error');
       setRemoving(false);
       setRemoveOpen(false);
     }
@@ -104,28 +121,36 @@ export function GitRepositoryPage() {
 
   if (loading) {
     return (
-      <Card title="Repository">
-        <div className="ds-projects__state">Loading repository overview...</div>
-      </Card>
+      <div className="ds-git-page">
+        <div className="ds-git-skeleton-stack" aria-label="Loading repository overview">
+          <div className="ds-git-skeleton-block" />
+          <div className="ds-git-skeleton-block is-tall" />
+        </div>
+      </div>
     );
   }
 
   if (error || !overview) {
     return (
-      <Card title="Unable to Load Repository">
-        <div className="ds-projects__empty">
+      <div className="ds-git-page">
+        <div className="ds-git-empty">
+          <span className="ds-git-empty__icon" aria-hidden="true">
+            <AlertTriangle size={20} />
+          </span>
           <p>{error || 'Repository not found.'}</p>
           <Link to="/git">
             <Button variant="secondary" size="sm">
-              Back to Repositories
+              <ArrowLeft size={13} />
+              <span>Back to Repositories</span>
             </Button>
           </Link>
         </div>
-      </Card>
+      </div>
     );
   }
 
   const { repository, status, remote_count, latest_commit, activities, git_cli } = overview;
+  const configEntries = utilities?.config_entries || [];
 
   return (
     <div className="ds-git-page">
@@ -136,10 +161,27 @@ export function GitRepositoryPage() {
       />
 
       {notice && (
-        <div className="ds-notice" role="status">
-          <span>{notice}</span>
-          <button type="button" className="ds-notice__close" onClick={() => setNotice(null)}>
-            Dismiss
+        <div
+          className={`ds-git-banner is-${noticeTone}`}
+          role={noticeTone === 'error' ? 'alert' : 'status'}
+        >
+          <span className="ds-git-banner__main">
+            {noticeTone === 'error' ? (
+              <AlertTriangle size={15} />
+            ) : noticeTone === 'success' ? (
+              <CheckCircle2 size={15} />
+            ) : (
+              <GitBranch size={15} />
+            )}
+            <span>{notice}</span>
+          </span>
+          <button
+            type="button"
+            className="ds-git-banner__close"
+            onClick={() => setNotice(null)}
+            aria-label="Dismiss notice"
+          >
+            <X size={14} />
           </button>
         </div>
       )}
@@ -163,7 +205,7 @@ export function GitRepositoryPage() {
                     {repository.project_name}
                   </Link>
                 ) : (
-                  'Unlinked'
+                  <span className="ds-muted-text">Unlinked</span>
                 )}
               </dd>
             </div>
@@ -181,7 +223,7 @@ export function GitRepositoryPage() {
 
           <div className="ds-git-repo-actions">
             <Button variant="secondary" size="sm" onClick={handleRefresh} disabled={refreshing}>
-              <RefreshCw size={13} />
+              <RefreshCw size={13} className={refreshing ? 'ds-spin' : ''} />
               <span>{refreshing ? 'Refreshing...' : 'Refresh'}</span>
             </Button>
             <Button variant="secondary" size="sm" onClick={handleOpenFolder}>
@@ -192,7 +234,7 @@ export function GitRepositoryPage() {
               variant="secondary"
               size="sm"
               onClick={() => setRemoveOpen(true)}
-              className="ds-confirm__danger-btn"
+              className="ds-git-danger-btn"
             >
               <Trash2 size={13} />
               <span>Unregister</span>
@@ -202,9 +244,14 @@ export function GitRepositoryPage() {
 
         <Card title="Repository Activity" subtitle="Recent Git actions recorded by DevStation">
           {activities.length === 0 ? (
-            <div className="ds-projects__state">No recorded Git activity yet.</div>
+            <div className="ds-git-empty">
+              <span className="ds-git-empty__icon" aria-hidden="true">
+                <GitBranch size={18} />
+              </span>
+              <p>No recorded Git activity yet.</p>
+            </div>
           ) : (
-            <div className="ds-table-wrap">
+            <div className="ds-git-table-scroll">
               <table className="ds-table">
                 <thead>
                   <tr>
@@ -215,10 +262,16 @@ export function GitRepositoryPage() {
                 </thead>
                 <tbody>
                   {activities.map((a) => (
-                    <tr key={a.id}>
-                      <td className="mono">{a.action}</td>
+                    <tr key={a.id} className="ds-git-table-row">
+                      <td>
+                        <Badge variant="muted">
+                          <span className="mono">{a.action}</span>
+                        </Badge>
+                      </td>
                       <td>{a.message}</td>
-                      <td className="mono">{new Date(a.created_at).toLocaleString()}</td>
+                      <td className="mono ds-git-section-meta">
+                        {new Date(a.created_at).toLocaleString()}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -235,30 +288,57 @@ export function GitRepositoryPage() {
             subtitle={`Tracked: ${utilities.tracked_count} · Ignored: ${utilities.ignored_count}`}
             action={
               <Badge variant={utilities.health?.healthy ? 'active' : 'error'}>
-                {utilities.health?.healthy ? 'Healthy' : utilities.health?.operation_state || 'Check Issues'}
+                {utilities.health?.healthy
+                  ? 'Healthy'
+                  : utilities.health?.operation_state || 'Check Issues'}
               </Badge>
             }
           >
             <div className="ds-detail-stack">
-              <div className="ds-kv-list__row">
-                <dt>Commit GPG Signing</dt>
-                <dd className="mono">{utilities.gpg_signing_enabled ? 'Enabled' : 'Not configured'}</dd>
-              </div>
+              <dl className="ds-kv-list">
+                <div className="ds-kv-list__row">
+                  <dt>Commit GPG Signing</dt>
+                  <dd>
+                    <span
+                      className={`ds-git-sign-pill ${utilities.gpg_signing_enabled ? 'is-enabled' : ''
+                        }`}
+                    >
+                      {utilities.gpg_signing_enabled ? (
+                        <ShieldCheck size={12} aria-hidden="true" />
+                      ) : (
+                        <ShieldOff size={12} aria-hidden="true" />
+                      )}
+                      <span>
+                        {utilities.gpg_signing_enabled ? 'Enabled' : 'Not configured'}
+                      </span>
+                    </span>
+                  </dd>
+                </div>
+              </dl>
+
               {utilities.gitignore_exists ? (
-                <pre className="ds-browser__code mono" style={{ maxHeight: 200 }}>
+                <pre className="ds-git-code-scroll mono">
                   {utilities.gitignore_content || '(empty .gitignore)'}
                 </pre>
               ) : (
-                <div className="ds-muted-text">No .gitignore file present at repository root.</div>
+                <div className="ds-git-empty">
+                  <p>No .gitignore file present at repository root.</p>
+                </div>
               )}
             </div>
           </Card>
 
-          <Card title="Local Git Config (Sanitized)" subtitle="Read-only inspection with credentials redacted">
-            {utilities.config_entries.length === 0 ? (
-              <div className="ds-projects__state">No local configuration entries found.</div>
+          <Card
+            title="Local Git Config (Sanitized)"
+            subtitle={`Read-only inspection with credentials redacted${configEntries.length > 25 ? ` (showing 25 of ${configEntries.length})` : ''
+              }`}
+          >
+            {configEntries.length === 0 ? (
+              <div className="ds-git-empty">
+                <p>No local configuration entries found.</p>
+              </div>
             ) : (
-              <div className="ds-table-wrap" style={{ maxHeight: 240 }}>
+              <div className="ds-git-table-scroll">
                 <table className="ds-table">
                   <thead>
                     <tr>
@@ -267,10 +347,10 @@ export function GitRepositoryPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {utilities.config_entries.slice(0, 25).map((entry, idx) => (
-                      <tr key={`${entry.key}-${idx}`}>
+                    {configEntries.slice(0, 25).map((entry, idx) => (
+                      <tr key={`${entry.key}-${idx}`} className="ds-git-table-row">
                         <td className="mono">{entry.key}</td>
-                        <td className="mono">{entry.value}</td>
+                        <td className="mono ds-git-section-meta">{entry.value}</td>
                       </tr>
                     ))}
                   </tbody>

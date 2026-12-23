@@ -1,8 +1,33 @@
 .ds-shell {
   display: flex;
   min-height: 100vh;
-  background-color: var(--bg-primary);
-  color: var(--text-primary);
+  min-height: 100dvh;
+  background-color: var(--bg-primary, #09090b);
+  color: var(--text-primary, #f4f4f5);
+}
+
+/* Keyboard Skip Link */
+.ds-skip-link {
+  position: fixed;
+  top: -100px;
+  left: 12px;
+  z-index: 100;
+  padding: 8px 14px;
+  border-radius: var(--radius-sm, 6px);
+  border: 1px solid var(--border-secondary, #3f3f46);
+  background-color: var(--surface-secondary, #18181b);
+  color: var(--text-primary, #f4f4f5);
+  font-size: 12.5px;
+  font-weight: 500;
+  text-decoration: none;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  transition: top 120ms ease;
+}
+
+.ds-skip-link:focus-visible {
+  top: 12px;
+  outline: 2px solid #60a5fa;
+  outline-offset: 2px;
 }
 
 .ds-shell__main {
@@ -10,37 +35,84 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
+  position: relative;
+}
+
+/* Route sweep sits flush beneath the sticky header across all breakpoints */
+.ds-shell__route-bar {
+  position: sticky;
+  top: var(--header-height, 56px);
+  height: 2px;
+  margin-bottom: -2px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(96, 165, 250, 0.78) 38%,
+    rgba(244, 244, 245, 0.92) 62%,
+    transparent 100%
+  );
+  transform-origin: left center;
+  animation: ds-route-sweep 420ms var(--ease-out-expo, cubic-bezier(0.16, 1, 0.3, 1)) both;
+  pointer-events: none;
+  z-index: 25;
 }
 
 .ds-shell__content {
   flex: 1;
-  padding: var(--space-6);
-  overflow-y: auto;
+  min-width: 0;
+  padding: var(--space-6, 24px);
   position: relative;
+  outline: none;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-secondary, #3f3f46) transparent;
 }
 
-.ds-shell__route-bar {
-  position: sticky;
-  top: calc(-1 * var(--space-6));
-  height: 2px;
-  margin-bottom: -2px;
-  background: linear-gradient(90deg, rgba(244, 244, 245, 0.2), #f4f4f5, rgba(244, 244, 245, 0.2));
-  transform-origin: left center;
-  animation: ds-route-sweep 420ms var(--ease-out-expo) both;
-  pointer-events: none;
-  z-index: 20;
+.ds-shell__content::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.ds-shell__content::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.ds-shell__content::-webkit-scrollbar-thumb {
+  background-color: var(--border-primary, #27272a);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+.ds-shell__content::-webkit-scrollbar-thumb:hover {
+  background-color: var(--border-secondary, #3f3f46);
 }
 
 .ds-shell__container {
-  max-width: var(--content-max-width);
+  max-width: var(--content-max-width, 1440px);
+  width: 100%;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: var(--space-6);
+  gap: var(--space-5, 20px);
 }
 
 @media (max-width: 768px) {
   .ds-shell__content {
-    padding: var(--space-4);
+    padding: var(--space-4, 16px);
+  }
+
+  .ds-shell__container {
+    gap: var(--space-4, 16px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ds-shell__route-bar {
+    animation: none;
+    opacity: 0;
+  }
+
+  .ds-skip-link {
+    transition: none;
   }
 }

@@ -3,6 +3,8 @@ import { fetchAgentHealth, fetchAgentVersion } from '../services/agentService';
 import {
   getAuthSnapshot,
   isDesktopClient,
+  isWebAgentConfigured,
+  setDesktopAgentUrl,
   setDesktopToken,
   setSessionInfo,
 } from '../services/authSessionStore';
@@ -27,9 +29,19 @@ async function loadAgentSnapshot() {
         window.devstationDesktop.getAppInfo(),
         window.devstationDesktop.getAgentStatus(),
       ]);
+      const resolvedUrl = desktopAgentState?.url || desktopInfo?.agentUrl;
+      if (resolvedUrl) {
+        setDesktopAgentUrl(resolvedUrl);
+      }
     } catch {
       // Desktop metadata probe is non-fatal.
     }
+  }
+
+  if (!isDesktopClient() && !isWebAgentConfigured()) {
+    throw new Error(
+      'No paired DevStation Agent endpoint configured yet. Open Settings -> Web Pairing to enter your Desktop agent URL and pairing code.'
+    );
   }
 
   const [healthData, versionData] = await Promise.all([

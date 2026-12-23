@@ -1,10 +1,19 @@
-import { GitCompare, Plus } from 'lucide-react';
+import {
+  AlertTriangle,
+  ArrowRight,
+  CheckCircle2,
+  GitBranch,
+  GitCompare,
+  Plus,
+  X,
+} from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { Modal } from '../../components/common/Modal';
 import { BranchList } from '../../components/git/BranchList';
 import { GitNavTabs } from '../../components/git/GitNavTabs';
+import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import {
@@ -15,6 +24,7 @@ import {
   fetchRepositoryOverview,
   renameBranch,
 } from '../../services/gitService';
+import './GitRepository.css';
 
 function CreateBranchForm({ onClose, onSubmit }) {
   const [name, setName] = useState('');
@@ -48,8 +58,9 @@ function CreateBranchForm({ onClose, onSubmit }) {
   return (
     <form className="ds-form" onSubmit={handleSubmit}>
       {error && (
-        <div className="ds-form__error" role="alert">
-          {error}
+        <div className="ds-form__error ds-git-form-error" role="alert">
+          <AlertTriangle size={14} />
+          <span>{error}</span>
         </div>
       )}
       <div className="ds-form__field">
@@ -121,8 +132,9 @@ function RenameBranchForm({ branch, onClose, onSubmit }) {
   return (
     <form className="ds-form" onSubmit={handleSubmit}>
       {error && (
-        <div className="ds-form__error" role="alert">
-          {error}
+        <div className="ds-form__error ds-git-form-error" role="alert">
+          <AlertTriangle size={14} />
+          <span>{error}</span>
         </div>
       )}
       <div className="ds-form__field">
@@ -158,12 +170,18 @@ export function GitBranchesPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);
+  const [noticeTone, setNoticeTone] = useState('info');
 
   const [createOpen, setCreateOpen] = useState(false);
   const [renameTarget, setRenameTarget] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [forceDelete, setForceDelete] = useState(false);
   const [deleteBusy, setDeleteBusy] = useState(false);
+
+  const pushNotice = (message, tone = 'info') => {
+    setNotice(message);
+    setNoticeTone(tone);
+  };
 
   const reloadBranches = useCallback(async () => {
     setError(null);
@@ -207,9 +225,9 @@ export function GitBranchesPage() {
       const next = await checkoutBranch(repositoryId, name);
       setBranchData(next);
       setRepository((prev) => (prev ? { ...prev, current_branch: next.current_branch } : prev));
-      setNotice(`Checked out branch '${name}'.`);
+      pushNotice(`Checked out branch '${name}'.`, 'success');
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : 'Checkout failed.');
+      pushNotice(err instanceof Error ? err.message : 'Checkout failed.', 'error');
     }
   };
 
@@ -217,27 +235,28 @@ export function GitBranchesPage() {
     const next = await createBranch(repositoryId, payload);
     setBranchData(next);
     setRepository((prev) => (prev ? { ...prev, current_branch: next.current_branch } : prev));
-    setNotice(`Created branch '${payload.name}'.`);
+    pushNotice(`Created branch '${payload.name}'.`, 'success');
   };
 
   const handleRename = async (oldName, newName) => {
     const next = await renameBranch(repositoryId, oldName, newName);
     setBranchData(next);
     setRepository((prev) => (prev ? { ...prev, current_branch: next.current_branch } : prev));
-    setNotice(`Renamed '${oldName}' to '${newName}'.`);
+    pushNotice(`Renamed '${oldName}' to '${newName}'.`, 'success');
   };
 
   const handleDelete = async () => {
     if (!deleteTarget) return;
+    const targetName = deleteTarget.name;
     setDeleteBusy(true);
     try {
-      const next = await deleteBranch(repositoryId, deleteTarget.name, forceDelete);
+      const next = await deleteBranch(repositoryId, targetName, forceDelete);
       setBranchData(next);
       setDeleteTarget(null);
       setForceDelete(false);
-      setNotice(`Deleted local branch '${deleteTarget.name}'.`);
+      pushNotice(`Deleted local branch '${targetName}'.`, 'success');
     } catch (err) {
-      setNotice(err instanceof Error ? err.message : 'Unable to delete branch.');
+      pushNotice(err instanceof Error ? err.message : 'Unable to delete branch.', 'error');
       setDeleteTarget(null);
       setForceDelete(false);
     } finally {
@@ -248,11 +267,17 @@ export function GitBranchesPage() {
   const handleCompare = async (e) => {
     e.preventDefault();
     if (!compareBase || !compareTarget) return;
-    const next = await fetchBranches(repositoryId, { compareBase, compareTarget });
-    setBranchData(next);
+    try {
+      const next = await fetchBranches(repositoryId, { compareBase, compareTarget });
+      setBranchData(next);
+    } catch (err) {
+      pushNotice(err instanceof Error ? err.message : 'Unable to compare branches.', 'error');
+    }
   };
 
-  const localBranches = (branchData?.branches || []).filter((b) => !b.is_remote);
+  const allBranches = branchData?.branches || [];
+  const localBranches = allBranches.filter((b) => !b.is_remote);
+  const remoteBranches = allBranches.filter((b) => b.is_remote);
 
   return (
     <div className="ds-git-page">
@@ -262,29 +287,45 @@ export function GitBranchesPage() {
         onAfterSync={reloadBranches}
       />
 
-      <div className="ds-projects__toolbar">
-        <form className="ds-projects__controls" onSubmit={handleCompare}>
+      {!loading && branchData && (
+        <div className="ds-git-summary-strip">
+          <span className="ds-git-summary-pill is-active mono">
+            <GitBranch size={12} aria-hidden="true" />
+            <span>{branchData.current_branch || 'HEAD'}</span>
+          </span>
+          <span className="ds-git-summary-pill">
+            <strong>{localBranches.length}</strong> Local
+          </span>
+          <span className="ds-git-summary-pill is-info">
+            <strong>{remoteBranches.length}</strong> Remote
+          </span>
+        </div>
+      )}
+
+      <div className="ds-git-subtoolbar">
+        <form className="ds-git-subtoolbar__group" onSubmit={handleCompare}>
           <select
-            className="ds-input ds-projects__select"
+            className="ds-input ds-git-select mono"
             value={compareBase}
             onChange={(e) => setCompareBase(e.target.value)}
             aria-label="Compare base branch"
           >
             <option value="">Base branch...</option>
-            {(branchData?.branches || []).map((b) => (
+            {allBranches.map((b) => (
               <option key={`base-${b.name}`} value={b.name}>
                 {b.name}
               </option>
             ))}
           </select>
+          <ArrowRight size={14} className="ds-git-compare-arrow" aria-hidden="true" />
           <select
-            className="ds-input ds-projects__select"
+            className="ds-input ds-git-select mono"
             value={compareTarget}
             onChange={(e) => setCompareTarget(e.target.value)}
             aria-label="Compare target branch"
           >
             <option value="">Target branch...</option>
-            {(branchData?.branches || []).map((b) => (
+            {allBranches.map((b) => (
               <option key={`target-${b.name}`} value={b.name}>
                 {b.name}
               </option>
@@ -308,17 +349,37 @@ export function GitBranchesPage() {
       </div>
 
       {notice && (
-        <div className="ds-notice" role="status">
-          <span>{notice}</span>
-          <button type="button" className="ds-notice__close" onClick={() => setNotice(null)}>
-            Dismiss
+        <div
+          className={`ds-git-banner is-${noticeTone}`}
+          role={noticeTone === 'error' ? 'alert' : 'status'}
+        >
+          <span className="ds-git-banner__main">
+            {noticeTone === 'error' ? (
+              <AlertTriangle size={15} />
+            ) : noticeTone === 'success' ? (
+              <CheckCircle2 size={15} />
+            ) : (
+              <GitBranch size={15} />
+            )}
+            <span>{notice}</span>
+          </span>
+          <button
+            type="button"
+            className="ds-git-banner__close"
+            onClick={() => setNotice(null)}
+            aria-label="Dismiss notice"
+          >
+            <X size={14} />
           </button>
         </div>
       )}
 
       {error && (
-        <div className="ds-form__error" role="alert">
-          {error}
+        <div className="ds-git-banner is-error" role="alert">
+          <span className="ds-git-banner__main">
+            <AlertTriangle size={15} />
+            <span>{error}</span>
+          </span>
         </div>
       )}
 
@@ -326,8 +387,25 @@ export function GitBranchesPage() {
         <Card
           title={`Compare ${branchData.comparison.base}..${branchData.comparison.target}`}
           subtitle={`${branchData.comparison.ahead_commits.length} commit(s) ahead`}
+          action={
+            <div className="ds-git-subtoolbar__group">
+              <Badge variant="active">
+                {branchData.comparison.ahead_commits.length} ahead
+              </Badge>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() =>
+                  setBranchData((prev) => (prev ? { ...prev, comparison: null } : prev))
+                }
+              >
+                <X size={13} />
+                <span>Clear</span>
+              </Button>
+            </div>
+          }
         >
-          <pre className="ds-browser__code mono">
+          <pre className="ds-git-compare-stat mono">
             {branchData.comparison.diff_stat || 'No file differences between selected branches.'}
           </pre>
         </Card>
@@ -335,13 +413,15 @@ export function GitBranchesPage() {
 
       <Card
         title="Branches"
-        subtitle={`Current branch: ${branchData?.current_branch || 'HEAD'} (${localBranches.length} local)`}
+        subtitle={`Current branch: ${branchData?.current_branch || 'HEAD'} (${localBranches.length} local · ${remoteBranches.length} remote)`}
       >
         {loading ? (
-          <div className="ds-projects__state">Loading branches...</div>
+          <div className="ds-git-skeleton-stack" aria-label="Loading branches">
+            <div className="ds-git-skeleton-block is-tall" />
+          </div>
         ) : (
           <BranchList
-            branches={branchData?.branches || []}
+            branches={allBranches}
             onCheckout={handleCheckout}
             onRename={(b) => setRenameTarget(b)}
             onDelete={(b) => {
@@ -377,7 +457,7 @@ export function GitBranchesPage() {
         title="Delete Local Branch"
         message={deleteTarget ? `Delete local branch '${deleteTarget.name}'?` : 'Delete branch?'}
         detail={
-          <label className="ds-checkbox">
+          <label className="ds-git-danger-callout">
             <input
               type="checkbox"
               checked={forceDelete}

@@ -1,96 +1,104 @@
 # DevStation
 
-**Version:** 1.0.0-rc.1 (Phases 1–15 & Phase 21 Optional AI Assistant Implemented)  
-**Platform:** Windows 11 (initial target)  
+**Version:** `1.0.0-rc.1` (Production Release Candidate — Phases 1–15 & Optional Phase 21 AI)  
+**Platform:** Windows 11 (`x64`) Primary Desktop + Shared Web Interface + Optional Cloud  
 **Architecture:** Electron + React (Vite) + Python (FastAPI) + SQLite
 
-DevStation is a local-first, modular personal developer command center that unifies projects, workspaces, runtimes, servers, Git, APIs, databases, Docker, monitoring, and automation into a single desktop workspace.
+DevStation is a local-first, modular personal developer command center unifying projects, workspaces, environments, interactive ConPTY terminals, local servers, Git repositories, API testing, databases, hosting integrations, Docker, code quality, documentation, utilities, automation, system monitoring, and optional local-first AI into one cohesive monochrome desktop workspace.
 
 ---
 
-## Current Phase Status
+## Core Capabilities
 
-DevStation currently includes **Phases 1–15**:
-- **Phase 1 — Foundation:** Electron desktop shell with strict sandbox/preload isolation, FastAPI loopback agent (`http://127.0.0.1:8765`), SQLite runtime persistence in `%USERPROFILE%\.devstation\devstation.db`, and monochrome React shell
-- **Phase 2 — Projects & Workspaces:** Read-only project technology scanner, safe path browsing, and multi-workspace grouping
-- **Phase 3 — Environment Manager:** Runtime/SDK diagnostics for Python, Node.js, Git, Docker, editors, build tools, and databases
-- **Phase 4 — Terminal Workspace & Local Server Management:** Multi-session interactive ConPTY (`pywinpty`) + `@xterm/xterm` terminal tabs & split panes across CMD, PowerShell, PowerShell 7, Git Bash, and WSL; terminal profiles, tech-aware presets, and secret-redacted command history; read-only local server auto-discovery, argument-array server lifecycle, dependency-ordered Server Groups, rotating `2 MB` x 3 disk logs & SSE streaming, HTTP/HTTPS/TCP health checks with alerts, listening port & conflict diagnostics, and DevStation-owned process stop controls
-- **Phase 5 — Git Management:** Local Git CLI working tree, staging, unified diff viewer, commits, branches, remotes, fetch/pull/push, and tags
-- **Phase 6 — API Workbench:** HTTP client (`GET`/`POST`/`PUT`/`PATCH`/`DELETE`/`HEAD`/`OPTIONS`), DPAPI secret vault, environment scopes, assertions, redacted history, and Postman/OpenAPI import-export
-- **Phase 7 — Database Management:** SQLite, PostgreSQL (`psycopg`), and MySQL (`pymysql`) connections, schema/table explorer, line-numbered SQL editor, paginated/exportable results grid, query history, saved queries, read-only enforcement, and destructive SQL confirmations
-- **Phase 8 — Hosting & Deployment:** Vercel, Netlify, and GitHub Pages integrations, DPAPI-encrypted API tokens, remote project import/sync, normalized deployment status & history, deployment confirmation workflows, build logs, capability-gated cancellation, and remote environment variable management
-- **Phase 9 — Docker & DevOps:** Controlled Docker Engine & Docker Compose CLI integration with live CLI/daemon diagnostics, context switching, container lifecycle/stats/logs/exec (`sh`, `ash`, `bash`, `pwsh`), image pull/inspect/remove, volume & network creation/removal with data-loss confirmation, and Compose discovery/execution across registered projects
-- **Phase 10 — Testing & Code Quality:** Project-specific tool detection across Python, JS/TS, PHP, Java, Go, and Rust, live/cancelable test execution with structured JUnit XML / Vitest JSON / Jest JSON parsing, bounded log retention & secret redaction, Coverage.py/Cobertura/LCOV inspection, static lint & type-check analysis, confirmation-gated formatting, transparent `Healthy`/`Needs Attention`/`Failing`/`Not Checked` health calculation, and reusable quality profiles
-- **Phase 11 — Documentation & Developer Utilities:** Project documentation explorer (ignoring dependencies and secrets), sanitized GFM Markdown editor/preview with unsaved-change and overwrite confirmation, offline template documentation generator, OpenAPI 3.x viewer integrated with Phase 6 API Workbench, persistent Code Snippet Manager, read-only config/environment inspector, cross-project documentation search, and local JSON/YAML/Encoding/Text/Hash/JWT/Regex/UUID/Timestamp/Cron/Color utilities
-- **Phase 12 — Workflow Automation:** Visual workflow builder, reusable starter templates, non-executing dry-run previews, scoped approval gates (`Waiting for Approval`), DPAPI-backed secret variables, sequential execution across Phases 3/5/6/8/9/10, cron/interval/one-time agent scheduler with skip-missed-runs policy, internal event triggers, execution timeline/logs, retry & cancellation
-- **Phase 13 — Monitoring & Activity:** Centralized host system monitoring (`psutil` CPU per-core, RAM/Swap, drives, network speeds, OS uptime), safe DevStation-owned process inspector, honest Phase 4-aware local server monitor, Docker infrastructure monitor, DevStation self-health checks, unified cross-module activity timeline with secret redaction, deduplicated alerts with verified resolution, configurable retention policies, and `/ws/v1/events` live streaming
-- **Phase 14 — Web Pairing & Production Readiness:** Cryptographic browser-to-desktop pairing with desktop approval & least-privilege capability scopes, short-lived HS256 JWTs + HTTP-only rotated refresh cookies + CSRF protection, instant device/WebSocket revocation, Electron CSP hardening, PyInstaller standalone Windows agent binary (`devstation-agent.exe`), NSIS Windows installer (`npm run dist:win`), SQLite online backup/integrity/restore, and live diagnostics
-- **Phase 15 — V1.0 Release Audit & Stabilization (`1.0.0-rc.1`):** Repository-wide defect triage & fixes (Card header action props, zero-scope pairing grant handling, 10 MB ingress cap, Pydantic validation serializer, cross-module integration suite, dependency/license notices, and signed-off checksummed Windows installer build)
-- **Phase 21 — Universal AI (`/assistant*`):** Free, local-first autonomous developer & software control assistant prioritizing Ollama, LM Studio, and `llama.cpp` over optional hosted APIs, with real CPU/RAM/GPU hardware sizing, Windows DPAPI encrypted vault, 10-stage task orchestrator (`Ask`/`Observe`/`Assist`/`Agent`), Level 0–3 permissioned tool catalog across Phases 2–13, allowlisted Chrome/Edge CDP website control, software & MCP connectors, `.gitignore`-aware local chunk retrieval, and credential-rejecting memory (`0014` schema)
-
-AI stays completely optional—all core DevStation modules work without any AI provider configured or with AI disabled in settings.
+- **Project & Workspace Management (Phase 2):** Read-only project technology scanning, safe filesystem structure browser (blocking traversal and secrets), favorites, and multi-workspace grouping.
+- **Development Environment Manager (Phase 3):** Real system probes for Python (`python`, `py -0p`, `uv`, `Poetry`, `pip`), Node.js (`nvm`, `pnpm`, `yarn`), Git, Docker Engine/Compose, IDEs, build tools, and databases.
+- **Terminal Workspace & Local Servers (Phase 4):** Interactive ConPTY (`pywinpty`) + `@xterm/xterm` multi-tab/split terminals across CMD, PowerShell, PowerShell 7, Git Bash, and WSL; argument-array local server lifecycle, dependency-ordered Server Groups, rotating `2 MB` logs, port conflict inspection, and DevStation-owned process stop controls.
+- **Git & Version Control (Phase 5):** Real Git CLI repository discovery, porcelain working tree inspection, unified & side-by-side diffs, staging, commits, branches, remotes, fetch/pull/push, and tags.
+- **API Workbench (Phase 6):** REST request builder (`GET`/`POST`/`PUT`/`PATCH`/`DELETE`/`HEAD`/`OPTIONS`), DPAPI encrypted vault, environments, assertions, redacted history, and Postman/OpenAPI import-export.
+- **Database Management (Phase 7):** SQLite (offline-ready) plus PostgreSQL (`psycopg`) & MySQL (`PyMySQL`) adapters, schema explorer, line-numbered SQL editor, paginated/exportable grid, and destructive SQL confirmation.
+- **Hosting & Deployments (Phase 8):** Capability-driven Vercel, Netlify, and GitHub Pages integrations with DPAPI tokens, project import/sync, deployment triggers/logs/cancel, and remote env vars.
+- **Docker & DevOps (Phase 9):** Controlled Docker Engine & Compose inspection, container stats/logs/exec, image/volume/network operations with data-loss confirmations.
+- **Testing & Code Quality (Phase 10):** Real project test execution & cancellation (`pytest`, Vitest, Jest, etc.), JUnit/Vitest/LCOV/ESLint/tsc parsers, confirmation-gated formatting, and reusable quality profiles.
+- **Documentation & Utilities (Phase 11):** Project docs explorer, sanitized GFM Markdown editor/preview, template generator, OpenAPI 3.x viewer, code snippets, and local JSON/YAML/Encoding/Text/Hash/JWT/Regex/Cron utilities.
+- **Workflow Automation (Phase 12):** Visual step builder, dry-run preview, scoped approvals, cron/interval scheduler, and cross-module execution.
+- **Monitoring & Activity (Phase 13):** Real `psutil` CPU/RAM/disk/network telemetry, process inspector, unified redacted activity feed, deduplicated alerts, and `/ws/v1/events` WebSocket streaming.
+- **Web Pairing, Security & Backups (Phase 14–15):** Cryptographic browser-to-desktop pairing, short-lived PyJWT + rotated `HttpOnly` refresh cookies + CSRF protection, persistent live CORS policy, online WAL-safe SQLite backups, pre-migration automatic snapshots, and redacted diagnostics.
+- **Optional Universal AI (Phase 21):** Prioritizes local Ollama / LM Studio / `llama.cpp` models with DPAPI key vault, `.gitignore`-aware local context retrieval, and explicit approval gates. All core features work normally when AI is disabled or unconfigured.
 
 ---
 
-## Project Structure
+## Architecture Overview
 
 ```text
 DevStation/
-├── desktop/        # Electron main process, window management, IPC, and preload
-├── frontend/       # React 19 + Vite 8 monochrome UI
-├── agent/          # Python 3.13 + FastAPI + SQLAlchemy local agent
-├── shared/         # Shared API/schema contracts
-├── documentation/  # Architecture, specs, database, security, API, and test docs
-├── scripts/        # Helper automation scripts
-└── package.json    # Root orchestration scripts
+├── desktop/        # Electron 45 sandboxed shell, dynamic CSP, AgentManager, IPC allowlist
+├── frontend/       # React 19 + Vite 8 monochrome UI (Desktop `./` HashRouter + Web `/` BrowserRouter)
+├── agent/          # Python 3.13 + FastAPI local agent, SQLAlchemy + Alembic SQLite (WAL)
+├── shared/         # Shared OpenAPI/JSON agent contract schemas
+├── scripts/        # Build scripts (PyInstaller agent, desktop security checks, Electron launcher)
+├── documentation/  # Production architecture, deployment, security, DB, testing, and release docs
+├── vercel.json     # Vercel SPA rewrites, immutable asset caching & HTTP security headers
+└── .github/workflows/ # CI, Web Deploy, Windows Desktop Release & Security Audit pipelines
 ```
 
 ---
 
 ## Quick Start (Development)
 
-### Option 1 — Run Full Desktop App (Recommended)
-
-From the root directory (`d:\DevStation`):
-
 ```cmd
+:: Start Vite frontend (:5173) + Electron desktop + auto-managed FastAPI agent (:8765)
 npm run dev
 ```
 
-This starts the Vite frontend dev server (`http://127.0.0.1:5173`), waits for it to be ready, launches Electron, and Electron automatically starts (or attaches to) the local FastAPI agent on `http://127.0.0.1:8765`.
-
-### Option 2 — Run Components Independently
-
-1. **Backend Agent:**
-   ```cmd
-   cd agent
-   venv\Scripts\activate.bat
-   uvicorn main:app --reload --host 127.0.0.1 --port 8765
-   ```
-2. **Frontend Dev Server:**
-   ```cmd
-   npm run dev:frontend
-   ```
-3. **Desktop Window (requires frontend server running):**
-   ```cmd
-   npm run dev:desktop
-   ```
-
----
-
-## Testing & Build Commands
-
+Or run components individually:
 ```cmd
-npm test             # Run both backend (pytest) and frontend (vitest) suites
-npm run test:backend # Run FastAPI + SQLite pytest suite
-npm run test:frontend# Run React + Vitest unit tests
-npm run lint         # Run ESLint across frontend
-npm run build        # Build production frontend bundle (frontend/dist)
-npm run pack:desktop # Build frontend and package unpacked desktop app via electron-builder
+:: Backend agent
+cd agent && venv\Scripts\python.exe -m uvicorn main:app --reload --host 127.0.0.1 --port 8765
+
+:: Frontend dev server & desktop window
+npm run dev:frontend
+npm run dev:desktop
 ```
 
 ---
 
-## Documentation
+## Testing & Verification Commands
 
-See [`documentation/`](./documentation) for the full specification, architecture, database design, API reference, security guidelines, UI/UX system, roadmap, and testing strategy.
+```cmd
+:: Frontend lint, tests (71 Vitest specs), Desktop build (base ./) & Web build (base /)
+npm --prefix frontend run validate
+
+:: Desktop shell security, port conflict & CSP tests
+node scripts\test-desktop.js
+
+:: Python backend pytest suite (run on normal Windows host for full Git/ConPTY execution)
+agent\venv\Scripts\pytest.exe agent\tests -v
+```
+
+---
+
+## Production Packaging & Deployment
+
+### Windows 11 Standalone Installer
+```cmd
+npm run dist:win
+```
+Produces a self-contained NSIS installer (`dist\DevStation Setup 1.0.0-rc.1.exe`) bundling Electron, the compiled frontend, and standalone `devstation-agent.exe` — end users do **not** require Python, Node.js, or `venv` installed. See [`documentation/WINDOWS_INSTALLATION.md`](./documentation/WINDOWS_INSTALLATION.md) and [`documentation/PRODUCTION_DEPLOYMENT_GUIDE.md`](./documentation/PRODUCTION_DEPLOYMENT_GUIDE.md).
+
+### Web Hosting (Vercel)
+Deploy via [`vercel.json`](./vercel.json) (`npm --prefix frontend run build:web`) and pair from **Settings → Web Pairing**. See [`documentation/WEB_DEPLOYMENT.md`](./documentation/WEB_DEPLOYMENT.md).
+
+---
+
+## Security & Known Limitations
+
+- Electron runs with `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`, strict CSP, and explicit IPC channels only.
+- Secrets stay encrypted via Windows DPAPI; user SQLite data lives in `%USERPROFILE%\.devstation\devstation.db` (outside install folders) with automatic pre-migration snapshots.
+- **Known Limitations:** Installers built without a publisher EV/OV `CSC_LINK` certificate are unsigned (Windows SmartScreen prompt expected); public browser pairing outside localhost requires a user-managed HTTPS proxy/tunnel; optional cloud sync infrastructure is not deployed. See [`documentation/KNOWN_LIMITATIONS.md`](./documentation/KNOWN_LIMITATIONS.md) and [`documentation/SECURITY_AUDIT.md`](./documentation/SECURITY_AUDIT.md).
+
+---
+
+## Contributing & License
+
+- Keep business logic inside backend `services/`, preserve plain CSS design tokens, ensure all new operations enforce path/auth/confirmation gates, and validate changes via `npm --prefix frontend run validate`, `pytest agent\tests`, and `node scripts\test-desktop.js`.
+- Third-party dependency notices are recorded in [`THIRD_PARTY_NOTICES.md`](./THIRD_PARTY_NOTICES.md) and [`documentation/DEPENDENCY_AUDIT.md`](./documentation/DEPENDENCY_AUDIT.md). Copyright (c) DevStation Contributors. See repository license configuration / `package.json`.

@@ -1,5 +1,8 @@
 # DevStation V1.0 Release Report (`1.0.0-rc.1`)
 
+> [!NOTE]
+> **Historical Phase 15 Snapshot:** This report reflects the state prior to completing Phase 4 (Terminal & Local Servers), Phase 21 (AI Assistant & Universal AI), and Production Release Engineering (`2026-12-23`). See [PRODUCTION_READINESS_AUDIT.md](file:///d:/DevStation/documentation/PRODUCTION_READINESS_AUDIT.md), [PRODUCTION_TEST_REPORT.md](file:///d:/DevStation/documentation/PRODUCTION_TEST_REPORT.md), and [DEVSTATION_PRODUCTION_RELEASE_REPORT.md](file:///d:/DevStation/documentation/DEVSTATION_PRODUCTION_RELEASE_REPORT.md) for the current release status.
+
 ## 1. Overall Audit Result & Release Recommendation
 **Verdict:** **READY FOR `1.0.0-rc.1` RELEASE CANDIDATE DISTRIBUTION** (with documented code-signing and external-infrastructure disclosures below).
 
