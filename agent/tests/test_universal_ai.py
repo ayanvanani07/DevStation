@@ -301,3 +301,112 @@ def test_browser_domain_security_and_mcp_registration(client, monkeypatch: pytes
     assert "ai.execute" in resolve_required_policy("POST", "/api/v1/ai/tasks")
     assert "ai.manage" in resolve_required_policy("POST", "/api/v1/ai/browser/permissions")
     assert "ai.execute" in resolve_required_policy("POST", "/api/v1/ai/browser/action")
+
+
+def test_alembic_0014_0015_upgrade_and_downgrade(tmp_path: Path):
+    """Migration 0015 must upgrade cleanly from 0014 and downgrade cleanly back to 0014."""
+    from alembic import command
+    from alembic.config import Config
+    from sqlalchemy import create_engine, inspect
+
+    db_file = tmp_path / "mig_0015.db"
+    agent_root = Path(__file__).resolve().parent.parent
+    cfg = Config(str(agent_root / "alembic.ini"))
+    cfg.set_main_option("script_location", str(agent_root / "alembic"))
+    cfg.set_main_option("sqlalchemy.url", f"sqlite:///{db_file.as_posix()}")
+    cfg.attributes["skip_logging_config"] = True
+
+    command.upgrade(cfg, "0014")
+    eng = create_engine(f"sqlite:///{db_file.as_posix()}")
+    assert "ai_file_snapshots" not in set(inspect(eng).get_table_names())
+
+    command.upgrade(cfg, "0015")
+    assert "ai_file_snapshots" in set(inspect(eng).get_table_names())
+    cols = {c["name"] for c in inspect(eng).get_columns("ai_conversations")}
+    assert {"pinned", "branch_from_message_id"}.issubset(cols)
+
+    command.downgrade(cfg, "0014")
+    assert "ai_file_snapshots" not in set(inspect(eng).get_table_names())
+    eng.dispose()
+
+
+def test_snapshot_undo_step_edit_stream_workflow_and_rules_sync(client, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    """Cover file edit snapshots + undo, task step editing/stream/workflow export, proposed memory approval, and rules sync."""
+    monkeypatch.setattr("src.ai.assistant_service.get_ai_adapter", lambda pt: _MockLocalAdapter(pt))
+    monkeypatch.setattr("src.ai.local_engine_manager.get_ai_adapter", lambda pt: _MockLocalAdapter(pt))
+
+    proj_dir = tmp_path / "v11-proj"
+    proj_dir.mkdir(parents=True)
+    target = proj_dir / "module.py"
+    target.write_text("X = 1\n", encoding="utf-8")
+    pid = client.post("/api/v1/projects", json={"name": "V11Proj", "path": str(proj_dir), "primary_technology": "Python"}).json()["id"]
+
+    # 1. File edit snapshot + one-click undo
+    prop = client.post(
+        "/api/v1/ai/edits/propose",
+        json={"project_id": pid, "relative_path": "module.py", "new_content": "X = 99\n", "summary": "Bump X"},
+    ).json()
+    app_res = client.post(f"/api/v1/ai/approvals/{prop['id']}/approve").json()
+    snap_id = app_res["result_json"]["snapshot_id"]
+    assert target.read_text(encoding="utf-8") == "X = 99\n"
+
+    snaps = client.get(f"/api/v1/ai/edits/snapshots?project_id={pid}").json()
+    assert len(snaps) == 1
+    undone = client.post(f"/api/v1/ai/edits/snapshots/{snap_id}/undo").json()
+    assert undone["reverted"] is True
+    assert target.read_text(encoding="utf-8") == "X = 1\n"
+
+    # 2. Task step editing + execute-stream + workflow export
+    task = client.post(
+        "/api/v1/ai/tasks",
+        json={"user_request": "Inspect TaskProj files", "execution_mode": "observe", "project_id": pid},
+    ).json()
+    step0 = task["steps"][0]
+    patched_task = client.patch(
+        f"/api/v1/ai/tasks/{task['id']}/steps/{step0['id']}",
+        json={"title": "Custom inspected project tree"},
+    ).json()
+    assert patched_task["steps"][0]["user_edited"] is True
+
+    with client.stream("POST", f"/api/v1/ai/tasks/{task['id']}/execute-stream") as sresp:
+        assert sresp.status_code == 200
+        body = "".join(sresp.iter_text())
+    assert '"type": "done"' in body
+
+    exported = client.post(f"/api/v1/ai/tasks/{task['id']}/export-workflow")
+    assert exported.status_code == 200
+    assert exported.json()["workflow_id"] > 0
+
+    # 3. Proposed memory inbox + rules file sync
+    pm = client.post(
+        "/api/v1/ai/memory",
+        json={"memory_type": "project", "project_id": pid, "title": "Rule A", "content": "Use pathlib cleanly.", "status": "proposed"},
+    ).json()
+    assert pm["enabled"] is False
+    assert pm["status"] == "proposed"
+    approved_mem = client.post(f"/api/v1/ai/memory/{pm['id']}/approve").json()
+    assert approved_mem["enabled"] is True
+
+    sync_res = client.post("/api/v1/ai/memory/sync-rules", json={"project_id": pid, "target_file": ".devstation-rules"}).json()
+    assert sync_res["rules_count"] == 1
+    assert "Rule A" in (proj_dir / ".devstation-rules").read_text(encoding="utf-8")
+
+    # 4. Revoke all Level 2 auto-approve flags
+    client.put("/api/v1/ai/permissions/files.create", json={"trusted_auto_approve": True})
+    revoked = client.post("/api/v1/ai/permissions/revoke-auto-approve").json()
+    assert revoked["revoked_count"] >= 1
+    perms = {p["tool_id"]: p for p in client.get("/api/v1/ai/permissions").json()}
+    assert perms["files.create"]["trusted_auto_approve"] is False
+
+    # 5. Model benchmark + tune + offline pull block
+    lms = client.post("/api/v1/ai/providers", json={"name": "Bench Local", "provider_type": "lmstudio"}).json()
+    client.post(f"/api/v1/ai/providers/{lms['id']}/test")
+    bench = client.post("/api/v1/ai/models/benchmark", json={"provider_id": lms["id"], "model_id": "lmstudio-3b-q4"}).json()
+    assert bench["tokens_per_sec"] > 0
+    tuned = client.post("/api/v1/ai/models/tune", json={"provider_id": lms["id"], "model_id": "lmstudio-3b-q4", "num_ctx": 8192}).json()
+    assert tuned["tuning_json"]["num_ctx"] == 8192
+
+    ol = client.post("/api/v1/ai/providers", json={"name": "Offline Pull Ollama", "provider_type": "ollama"}).json()
+    client.put("/api/v1/ai/settings", json={"offline_mode": True})
+    blocked_pull = client.post("/api/v1/ai/models/ollama/pull", json={"provider_id": ol["id"], "model_id": "llama3.2:latest"})
+    assert blocked_pull.status_code == 403

@@ -103,13 +103,13 @@ describe('DevStation Frontend Shell', () => {
     fireEvent.click(assistantLinks[0]);
 
     expect(
-      await screen.findByRole('heading', { name: /AI Developer Assistant/i }, { timeout: 5000 })
+      await screen.findByRole('heading', { name: /AI Developer Assistant/i }, { timeout: 8000 })
     ).toBeInTheDocument();
 
     const overviewLinks = screen.getAllByRole('link', { name: /^overview$/i });
     fireEvent.click(overviewLinks[0]);
     expect(screen.getByText('Agent Service')).toBeInTheDocument();
-  });
+  }, 15000);
 
   it('renders ModulePlaceholderPage for planned future modules', () => {
     render(

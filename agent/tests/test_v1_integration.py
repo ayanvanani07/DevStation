@@ -214,5 +214,5 @@ def test_scenario_h_defects_empty_scope_payload_limit_and_alembic_upgrade(client
         val = conn.execute(text("SELECT value FROM app_settings WHERE key='keep_me'")).scalar_one()
         rev = conn.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
         assert val == "v1_ok"
-        assert rev == "0014"
+        assert rev == "0015"
     eng.dispose()

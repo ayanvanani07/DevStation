@@ -34,6 +34,8 @@ class AIProviderConfig(Base, TimestampMixin):
     priority_order: Mapped[int] = mapped_column(Integer, default=100, nullable=False)
     rate_limit_rpm: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     capabilities_json: Mapped[Dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+    pricing_json: Mapped[Dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+    role_tags: Mapped[List[str]] = mapped_column(JSON, default=list, nullable=False)
     status: Mapped[str] = mapped_column(String(32), default="configured", nullable=False)
     last_tested_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
     last_error: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
@@ -64,6 +66,11 @@ class AISettings(Base):
     explanation_level: Mapped[str] = mapped_column(String(24), default="intermediate", nullable=False)
     offline_mode: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     fallback_enabled: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    role_routes_json: Mapped[Dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+    fallback_order: Mapped[List[int]] = mapped_column(JSON, default=list, nullable=False)
+    system_prompt_prefix: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    redaction_patterns_json: Mapped[List[Dict[str, str]]] = mapped_column(JSON, default=list, nullable=False)
+    aiignore_enabled: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=_utcnow, onupdate=_utcnow, nullable=False
     )
@@ -89,6 +96,8 @@ class AIConversation(Base, TimestampMixin):
     )
     context_scope: Mapped[str] = mapped_column(String(32), default="project", nullable=False)
     context_config: Mapped[Dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+    pinned: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    branch_from_message_id: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     last_message_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
 
     messages: Mapped[List["AIMessage"]] = relationship(
@@ -121,6 +130,7 @@ class AIMessage(Base):
     estimated_cost_usd: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
     latency_ms: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
     context_summary: Mapped[List[Dict[str, Any]]] = mapped_column(JSON, default=list, nullable=False)
+    reasoning_content: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     tool_calls: Mapped[List[Dict[str, Any]]] = mapped_column(JSON, default=list, nullable=False)
     proposed_edits: Mapped[List[Dict[str, Any]]] = mapped_column(JSON, default=list, nullable=False)
     error_message: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
@@ -200,6 +210,8 @@ class AIModelRecord(Base, TimestampMixin):
     estimated_vram_mb: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     is_loaded: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     metadata_json: Mapped[Dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+    tuning_json: Mapped[Dict[str, Any]] = mapped_column(JSON, default=dict, nullable=False)
+    last_benchmark_json: Mapped[Optional[Dict[str, Any]]] = mapped_column(JSON, nullable=True)
 
 
 class AITask(Base, TimestampMixin):
@@ -264,6 +276,8 @@ class AITaskStep(Base):
     )
     result_json: Mapped[Optional[Dict[str, Any]]] = mapped_column(JSON, nullable=True)
     error_message: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    user_edited: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    skipped_by_user: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     executed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
 
     task: Mapped["AITask"] = relationship("AITask", back_populates="steps")
@@ -275,7 +289,10 @@ class AIToolPermission(Base, TimestampMixin):
     __tablename__ = "ai_tool_permissions"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    tool_id: Mapped[str] = mapped_column(String(96), unique=True, nullable=False, index=True)
+    tool_id: Mapped[str] = mapped_column(String(96), nullable=False, index=True)
+    project_id: Mapped[Optional[int]] = mapped_column(
+        Integer, ForeignKey("projects.id", ondelete="CASCADE"), nullable=True, index=True
+    )
     risk_level: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     enabled: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     trusted_auto_approve: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
@@ -322,6 +339,7 @@ class AIMemory(Base, TimestampMixin):
     content: Mapped[str] = mapped_column(Text, nullable=False)
     enabled: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     user_approved: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    status: Mapped[str] = mapped_column(String(24), default="approved", nullable=False, index=True)
 
 
 class AIBrowserPermission(Base, TimestampMixin):
@@ -372,3 +390,25 @@ class AIProjectChunk(Base):
     line_start: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
     line_end: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+
+
+class AIFileSnapshot(Base):
+    """Pre/post snapshot for AI-applied file edits supporting diff audit & one-click undo."""
+
+    __tablename__ = "ai_file_snapshots"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    project_id: Mapped[int] = mapped_column(
+        Integer, ForeignKey("projects.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    approval_id: Mapped[Optional[int]] = mapped_column(
+        Integer, ForeignKey("ai_approval_requests.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    relative_path: Mapped[str] = mapped_column(String(512), nullable=False)
+    file_existed: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    before_content: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    after_content: Mapped[str] = mapped_column(Text, nullable=False)
+    backup_path: Mapped[Optional[str]] = mapped_column(String(1024), nullable=True)
+    reverted: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    reverted_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)

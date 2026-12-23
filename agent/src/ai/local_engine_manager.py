@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
+import json
 import platform
 import shutil
 import subprocess
 import threading
 import time
-from typing import Dict, List, Optional
+from typing import AsyncIterator, Dict, List, Optional
 
 import httpx
 import psutil
@@ -16,15 +18,21 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from config import settings
+from database.connection import get_session_factory
+from src.ai.providers.base import AIProviderAdapterError, ProviderChatMessage, ProviderChatRequest
 from src.ai.providers.llamacpp_adapter import LlamaCppAdapter
 from src.ai.providers.ollama_adapter import OllamaAdapter
+from src.ai.providers.registry import get_ai_adapter
 from src.ai.schemas import (
     AIModelRecordSchema,
     HardwareProfileSchema,
     LocalEngineStatusSchema,
+    ModelBenchmarkRequest,
     ModelRecommendationSchema,
+    ModelTuneRequest,
 )
-from src.models.ai_assistant import AIModelRecord, AIProviderConfig
+from src.models.ai_assistant import AIModelRecord, AIProviderConfig, AISettings
+from src.utils.secret_vault import resolve_secret
 
 
 _GPU_CACHE_LOCK = threading.Lock()
@@ -328,7 +336,162 @@ async def sync_provider_model_records(db: Session, provider: AIProviderConfig) -
 
 def list_model_records(db: Session) -> List[AIModelRecordSchema]:
     rows = db.execute(select(AIModelRecord).order_by(AIModelRecord.is_local.desc(), AIModelRecord.model_id.asc())).scalars().all()
-    return [AIModelRecordSchema.model_validate(r, from_attributes=True) for r in rows]
+    provs = {p.id: p.provider_type for p in db.execute(select(AIProviderConfig)).scalars().all()}
+    out: List[AIModelRecordSchema] = []
+    for r in rows:
+        item = AIModelRecordSchema.model_validate(r, from_attributes=True)
+        item.provider_type = provs.get(r.provider_id)
+        out.append(item)
+    return out
+
+
+def validate_ollama_pull_target(db: Session, provider_id: int) -> tuple[str, Optional[str]]:
+    settings_row = db.get(AISettings, 1)
+    if settings_row and settings_row.offline_mode:
+        raise HTTPException(
+            status_code=403,
+            detail="Offline mode is enabled; pulling models from the internet is disabled.",
+        )
+    provider = db.get(AIProviderConfig, provider_id)
+    if provider is None:
+        raise HTTPException(status_code=404, detail="Provider not found.")
+    if provider.provider_type != "ollama":
+        raise HTTPException(status_code=400, detail="Explicit model pull is supported only for Ollama providers.")
+    return provider.base_url, resolve_secret(db, provider.secret_ref)
+
+
+async def stream_ollama_pull(
+    provider_id: int,
+    model_id: str,
+    *,
+    base_url: str,
+    api_key: Optional[str] = None,
+) -> AsyncIterator[str]:
+    """Explicitly stream Ollama /api/pull download progress as SSE events."""
+    SessionLocal = get_session_factory()
+
+    yield f"data: {json.dumps({'type': 'start', 'model_id': model_id, 'status': 'starting'})}\n\n"
+    try:
+        async for evt in OllamaAdapter().pull_model_stream(
+            base_url=base_url,
+            model_id=model_id.strip(),
+            api_key=api_key,
+        ):
+            frame = {
+                "type": "progress",
+                "model_id": model_id,
+                "status": evt.get("status", "pulling"),
+                "completed": evt.get("completed"),
+                "total": evt.get("total"),
+            }
+            yield f"data: {json.dumps(frame)}\n\n"
+    except AIProviderAdapterError as exc:
+        yield f"data: {json.dumps({'type': 'error', 'message': exc.message})}\n\n"
+        return
+
+    with SessionLocal() as db:
+        prov = db.get(AIProviderConfig, provider_id)
+        if prov:
+            try:
+                details = await OllamaAdapter().list_model_details(base_url=prov.base_url, timeout_seconds=6.0)
+                prov.available_models = [str(d.get("model_id")) for d in details if d.get("model_id")]
+                db.commit()
+                await sync_provider_model_records(db, prov)
+            except Exception:
+                pass
+    yield f"data: {json.dumps({'type': 'done', 'model_id': model_id, 'status': 'success'})}\n\n"
+
+
+async def delete_model_record(db: Session, model_record_id: int) -> dict:
+    row = db.get(AIModelRecord, model_record_id)
+    if row is None:
+        raise HTTPException(status_code=404, detail="Model record not found.")
+    provider = db.get(AIProviderConfig, row.provider_id)
+    mid = row.model_id
+    if provider and provider.provider_type == "ollama":
+        await OllamaAdapter().delete_model(
+            base_url=provider.base_url,
+            model_id=mid,
+            api_key=resolve_secret(db, provider.secret_ref),
+        )
+        provider.available_models = [m for m in list(provider.available_models or []) if m != mid]
+    db.delete(row)
+    db.commit()
+    return {"deleted": True, "id": model_record_id, "model_id": mid}
+
+
+async def benchmark_model(db: Session, payload: ModelBenchmarkRequest) -> dict:
+    provider = db.get(AIProviderConfig, payload.provider_id)
+    if provider is None:
+        raise HTTPException(status_code=404, detail="Provider not found.")
+    adapter = get_ai_adapter(provider.provider_type)
+    api_key = resolve_secret(db, provider.secret_ref)
+    req = ProviderChatRequest(
+        model=payload.model_id,
+        messages=[ProviderChatMessage(role="user", content="Reply with numbers 1 to 15 separated by single spaces.")],
+        temperature=0.0,
+        max_tokens=96,
+        timeout_seconds=45.0,
+    )
+    t0 = time.perf_counter()
+    try:
+        resp = await adapter.chat(req, base_url=provider.base_url, api_key=api_key)
+    except AIProviderAdapterError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
+    elapsed_ms = max(1.0, (time.perf_counter() - t0) * 1000.0)
+    out_tok = int(resp.output_tokens or max(1, len(resp.content) // 4))
+    tok_per_sec = round(out_tok / (elapsed_ms / 1000.0), 2)
+    summary = {
+        "model_id": payload.model_id,
+        "provider_id": provider.id,
+        "latency_ms": round(elapsed_ms, 1),
+        "output_tokens": out_tok,
+        "tokens_per_sec": tok_per_sec,
+        "measured_at": datetime.now(timezone.utc).isoformat(),
+    }
+    rec = (
+        db.execute(
+            select(AIModelRecord).where(
+                AIModelRecord.provider_id == provider.id,
+                AIModelRecord.model_id == payload.model_id,
+            )
+        )
+        .scalars()
+        .first()
+    )
+    if rec:
+        rec.last_benchmark_json = summary
+        db.commit()
+    return summary
+
+
+def tune_model(db: Session, payload: ModelTuneRequest) -> AIModelRecordSchema:
+    rec = (
+        db.execute(
+            select(AIModelRecord).where(
+                AIModelRecord.provider_id == payload.provider_id,
+                AIModelRecord.model_id == payload.model_id,
+            )
+        )
+        .scalars()
+        .first()
+    )
+    if rec is None:
+        raise HTTPException(status_code=404, detail="Model record not found. Discover models first.")
+    tuning = dict(rec.tuning_json or {})
+    if payload.num_ctx is not None:
+        tuning["num_ctx"] = payload.num_ctx
+    if payload.num_gpu is not None:
+        tuning["num_gpu"] = payload.num_gpu
+    if payload.keep_alive is not None:
+        tuning["keep_alive"] = payload.keep_alive
+    rec.tuning_json = tuning
+    db.commit()
+    db.refresh(rec)
+    prov = db.get(AIProviderConfig, rec.provider_id)
+    dto = AIModelRecordSchema.model_validate(rec, from_attributes=True)
+    dto.provider_type = prov.provider_type if prov else None
+    return dto
 
 
 async def toggle_ollama_model_memory(

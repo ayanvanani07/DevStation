@@ -1,5 +1,16 @@
-import { Camera, Globe, Plug, Plus, Search, Shield, Trash2 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import {
+  AlertTriangle,
+  Camera,
+  CheckCircle2,
+  Globe,
+  Plug,
+  Plus,
+  Search,
+  Shield,
+  Trash2,
+  X,
+} from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
@@ -38,6 +49,9 @@ export function ToolsBrowserMCPPage() {
   const [browserResult, setBrowserResult] = useState(null);
   const [browserBusy, setBrowserBusy] = useState(false);
 
+  const [catalogSearch, setCatalogSearch] = useState('');
+  const [catalogCategory, setCatalogCategory] = useState('all');
+
   const [mcpForm, setMcpForm] = useState({
     name: '',
     connector_kind: 'mcp_http',
@@ -71,6 +85,24 @@ export function ToolsBrowserMCPPage() {
       active = false;
     };
   }, []);
+
+  const categories = useMemo(() => {
+    const set = new Set(tools.map((t) => t.category).filter(Boolean));
+    return ['all', ...Array.from(set).sort()];
+  }, [tools]);
+
+  const filteredTools = useMemo(() => {
+    const q = catalogSearch.trim().toLowerCase();
+    return tools.filter((t) => {
+      if (catalogCategory !== 'all' && t.category !== catalogCategory) return false;
+      if (!q) return true;
+      return (
+        t.tool_id.toLowerCase().includes(q) ||
+        t.description.toLowerCase().includes(q) ||
+        t.category.toLowerCase().includes(q)
+      );
+    });
+  }, [tools, catalogSearch, catalogCategory]);
 
   async function handleAddDomain(e) {
     e.preventDefault();
@@ -123,8 +155,14 @@ export function ToolsBrowserMCPPage() {
         enabled: true,
       });
       setIntegrations((prev) => [...prev, created]);
-      setMcpForm({ name: '', connector_kind: 'mcp_http', endpoint_or_command: 'http://127.0.0.1:3333/mcp' });
-      setNotice(`Registered MCP server '${created.name}'. Click "Test & Discover" to inspect untrusted tools.`);
+      setMcpForm({
+        name: '',
+        connector_kind: 'mcp_http',
+        endpoint_or_command: 'http://127.0.0.1:3333/mcp',
+      });
+      setNotice(
+        `Registered MCP server '${created.name}'. Click "Test & Discover" to inspect untrusted tools.`
+      );
     } catch (err) {
       setError(normalizeApiError(err));
     }
@@ -136,25 +174,47 @@ export function ToolsBrowserMCPPage() {
         <div>
           <h1 className="ds-page-title">Universal Tools, Browser Control &amp; MCP</h1>
           <p className="ds-page-subtitle">
-            Scoped Chrome/Edge website inspection, software connectors, MCP discovery, and registered DevStation tools.
+            Scoped Chrome/Edge website inspection, software connectors, MCP discovery, and registered
+            DevStation tools.
           </p>
         </div>
       </div>
 
       <AssistantNav />
 
-      {error && <div className="ds-banner ds-banner--error" role="alert">{error}</div>}
-      {notice && <div className="ds-banner ds-banner--info" role="status">{notice}</div>}
+      {error && (
+        <div className="ds-ai-banner is-error" role="alert">
+          <span className="ds-ai-banner__main">
+            <AlertTriangle size={15} />
+            <span>{error}</span>
+          </span>
+          <button type="button" className="ds-ai-banner__close" onClick={() => setError(null)} aria-label="Dismiss error">
+            <X size={14} />
+          </button>
+        </div>
+      )}
+
+      {notice && (
+        <div className="ds-ai-banner is-info" role="status">
+          <span className="ds-ai-banner__main">
+            <CheckCircle2 size={15} />
+            <span>{notice}</span>
+          </span>
+          <button type="button" className="ds-ai-banner__close" onClick={() => setNotice(null)} aria-label="Dismiss notice">
+            <X size={14} />
+          </button>
+        </div>
+      )}
 
       {loading ? (
         <LoadingSkeleton variant="cards" count={3} label="Loading Universal AI tools, browser control, and MCP integrations..." />
       ) : (
         <>
           <Card
-            title="Website &amp; Browser Control (CDP)"
+            title="Website & Browser Control (CDP)"
             subtitle={`Detected browser binary: ${browserStatus?.executable || 'Not detected'} · Strictly restricted to allowlisted domains`}
           >
-            <form className="ds-form-grid" onSubmit={handleAddDomain}>
+            <form className="ds-ai-inline-form" onSubmit={handleAddDomain}>
               <label className="ds-field">
                 <span>Authorize Host / Domain Pattern</span>
                 <input
@@ -165,97 +225,162 @@ export function ToolsBrowserMCPPage() {
                   required
                 />
               </label>
-              <label className="ds-checkbox" style={{ alignSelf: 'end', paddingBottom: 8 }}>
-                <input type="checkbox" checked={allowInteract} onChange={(e) => setAllowInteract(e.target.checked)} />
-                <span>Allow click/fill (still blocks passwords/payments)</span>
+              <label className={`ds-ai-toggle-compact ${allowInteract ? 'is-active' : ''}`}>
+                <input
+                  type="checkbox"
+                  checked={allowInteract}
+                  onChange={(e) => setAllowInteract(e.target.checked)}
+                />
+                <span>Allow click/fill (blocks passwords/payments)</span>
               </label>
-              <div style={{ alignSelf: 'end' }}>
-                <Button type="submit" variant="primary" size="sm"><Shield size={13} /> Allow Domain</Button>
-              </div>
+              <Button type="submit" variant="primary" size="sm">
+                <Shield size={13} />
+                <span>Allow Domain</span>
+              </Button>
             </form>
 
             {browserPerms.length > 0 && (
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
-                {browserPerms.map((bp) => (
-                  <Badge key={bp.id} variant="active">
-                    <span className="mono">{bp.domain_pattern}</span>
-                    <button
-                      type="button"
-                      className="ds-icon-btn"
-                      onClick={async () => {
-                        await deleteBrowserPermission(bp.id);
-                        setBrowserPerms((prev) => prev.filter((x) => x.id !== bp.id));
-                      }}
-                      title="Revoke domain"
-                    >
-                      <Trash2 size={11} />
-                    </button>
-                  </Badge>
-                ))}
+              <div className="ds-ai-domain-section">
+                <span className="ds-ai-section-label">Allowlisted Domains</span>
+                <div className="ds-ai-domain-list">
+                  {browserPerms.map((bp) => (
+                    <span key={bp.id} className="ds-ai-domain-chip">
+                      <span className="mono">{bp.domain_pattern}</span>
+                      <span className={`ds-ai-domain-chip__mode ${bp.allow_interact ? 'is-interact' : ''}`}>
+                        {bp.allow_interact ? 'interact' : 'read'}
+                      </span>
+                      <button
+                        type="button"
+                        className="ds-ai-domain-chip__revoke"
+                        onClick={async () => {
+                          setError(null);
+                          try {
+                            await deleteBrowserPermission(bp.id);
+                            setBrowserPerms((prev) => prev.filter((x) => x.id !== bp.id));
+                          } catch (err) {
+                            setError(normalizeApiError(err));
+                          }
+                        }}
+                        title="Revoke domain"
+                        aria-label={`Revoke domain ${bp.domain_pattern}`}
+                      >
+                        <Trash2 size={11} />
+                      </button>
+                    </span>
+                  ))}
+                </div>
               </div>
             )}
 
-            <div className="ds-form-grid" style={{ marginTop: 12 }}>
+            <div className="ds-ai-inline-form is-url">
               <label className="ds-field">
                 <span>Authorized URL to Inspect</span>
-                <input className="ds-input mono" value={targetUrl} onChange={(e) => setTargetUrl(e.target.value)} />
+                <input
+                  className="ds-input mono"
+                  value={targetUrl}
+                  onChange={(e) => setTargetUrl(e.target.value)}
+                />
               </label>
-              <div style={{ display: 'flex', gap: 8, alignItems: 'end' }}>
-                <Button variant="secondary" size="sm" disabled={browserBusy} onClick={() => handleBrowserInspect('inspect')}>
-                  <Search size={13} /> {browserBusy ? 'Inspecting...' : 'Inspect Page'}
+              <div className="ds-ai-btn-row">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={browserBusy}
+                  onClick={() => handleBrowserInspect('inspect')}
+                >
+                  <Search size={13} />
+                  <span>{browserBusy ? 'Inspecting...' : 'Inspect Page'}</span>
                 </Button>
-                <Button variant="secondary" size="sm" disabled={browserBusy} onClick={() => handleBrowserInspect('screenshot')}>
-                  <Camera size={13} /> Screenshot
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  disabled={browserBusy}
+                  onClick={() => handleBrowserInspect('screenshot')}
+                >
+                  <Camera size={13} />
+                  <span>Screenshot</span>
                 </Button>
               </div>
             </div>
 
             {browserResult && (
-              <pre className="ds-ai-approval-diff" style={{ marginTop: 10 }}>
-                {JSON.stringify(browserResult, null, 2)}
-              </pre>
+              <div className="ds-ai-result-surface">
+                <div className="ds-ai-result-surface__bar">
+                  <span className="mono">{browserResult.url || targetUrl}</span>
+                  <Button variant="ghost" size="sm" onClick={() => setBrowserResult(null)}>
+                    Clear
+                  </Button>
+                </div>
+                <pre className="ds-ai-approval-diff">
+                  {JSON.stringify(browserResult, null, 2)}
+                </pre>
+              </div>
             )}
           </Card>
 
           <Card title="Installed Software Application Connectors">
-            <div className="ds-servers-grid">
+            <div className="ds-ai-card-grid">
               {software.map((sw) => (
-                <Card key={sw.connector_kind} className="ds-server-card">
-                  <div className="ds-server-card__top">
+                <div key={sw.connector_kind} className="ds-ai-provider-card">
+                  <div className="ds-ai-provider-card__top">
                     <strong>{sw.name}</strong>
                     <Badge variant={sw.installed ? 'success' : 'neutral'}>{sw.health}</Badge>
                   </div>
-                  <div className="ds-muted-text mono">{sw.method}</div>
-                  <div className="ds-muted-text">Ops: {sw.supported_operations?.join(', ')}</div>
-                  <div className="ds-muted-text">Limits: {sw.limitations}</div>
-                </Card>
+                  <div className="ds-ai-provider-card__url">{sw.method}</div>
+                  <div className="ds-ai-connector-ops">
+                    {(sw.supported_operations || []).map((op) => (
+                      <span key={op} className="ds-ai-chip">
+                        {op}
+                      </span>
+                    ))}
+                  </div>
+                  <div className="ds-ai-connector-limit">
+                    <span>Limits: {sw.limitations}</span>
+                  </div>
+                </div>
               ))}
             </div>
           </Card>
 
           <Card title="MCP Server Ecosystem">
-            <form className="ds-form-grid" onSubmit={handleRegisterMCP}>
+            <form className="ds-ai-inline-form is-mcp" onSubmit={handleRegisterMCP}>
               <label className="ds-field">
                 <span>MCP Server Name</span>
-                <input className="ds-input" value={mcpForm.name} onChange={(e) => setMcpForm((p) => ({ ...p, name: e.target.value }))} required />
+                <input
+                  className="ds-input"
+                  value={mcpForm.name}
+                  onChange={(e) => setMcpForm((p) => ({ ...p, name: e.target.value }))}
+                  required
+                />
               </label>
               <label className="ds-field">
                 <span>Transport</span>
-                <select className="ds-input" value={mcpForm.connector_kind} onChange={(e) => setMcpForm((p) => ({ ...p, connector_kind: e.target.value }))}>
+                <select
+                  className="ds-input"
+                  value={mcpForm.connector_kind}
+                  onChange={(e) => setMcpForm((p) => ({ ...p, connector_kind: e.target.value }))}
+                >
                   <option value="mcp_http">HTTP JSON-RPC</option>
                   <option value="mcp_stdio">Stdio Subprocess</option>
                 </select>
               </label>
               <label className="ds-field">
                 <span>Endpoint URL or Command</span>
-                <input className="ds-input mono" value={mcpForm.endpoint_or_command} onChange={(e) => setMcpForm((p) => ({ ...p, endpoint_or_command: e.target.value }))} required />
+                <input
+                  className="ds-input mono"
+                  value={mcpForm.endpoint_or_command}
+                  onChange={(e) => setMcpForm((p) => ({ ...p, endpoint_or_command: e.target.value }))}
+                  required
+                />
               </label>
-              <div style={{ alignSelf: 'end' }}>
-                <Button type="submit" variant="primary" size="sm"><Plus size={13} /> Register MCP</Button>
-              </div>
+              <Button type="submit" variant="primary" size="sm">
+                <Plus size={13} />
+                <span>Register MCP</span>
+              </Button>
             </form>
+
             {integrations.length > 0 && (
-              <div className="ds-table-wrap" style={{ marginTop: 12 }}>
+              <div className="ds-ai-table-scroll ds-ai-table-gap">
                 <table className="ds-table">
                   <thead>
                     <tr>
@@ -268,30 +393,73 @@ export function ToolsBrowserMCPPage() {
                   </thead>
                   <tbody>
                     {integrations.map((intg) => (
-                      <tr key={intg.id}>
-                        <td>{intg.name}</td>
+                      <tr key={intg.id} className="ds-ai-table-row">
+                        <td>
+                          <strong>{intg.name}</strong>
+                          <div className="ds-ai-mcp-endpoint">{intg.endpoint_or_command}</div>
+                        </td>
                         <td className="mono">{intg.connector_kind}</td>
-                        <td><Badge variant={intg.health_status === 'connected' ? 'success' : 'neutral'}>{intg.health_status}</Badge></td>
-                        <td>{intg.tools_json?.length || 0}</td>
-                        <td style={{ display: 'flex', gap: 6 }}>
-                          <Button variant="secondary" size="sm" onClick={async () => {
-                            const updated = await testAIIntegration(intg.id);
-                            setIntegrations((prev) => prev.map((x) => (x.id === updated.id ? updated : x)));
-                          }}>
-                            <Plug size={12} /> Test &amp; Discover
-                          </Button>
-                          <Button variant="ghost" size="sm" onClick={async () => {
-                            const updated = await toggleAIIntegration(intg.id, !intg.enabled);
-                            setIntegrations((prev) => prev.map((x) => (x.id === updated.id ? updated : x)));
-                          }}>
-                            {intg.enabled ? 'Disable' : 'Enable'}
-                          </Button>
-                          <Button variant="ghost" size="sm" onClick={async () => {
-                            await deleteAIIntegration(intg.id);
-                            setIntegrations((prev) => prev.filter((x) => x.id !== intg.id));
-                          }}>
-                            <Trash2 size={12} />
-                          </Button>
+                        <td>
+                          <Badge variant={intg.health_status === 'connected' ? 'success' : 'neutral'}>
+                            {intg.health_status}
+                          </Badge>
+                        </td>
+                        <td className="mono">{intg.tools_json?.length || 0}</td>
+                        <td>
+                          <div className="ds-ai-table-actions">
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              onClick={async () => {
+                                setError(null);
+                                try {
+                                  const updated = await testAIIntegration(intg.id);
+                                  setIntegrations((prev) =>
+                                    prev.map((x) => (x.id === updated.id ? updated : x))
+                                  );
+                                } catch (err) {
+                                  setError(normalizeApiError(err));
+                                }
+                              }}
+                            >
+                              <Plug size={12} />
+                              <span>Test &amp; Discover</span>
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={async () => {
+                                setError(null);
+                                try {
+                                  const updated = await toggleAIIntegration(intg.id, !intg.enabled);
+                                  setIntegrations((prev) =>
+                                    prev.map((x) => (x.id === updated.id ? updated : x))
+                                  );
+                                } catch (err) {
+                                  setError(normalizeApiError(err));
+                                }
+                              }}
+                            >
+                              {intg.enabled ? 'Disable' : 'Enable'}
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="ds-ai-icon-btn is-danger"
+                              onClick={async () => {
+                                setError(null);
+                                try {
+                                  await deleteAIIntegration(intg.id);
+                                  setIntegrations((prev) => prev.filter((x) => x.id !== intg.id));
+                                } catch (err) {
+                                  setError(normalizeApiError(err));
+                                }
+                              }}
+                              aria-label={`Delete MCP ${intg.name}`}
+                            >
+                              <Trash2 size={12} />
+                            </Button>
+                          </div>
                         </td>
                       </tr>
                     ))}
@@ -302,7 +470,34 @@ export function ToolsBrowserMCPPage() {
           </Card>
 
           <Card title={`Universal DevStation Tool Catalog (${tools.length})`}>
-            <div className="ds-table-wrap">
+            <div className="ds-ai-catalog-toolbar">
+              <div className="ds-ai-btn-row ds-ai-catalog-search">
+                <input
+                  className="ds-input"
+                  value={catalogSearch}
+                  onChange={(e) => setCatalogSearch(e.target.value)}
+                  placeholder="Search tools or descriptions..."
+                  aria-label="Search tool catalog"
+                />
+                <select
+                  className="ds-input"
+                  value={catalogCategory}
+                  onChange={(e) => setCatalogCategory(e.target.value)}
+                  aria-label="Filter tool category"
+                >
+                  {categories.map((cat) => (
+                    <option key={cat} value={cat}>
+                      {cat}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <span className="ds-ai-catalog-meta">
+                Showing {filteredTools.length} / {tools.length}
+              </span>
+            </div>
+
+            <div className="ds-ai-table-scroll">
               <table className="ds-table">
                 <thead>
                   <tr>
@@ -313,12 +508,21 @@ export function ToolsBrowserMCPPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {tools.map((t) => (
-                    <tr key={t.tool_id}>
-                      <td className="mono"><Globe size={11} style={{ marginRight: 6 }} />{t.tool_id}</td>
+                  {filteredTools.map((t) => (
+                    <tr key={t.tool_id} className="ds-ai-table-row">
+                      <td className="mono">
+                        <span className="ds-ai-tool-id">
+                          <Globe size={12} aria-hidden="true" />
+                          <span>{t.tool_id}</span>
+                        </span>
+                      </td>
                       <td>{t.category}</td>
                       <td>
-                        <Badge variant={t.risk_level >= 3 ? 'error' : t.risk_level >= 2 ? 'warning' : 'success'}>
+                        <Badge
+                          variant={
+                            t.risk_level >= 3 ? 'error' : t.risk_level >= 2 ? 'warning' : 'success'
+                          }
+                        >
                           Level {t.risk_level}
                         </Badge>
                       </td>

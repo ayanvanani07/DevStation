@@ -64,6 +64,7 @@ class OllamaAdapter(BaseAIProviderAdapter):
         base_url: str,
         api_key: Optional[str] = None,
         cancel_event: Optional[asyncio.Event] = None,
+        tuning: Optional[dict] = None,
     ) -> ProviderChatResponse:
         root = (base_url or self.default_base_url).rstrip("/")
         msgs = []
@@ -72,15 +73,24 @@ class OllamaAdapter(BaseAIProviderAdapter):
         for m in request.messages:
             msgs.append({"role": m.role, "content": m.content})
 
+        opts = {
+            "temperature": request.temperature,
+            "num_predict": request.max_tokens,
+        }
+        if tuning:
+            if tuning.get("num_ctx") is not None:
+                opts["num_ctx"] = int(tuning["num_ctx"])
+            if tuning.get("num_gpu") is not None and int(tuning["num_gpu"]) >= 0:
+                opts["num_gpu"] = int(tuning["num_gpu"])
+
         payload = {
             "model": request.model,
             "messages": msgs,
             "stream": False,
-            "options": {
-                "temperature": request.temperature,
-                "num_predict": request.max_tokens,
-            },
+            "options": opts,
         }
+        if tuning and tuning.get("keep_alive") is not None:
+            payload["keep_alive"] = tuning["keep_alive"]
         try:
             async with httpx.AsyncClient(timeout=request.timeout_seconds) as client:
                 resp = await client.post(
@@ -122,6 +132,7 @@ class OllamaAdapter(BaseAIProviderAdapter):
         base_url: str,
         api_key: Optional[str] = None,
         cancel_event: Optional[asyncio.Event] = None,
+        tuning: Optional[dict] = None,
     ) -> AsyncIterator[ProviderStreamChunk]:
         root = (base_url or self.default_base_url).rstrip("/")
         msgs = []
@@ -130,15 +141,24 @@ class OllamaAdapter(BaseAIProviderAdapter):
         for m in request.messages:
             msgs.append({"role": m.role, "content": m.content})
 
+        opts = {
+            "temperature": request.temperature,
+            "num_predict": request.max_tokens,
+        }
+        if tuning:
+            if tuning.get("num_ctx") is not None:
+                opts["num_ctx"] = int(tuning["num_ctx"])
+            if tuning.get("num_gpu") is not None and int(tuning["num_gpu"]) >= 0:
+                opts["num_gpu"] = int(tuning["num_gpu"])
+
         payload = {
             "model": request.model,
             "messages": msgs,
             "stream": True,
-            "options": {
-                "temperature": request.temperature,
-                "num_predict": request.max_tokens,
-            },
+            "options": opts,
         }
+        if tuning and tuning.get("keep_alive") is not None:
+            payload["keep_alive"] = tuning["keep_alive"]
         try:
             async with httpx.AsyncClient(timeout=request.timeout_seconds) as client:
                 async with client.stream(
@@ -247,5 +267,73 @@ class OllamaAdapter(BaseAIProviderAdapter):
         except httpx.HTTPError as exc:
             raise AIProviderAdapterError(
                 f"Ollama load/unload request error: {redact_provider_error(str(exc), api_key)}",
+                status_code=503,
+            ) from exc
+
+    async def pull_model_stream(
+        self,
+        *,
+        base_url: str,
+        model_id: str,
+        api_key: Optional[str] = None,
+    ) -> AsyncIterator[dict]:
+        """Explicitly stream Ollama /api/pull progress frames."""
+        root = (base_url or self.default_base_url).rstrip("/")
+        try:
+            async with httpx.AsyncClient(timeout=300.0) as client:
+                async with client.stream(
+                    "POST",
+                    f"{root}/api/pull",
+                    headers=self._headers(api_key),
+                    json={"name": model_id, "stream": True},
+                ) as resp:
+                    if resp.status_code >= 400:
+                        raw = (await resp.aread()).decode("utf-8", errors="replace")
+                        raise AIProviderAdapterError(
+                            f"Ollama pull failed ({resp.status_code}): {redact_provider_error(raw, api_key)}",
+                            status_code=resp.status_code if resp.status_code < 500 else 502,
+                        )
+                    async for line in resp.aiter_lines():
+                        if not line.strip():
+                            continue
+                        obj = json.loads(line)
+                        if obj.get("error"):
+                            raise AIProviderAdapterError(str(obj["error"]), status_code=502)
+                        yield obj
+        except AIProviderAdapterError:
+            raise
+        except httpx.HTTPError as exc:
+            raise AIProviderAdapterError(
+                f"Ollama pull request error: {redact_provider_error(str(exc), api_key)}",
+                status_code=503,
+            ) from exc
+
+    async def delete_model(
+        self,
+        *,
+        base_url: str,
+        model_id: str,
+        api_key: Optional[str] = None,
+    ) -> dict:
+        root = (base_url or self.default_base_url).rstrip("/")
+        try:
+            async with httpx.AsyncClient(timeout=20.0) as client:
+                resp = await client.request(
+                    "DELETE",
+                    f"{root}/api/delete",
+                    headers=self._headers(api_key),
+                    json={"name": model_id},
+                )
+            if resp.status_code >= 400:
+                raise AIProviderAdapterError(
+                    f"Ollama delete failed ({resp.status_code}): {redact_provider_error(resp.text, api_key)}",
+                    status_code=502,
+                )
+            return {"deleted": True, "model_id": model_id}
+        except AIProviderAdapterError:
+            raise
+        except httpx.HTTPError as exc:
+            raise AIProviderAdapterError(
+                f"Ollama delete error: {redact_provider_error(str(exc), api_key)}",
                 status_code=503,
             ) from exc

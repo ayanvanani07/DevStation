@@ -93,13 +93,9 @@ export async function cancelAIStream(conversationId) {
   return data;
 }
 
-export async function streamAIMessage(
-  conversationId,
-  payload,
-  { signal, onMeta, onDelta, onDone, onError }
-) {
+async function postSseStream(path, payload, { signal, onEvent } = {}) {
   const root = getAgentRootUrl().replace(/\/+$/, '');
-  const url = `${root}/api/v1/ai/conversations/${conversationId}/stream`;
+  const url = `${root}/api/v1${path}`;
   const resp = await fetch(url, {
     method: 'POST',
     credentials: 'include',
@@ -108,7 +104,7 @@ export async function streamAIMessage(
       'Content-Type': 'application/json',
       ...getAuthHeaders(),
     },
-    body: JSON.stringify(payload),
+    body: JSON.stringify(payload || {}),
   });
   if (!resp.ok) {
     let detail = `Agent returned HTTP ${resp.status}`;
@@ -120,9 +116,7 @@ export async function streamAIMessage(
     }
     throw new Error(detail);
   }
-  if (!resp.body) {
-    return sendAIMessage(conversationId, payload);
-  }
+  if (!resp.body) return { fallbackRequired: true };
 
   const reader = resp.body.getReader();
   const decoder = new TextDecoder('utf-8');
@@ -139,16 +133,74 @@ export async function streamAIMessage(
       if (!line.startsWith('data:')) continue;
       try {
         const evt = JSON.parse(line.slice(5).trim());
-        if (evt.type === 'meta') onMeta?.(evt);
-        else if (evt.type === 'delta') onDelta?.(evt.delta || '');
-        else if (evt.type === 'error') onError?.(evt.message || 'AI streaming failed');
-        else if (evt.type === 'done') onDone?.(evt);
+        onEvent?.(evt);
       } catch {
         // Ignore malformed SSE frame
       }
     }
   }
+  return { fallbackRequired: false };
+}
+
+export async function streamAIMessage(
+  conversationId,
+  payload,
+  { signal, onMeta, onDelta, onDone, onError }
+) {
+  const res = await postSseStream(`/ai/conversations/${conversationId}/stream`, payload, {
+    signal,
+    onEvent: (evt) => {
+      if (evt.type === 'meta') onMeta?.(evt);
+      else if (evt.type === 'delta') onDelta?.(evt.delta || '');
+      else if (evt.type === 'error') onError?.(evt.message || 'AI streaming failed');
+      else if (evt.type === 'done') onDone?.(evt);
+    },
+  });
+  if (res?.fallbackRequired) {
+    return sendAIMessage(conversationId, payload);
+  }
   return null;
+}
+
+export async function regenerateAIMessage(conversationId, messageId, payload = {}) {
+  const { data } = await apiClient.post(
+    `/ai/conversations/${conversationId}/messages/${messageId}/regenerate`,
+    payload,
+    { timeout: 65000 }
+  );
+  return data;
+}
+
+export async function branchAIConversation(conversationId, messageId) {
+  const { data } = await apiClient.post(
+    `/ai/conversations/${conversationId}/messages/${messageId}/branch`
+  );
+  return data;
+}
+
+export async function fetchContextFiles(projectId, query = '') {
+  const { data } = await apiClient.get(`/ai/context/files/${projectId}`, {
+    params: query ? { q: query } : {},
+  });
+  return data;
+}
+
+export async function testAIRedaction(sampleText, customPatterns = null) {
+  const { data } = await apiClient.post('/ai/context/redaction-test', {
+    sample_text: sampleText,
+    custom_patterns: customPatterns,
+  });
+  return data;
+}
+
+export async function fetchProjectIndexStats(projectId) {
+  const { data } = await apiClient.get(`/ai/context/index/${projectId}/stats`);
+  return data;
+}
+
+export async function clearProjectIndex(projectId) {
+  const { data } = await apiClient.delete(`/ai/context/index/${projectId}`);
+  return data;
 }
 
 export async function fetchContextSources() {
@@ -184,8 +236,21 @@ export async function fetchAIApprovals(status = null) {
   return data;
 }
 
-export async function approveAIAction(approvalId) {
-  const { data } = await apiClient.post(`/ai/approvals/${approvalId}/approve`);
+export async function approveAIAction(approvalId, approvedHunks = null) {
+  const body = approvedHunks ? { approved_hunks: approvedHunks } : undefined;
+  const { data } = await apiClient.post(`/ai/approvals/${approvalId}/approve`, body);
+  return data;
+}
+
+export async function fetchAIFileSnapshots(projectId = null) {
+  const { data } = await apiClient.get('/ai/edits/snapshots', {
+    params: projectId ? { project_id: projectId } : {},
+  });
+  return data;
+}
+
+export async function undoAIFileSnapshot(snapshotId) {
+  const { data } = await apiClient.post(`/ai/edits/snapshots/${snapshotId}/undo`);
   return data;
 }
 
@@ -251,8 +316,48 @@ export async function cancelAITask(taskId) {
   return data;
 }
 
-export async function fetchAIToolPermissions() {
-  const { data } = await apiClient.get('/ai/permissions');
+export async function updateAITaskStep(taskId, stepId, payload) {
+  const { data } = await apiClient.patch(`/ai/tasks/${taskId}/steps/${stepId}`, payload);
+  return data;
+}
+
+export async function retryAITask(taskId) {
+  const { data } = await apiClient.post(`/ai/tasks/${taskId}/retry`, {}, { timeout: 65000 });
+  return data;
+}
+
+export async function streamAITaskExecution(taskId, { signal, onEvent } = {}) {
+  return postSseStream(`/ai/tasks/${taskId}/execute-stream`, {}, { signal, onEvent });
+}
+
+export async function exportAITaskToWorkflow(taskId) {
+  const { data } = await apiClient.post(`/ai/tasks/${taskId}/export-workflow`);
+  return data;
+}
+
+export async function pullOllamaModelStream(providerId, modelId, { signal, onEvent } = {}) {
+  return postSseStream('/ai/models/ollama/pull', { provider_id: providerId, model_id: modelId }, { signal, onEvent });
+}
+
+export async function deleteAIModelRecord(modelRecordId) {
+  const { data } = await apiClient.delete(`/ai/models/${modelRecordId}`, { timeout: 25000 });
+  return data;
+}
+
+export async function benchmarkAIModel(providerId, modelId) {
+  const { data } = await apiClient.post('/ai/models/benchmark', { provider_id: providerId, model_id: modelId }, { timeout: 55000 });
+  return data;
+}
+
+export async function tuneAIModel(payload) {
+  const { data } = await apiClient.post('/ai/models/tune', payload);
+  return data;
+}
+
+export async function fetchAIToolPermissions(projectId = null) {
+  const { data } = await apiClient.get('/ai/permissions', {
+    params: projectId ? { project_id: projectId } : {},
+  });
   return data;
 }
 
@@ -293,6 +398,44 @@ export async function updateAIMemory(memoryId, payload) {
 
 export async function deleteAIMemory(memoryId) {
   const { data } = await apiClient.delete(`/ai/memory/${memoryId}`);
+  return data;
+}
+
+export async function approveProposedMemory(memoryId) {
+  const { data } = await apiClient.post(`/ai/memory/${memoryId}/approve`);
+  return data;
+}
+
+export async function rejectProposedMemory(memoryId) {
+  const { data } = await apiClient.post(`/ai/memory/${memoryId}/reject`);
+  return data;
+}
+
+export async function readProjectRulesFile(projectId) {
+  const { data } = await apiClient.get('/ai/memory/rules-file', { params: { project_id: projectId } });
+  return data;
+}
+
+export async function syncMemoryToRulesFile(projectId, targetFile = '.devstation-rules') {
+  const { data } = await apiClient.post('/ai/memory/sync-rules', {
+    project_id: projectId,
+    target_file: targetFile,
+  });
+  return data;
+}
+
+export async function revokeAllToolAutoApprove() {
+  const { data } = await apiClient.post('/ai/permissions/revoke-auto-approve');
+  return data;
+}
+
+export function getUsageExportUrl(format = 'csv') {
+  const root = getAgentRootUrl().replace(/\/+$/, '');
+  return `${root}/api/v1/ai/usage/export?format=${encodeURIComponent(format)}`;
+}
+
+export async function pruneAIUsage(wipeAll = false) {
+  const { data } = await apiClient.post('/ai/usage/prune', { wipe_all: wipeAll });
   return data;
 }
 

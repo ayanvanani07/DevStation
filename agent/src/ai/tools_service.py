@@ -21,6 +21,7 @@ from src.ai.schemas import (
     AIToolPermissionSchema,
     AIToolPermissionUpdate,
 )
+from src.core.ws_events import ws_event_hub
 from src.models.ai_assistant import (
     AIApprovalRequest,
     AIToolExecution,
@@ -371,11 +372,26 @@ _TOOLS: Dict[str, AIToolDefinitionSchema] = {
 }
 
 
-def _get_permission_row(db: Session, tool: AIToolDefinitionSchema) -> AIToolPermission:
-    row = db.execute(select(AIToolPermission).where(AIToolPermission.tool_id == tool.tool_id)).scalar_one_or_none()
+def _get_permission_row(db: Session, tool: AIToolDefinitionSchema, project_id: Optional[int] = None) -> AIToolPermission:
+    if project_id is not None:
+        proj_row = db.execute(
+            select(AIToolPermission).where(
+                AIToolPermission.tool_id == tool.tool_id,
+                AIToolPermission.project_id == project_id,
+            )
+        ).scalar_one_or_none()
+        if proj_row is not None:
+            return proj_row
+    row = db.execute(
+        select(AIToolPermission).where(
+            AIToolPermission.tool_id == tool.tool_id,
+            AIToolPermission.project_id.is_(None),
+        )
+    ).scalar_one_or_none()
     if row is None:
         row = AIToolPermission(
             tool_id=tool.tool_id,
+            project_id=None,
             risk_level=tool.risk_level,
             enabled=True,
             trusted_auto_approve=False,
@@ -386,13 +402,22 @@ def _get_permission_row(db: Session, tool: AIToolDefinitionSchema) -> AIToolPerm
     return row
 
 
-def list_registered_tools(db: Optional[Session] = None) -> List[AIToolDefinitionSchema]:
+def list_registered_tools(db: Optional[Session] = None, project_id: Optional[int] = None) -> List[AIToolDefinitionSchema]:
     if db is None:
         return list(_TOOLS.values())
-    perms = {r.tool_id: r for r in db.execute(select(AIToolPermission)).scalars().all()}
+    global_perms = {
+        r.tool_id: r
+        for r in db.execute(select(AIToolPermission).where(AIToolPermission.project_id.is_(None))).scalars().all()
+    }
+    proj_perms = {}
+    if project_id is not None:
+        proj_perms = {
+            r.tool_id: r
+            for r in db.execute(select(AIToolPermission).where(AIToolPermission.project_id == project_id)).scalars().all()
+        }
     out = []
     for t in _TOOLS.values():
-        p = perms.get(t.tool_id)
+        p = proj_perms.get(t.tool_id) or global_perms.get(t.tool_id)
         item = t.model_copy()
         if p:
             item.enabled = p.enabled
@@ -401,14 +426,24 @@ def list_registered_tools(db: Optional[Session] = None) -> List[AIToolDefinition
     return out
 
 
-def list_tool_permissions(db: Session) -> List[AIToolPermissionSchema]:
-    perms = {r.tool_id: r for r in db.execute(select(AIToolPermission)).scalars().all()}
+def list_tool_permissions(db: Session, project_id: Optional[int] = None) -> List[AIToolPermissionSchema]:
+    global_perms = {
+        r.tool_id: r
+        for r in db.execute(select(AIToolPermission).where(AIToolPermission.project_id.is_(None))).scalars().all()
+    }
+    proj_perms = {}
+    if project_id is not None:
+        proj_perms = {
+            r.tool_id: r
+            for r in db.execute(select(AIToolPermission).where(AIToolPermission.project_id == project_id)).scalars().all()
+        }
     out: List[AIToolPermissionSchema] = []
     for t in _TOOLS.values():
-        p = perms.get(t.tool_id)
+        p = proj_perms.get(t.tool_id) or global_perms.get(t.tool_id)
         out.append(
             AIToolPermissionSchema(
                 tool_id=t.tool_id,
+                project_id=p.project_id if p else project_id,
                 category=t.category,
                 description=t.description,
                 risk_level=t.risk_level,
@@ -425,7 +460,27 @@ def update_tool_permission(db: Session, tool_id: str, payload: AIToolPermissionU
     tool = _TOOLS.get(tool_id)
     if tool is None:
         raise HTTPException(status_code=404, detail=f"Unknown tool '{tool_id}'.")
-    row = _get_permission_row(db, tool)
+    if payload.project_id is not None:
+        row = db.execute(
+            select(AIToolPermission).where(
+                AIToolPermission.tool_id == tool_id,
+                AIToolPermission.project_id == payload.project_id,
+            )
+        ).scalar_one_or_none()
+        if row is None:
+            base = _get_permission_row(db, tool)
+            row = AIToolPermission(
+                tool_id=tool.tool_id,
+                project_id=payload.project_id,
+                risk_level=tool.risk_level,
+                enabled=base.enabled,
+                trusted_auto_approve=base.trusted_auto_approve,
+                notes=base.notes,
+            )
+            db.add(row)
+    else:
+        row = _get_permission_row(db, tool)
+
     if payload.enabled is not None:
         row.enabled = payload.enabled
     if payload.trusted_auto_approve is not None:
@@ -441,6 +496,7 @@ def update_tool_permission(db: Session, tool_id: str, payload: AIToolPermissionU
     db.refresh(row)
     return AIToolPermissionSchema(
         tool_id=tool.tool_id,
+        project_id=row.project_id,
         category=tool.category,
         description=tool.description,
         risk_level=tool.risk_level,
@@ -449,6 +505,14 @@ def update_tool_permission(db: Session, tool_id: str, payload: AIToolPermissionU
         trusted_auto_approve=False if tool.risk_level >= 3 else row.trusted_auto_approve,
         notes=row.notes,
     )
+
+
+def revoke_all_auto_approve(db: Session) -> dict:
+    rows = db.execute(select(AIToolPermission).where(AIToolPermission.trusted_auto_approve.is_(True))).scalars().all()
+    for row in rows:
+        row.trusted_auto_approve = False
+    db.commit()
+    return {"revoked_count": len(rows)}
 
 
 def _record_tool_execution(
@@ -719,7 +783,14 @@ def execute_tool_request(
     if tool is None:
         raise HTTPException(status_code=404, detail=f"Unknown or unapproved AI tool '{tool_id}'.")
 
-    perm = _get_permission_row(db, tool)
+    arg_proj = None
+    if isinstance(arguments, dict) and arguments.get("project_id") is not None:
+        try:
+            arg_proj = int(arguments["project_id"])
+        except (TypeError, ValueError):
+            arg_proj = None
+
+    perm = _get_permission_row(db, tool, project_id=arg_proj)
     if not perm.enabled:
         raise HTTPException(status_code=403, detail=f"Tool '{tool_id}' has been disabled in AI Permissions.")
 
@@ -742,6 +813,10 @@ def execute_tool_request(
         db.add(approval)
         db.commit()
         db.refresh(approval)
+        ws_event_hub.publish(
+            "ai.approval.requested",
+            {"approval_id": approval.id, "action_type": approval.action_type, "title": approval.title},
+        )
         _record_tool_execution(
             db,
             tool=tool,
@@ -796,7 +871,12 @@ def list_approvals(db: Session, status_filter: Optional[str] = None) -> List[AIA
     return [AIApprovalSchema.model_validate(r, from_attributes=True) for r in rows]
 
 
-def approve_request(db: Session, approval_id: int) -> AIApprovalSchema:
+def approve_request(
+    db: Session,
+    approval_id: int,
+    *,
+    approved_hunks: Optional[List[int]] = None,
+) -> AIApprovalSchema:
     row = db.get(AIApprovalRequest, approval_id)
     if row is None:
         raise HTTPException(status_code=404, detail="Approval request not found.")
@@ -807,7 +887,7 @@ def approve_request(db: Session, approval_id: int) -> AIApprovalSchema:
     t0 = time.perf_counter()
     try:
         if row.action_type == "file.edit":
-            result = apply_approved_file_edit(db, row)
+            result = apply_approved_file_edit(db, row, approved_hunks=approved_hunks)
         elif row.tool_id and row.tool_id in _TOOLS:
             result = _execute_tool_handler(db, row.tool_id, dict(row.arguments_json or {}))
         else:
@@ -819,6 +899,10 @@ def approve_request(db: Session, approval_id: int) -> AIApprovalSchema:
         row.resolved_at = now_dt
         db.commit()
         db.refresh(row)
+        ws_event_hub.publish(
+            "ai.approval.resolved",
+            {"approval_id": row.id, "status": "executed", "title": row.title},
+        )
 
         if row.tool_id and row.tool_id in _TOOLS:
             _record_tool_execution(
@@ -861,4 +945,8 @@ def reject_request(db: Session, approval_id: int) -> AIApprovalSchema:
     row.resolved_at = datetime.now(timezone.utc)
     db.commit()
     db.refresh(row)
+    ws_event_hub.publish(
+        "ai.approval.resolved",
+        {"approval_id": row.id, "status": "rejected", "title": row.title},
+    )
     return AIApprovalSchema.model_validate(row, from_attributes=True)

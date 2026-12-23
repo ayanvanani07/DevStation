@@ -2,16 +2,17 @@
 
 from __future__ import annotations
 
+import fnmatch
 import os
 from pathlib import Path
 import re
-from typing import List, Optional, Tuple
+from typing import Dict, List, Optional, Tuple
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from src.ai.schemas import ContextItemPreview, ContextPreviewResponse, ContextSelectionConfig
-from src.models.ai_assistant import AISettings
+from src.models.ai_assistant import AIMemory, AISettings
 from src.models.project import Project
 from src.models.quality import TestRun
 from src.models.repository import Repository
@@ -46,8 +47,11 @@ _EXTRA_SECRET_PATTERNS = [
 ]
 
 
-def redact_ai_secrets(text: str) -> Tuple[str, int]:
-    """Redact common API keys, private keys, credentials, and URL secrets; return (cleaned, count)."""
+def redact_ai_secrets(
+    text: str,
+    custom_patterns: Optional[List[Dict[str, str]]] = None,
+) -> Tuple[str, int]:
+    """Redact common API keys, private keys, URL secrets, and optional user regex patterns."""
     if not text:
         return "", 0
     cleaned = redact_text(text)
@@ -57,7 +61,89 @@ def redact_ai_secrets(text: str) -> Tuple[str, int]:
         if hits:
             count += hits
             cleaned = new_text
+    for item in (custom_patterns or []):
+        pat_str = (item.get("pattern") or "").strip() if isinstance(item, dict) else ""
+        if not pat_str:
+            continue
+        try:
+            rx = re.compile(pat_str)
+            new_text, hits = rx.subn("[REDACTED_CUSTOM]", cleaned)
+            if hits:
+                count += hits
+                cleaned = new_text
+        except re.error:
+            continue
     return cleaned, count
+
+
+def _load_aiignore_patterns(root: Path) -> List[str]:
+    aiignore = root / ".aiignore"
+    if not aiignore.is_file():
+        return []
+    patterns: List[str] = []
+    try:
+        for raw in aiignore.read_text(encoding="utf-8", errors="replace").splitlines():
+            ln = raw.strip()
+            if ln and not ln.startswith("#"):
+                patterns.append(ln.rstrip("/"))
+    except OSError:
+        return []
+    return patterns[:200]
+
+
+def _matches_aiignore(rel_path: str, patterns: List[str]) -> bool:
+    for pat in patterns:
+        if fnmatch.fnmatch(rel_path, pat) or fnmatch.fnmatch(Path(rel_path).name, pat) or rel_path.startswith(pat + "/"):
+            return True
+    return False
+
+
+def test_redaction_rules(
+    db: Session,
+    *,
+    sample_text: str,
+    extra_patterns: Optional[List[Dict[str, str]]] = None,
+) -> Dict[str, object]:
+    settings_row = db.get(AISettings, 1)
+    saved_patterns = list(settings_row.redaction_patterns_json or []) if settings_row else []
+    patterns = extra_patterns if extra_patterns is not None else saved_patterns
+    cleaned, count = redact_ai_secrets(sample_text, custom_patterns=patterns)
+    matched_labels: List[str] = []
+    for item in patterns:
+        pat = (item.get("pattern") or "").strip() if isinstance(item, dict) else ""
+        if not pat:
+            continue
+        try:
+            if re.search(pat, sample_text):
+                matched_labels.append(str(item.get("label") or pat))
+        except re.error:
+            continue
+    return {"sanitized_text": cleaned, "redactions_count": count, "matched_labels": matched_labels}
+
+
+def list_project_mention_files(db: Session, project_id: int, query: str = "", limit: int = 40) -> List[str]:
+    proj = db.get(Project, project_id)
+    if proj is None:
+        return []
+    root = Path(proj.path).resolve()
+    if not root.is_dir():
+        return []
+    settings_row = db.get(AISettings, 1)
+    aiignore = _load_aiignore_patterns(root) if (settings_row is None or getattr(settings_row, "aiignore_enabled", True)) else []
+    q = (query or "").strip().lower()
+    out: List[str] = []
+    for p in root.rglob("*"):
+        if len(out) >= limit:
+            break
+        if not p.is_file():
+            continue
+        rel = p.relative_to(root).as_posix()
+        if is_sensitive_or_excluded_path(rel) or _matches_aiignore(rel, aiignore):
+            continue
+        if q and q not in rel.lower():
+            continue
+        out.append(rel)
+    return out
 
 
 def is_sensitive_or_excluded_path(rel_path: str) -> bool:
@@ -90,13 +176,14 @@ def _add_item(
     redact_enabled: bool,
     remaining_budget: int,
     per_item_cap: int = 8000,
+    custom_patterns: Optional[List[Dict[str, str]]] = None,
 ) -> int:
     if remaining_budget <= 100 or not raw_text.strip():
         return remaining_budget
     redacted_count = 0
     text = raw_text
     if redact_enabled:
-        text, redacted_count = redact_ai_secrets(text)
+        text, redacted_count = redact_ai_secrets(text, custom_patterns=custom_patterns)
     cap = min(per_item_cap, remaining_budget)
     truncated = len(text) > cap
     bounded = text[:cap] + ("\n...[truncated context]" if truncated else "")
@@ -136,6 +223,8 @@ def build_context_preview(
         )
 
     redact_enabled = bool(settings_row.redact_secrets)
+    custom_patterns = list(getattr(settings_row, "redaction_patterns_json", []) or [])
+    aiignore_enabled = bool(getattr(settings_row, "aiignore_enabled", True))
     budget = max(1000, min(settings_row.max_context_chars, 120000))
     items: List[ContextItemPreview] = []
     excluded: List[str] = []
@@ -177,6 +266,33 @@ def build_context_preview(
             redact_enabled=redact_enabled,
             remaining_budget=budget,
             per_item_cap=2000,
+            custom_patterns=custom_patterns,
+        )
+
+    # 1b. Approved user & project-scoped AI memory rules
+    mem_stmt = select(AIMemory).where(
+        AIMemory.enabled.is_(True),
+        AIMemory.user_approved.is_(True),
+    )
+    all_mems = db.execute(mem_stmt).scalars().all()
+    scoped_mems = [
+        m
+        for m in all_mems
+        if getattr(m, "status", "approved") == "approved"
+        and (m.project_id is None or m.project_id in target_project_ids)
+    ]
+    if scoped_mems:
+        mem_lines = [f"- [{m.memory_type}] {m.title}: {m.content}" for m in scoped_mems[:12]]
+        budget = _add_item(
+            items,
+            source_type="memory",
+            label="Saved AI Rules & Memory",
+            raw_text="\n".join(mem_lines),
+            path=None,
+            redact_enabled=redact_enabled,
+            remaining_budget=budget,
+            per_item_cap=2500,
+            custom_patterns=custom_patterns,
         )
 
     # 2. Explicitly selected code / error text pasted by user
@@ -189,6 +305,7 @@ def build_context_preview(
             path=None,
             redact_enabled=redact_enabled,
             remaining_budget=budget,
+            custom_patterns=custom_patterns,
         )
     if config.error_text and config.error_text.strip():
         budget = _add_item(
@@ -199,9 +316,10 @@ def build_context_preview(
             path=None,
             redact_enabled=redact_enabled,
             remaining_budget=budget,
+            custom_patterns=custom_patterns,
         )
 
-    # 3. Explicitly selected project files (strict path traversal + secret filter)
+    # 3. Explicitly selected project files (strict path traversal + secret + .aiignore filter)
     for rel in config.file_paths[:12]:
         clean_rel = rel.strip().replace("\\", "/")
         if not clean_rel:
@@ -212,7 +330,12 @@ def build_context_preview(
         loaded = False
         for proj in projects:
             try:
-                safe_path = resolve_safe_subpath(Path(proj.path), clean_rel)
+                proj_root = Path(proj.path)
+                if aiignore_enabled and _matches_aiignore(clean_rel, _load_aiignore_patterns(proj_root)):
+                    excluded.append(f"{clean_rel} (excluded by .aiignore)")
+                    loaded = True
+                    break
+                safe_path = resolve_safe_subpath(proj_root, clean_rel)
                 if safe_path.is_file():
                     if safe_path.stat().st_size > 256 * 1024:
                         excluded.append(f"{clean_rel} (>256 KB size cap)")
@@ -228,6 +351,7 @@ def build_context_preview(
                         redact_enabled=redact_enabled,
                         remaining_budget=budget,
                         per_item_cap=9000,
+                        custom_patterns=custom_patterns,
                     )
                     loaded = True
                     break

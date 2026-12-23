@@ -389,3 +389,123 @@ def test_ai_scope_policies():
     assert "ai.execute" in resolve_required_policy("POST", "/api/v1/ai/tools/projects.list/execute")
     assert "ai.execute" in resolve_required_policy("POST", "/api/v1/ai/edits/propose")
     assert "ai.manage" in resolve_required_policy("POST", "/api/v1/ai/approvals/1/approve")
+
+
+class _ThinkingCostMockAdapter(_MockLocalOllamaAdapter):
+    async def chat(self, request, *, base_url, api_key=None, cancel_event=None):
+        return ProviderChatResponse(
+            content="<think>Inspecting module structure carefully.</think>Final clean recommendation.",
+            model=request.model,
+            input_tokens=100,
+            output_tokens=50,
+            tokens_estimated=False,
+        )
+
+
+def test_regenerate_in_place_branching_and_pinning(client, monkeypatch: pytest.MonkeyPatch):
+    """Regenerating replaces assistant tail without duplicating user turn; branching & pinning work cleanly."""
+    mock_ol = _ThinkingCostMockAdapter()
+    monkeypatch.setattr("src.ai.assistant_service.get_ai_adapter", lambda _pt: mock_ol)
+
+    prov = client.post("/api/v1/ai/providers", json={"name": "Ollama Think", "provider_type": "ollama", "is_default": True}).json()
+    client.post(f"/api/v1/ai/providers/{prov['id']}/test")
+
+    c1 = client.post("/api/v1/ai/conversations", json={"title": "First Session", "mode": "code"}).json()
+    c2 = client.post("/api/v1/ai/conversations", json={"title": "Pinned Session", "mode": "general"}).json()
+    client.patch(f"/api/v1/ai/conversations/{c2['id']}", json={"pinned": True})
+
+    listed = client.get("/api/v1/ai/conversations").json()
+    assert listed[0]["id"] == c2["id"]
+    assert listed[0]["pinned"] is True
+
+    first_turn = client.post(
+        f"/api/v1/ai/conversations/{c1['id']}/messages",
+        json={"content": "Review function", "model_name": "llama3.2:latest"},
+    ).json()
+    asst_id = first_turn["assistant_message"]["id"]
+    assert first_turn["assistant_message"]["reasoning_content"] == "Inspecting module structure carefully."
+    assert first_turn["assistant_message"]["content"] == "Final clean recommendation."
+
+    regen = client.post(
+        f"/api/v1/ai/conversations/{c1['id']}/messages/{asst_id}/regenerate",
+        json={},
+    )
+    assert regen.status_code == 200
+
+    detail = client.get(f"/api/v1/ai/conversations/{c1['id']}").json()
+    user_msgs = [m for m in detail["messages"] if m["role"] == "user"]
+    asst_msgs = [m for m in detail["messages"] if m["role"] == "assistant"]
+    assert len(user_msgs) == 1
+    assert len(asst_msgs) == 1
+
+    branched = client.post(f"/api/v1/ai/conversations/{c1['id']}/messages/{asst_msgs[0]['id']}/branch")
+    assert branched.status_code == 201
+    bdata = branched.json()
+    assert bdata["branch_from_message_id"] == asst_msgs[0]["id"]
+    assert len(bdata["messages"]) == 2
+
+
+def test_role_routing_cost_aiignore_and_usage_export_prune(client, tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    """Role routing, pricing, .aiignore, custom redaction rules, usage CSV export & pruning all execute against real storage."""
+    monkeypatch.setattr("src.ai.assistant_service.get_ai_adapter", lambda pt: _MockLocalOllamaAdapter() if pt == "ollama" else _MockExternalOpenAIAdapter())
+
+    proj_dir = tmp_path / "aiignore-proj"
+    proj_dir.mkdir(parents=True)
+    (proj_dir / ".aiignore").write_text("private_notes/\n*.secret.txt\n", encoding="utf-8")
+    (proj_dir / "key.secret.txt").write_text("TOP_SECRET\n", encoding="utf-8")
+    (proj_dir / "clean.py").write_text("CORP_ABC123456789\ndef ok(): return 1\n", encoding="utf-8")
+    pid = client.post("/api/v1/projects", json={"name": "AIProj", "path": str(proj_dir)}).json()["id"]
+
+    p_local = client.post("/api/v1/ai/providers", json={"name": "Local Route", "provider_type": "ollama"}).json()
+    p_ext = client.post(
+        "/api/v1/ai/providers",
+        json={
+            "name": "External Priced",
+            "provider_type": "openai",
+            "api_key": "sk-proj-validkey1234567890abcdef",
+            "pricing_json": {"input_per_1m": 1.0, "output_per_1m": 2.0},
+        },
+    ).json()
+    client.post(f"/api/v1/ai/providers/{p_local['id']}/test")
+    client.post(f"/api/v1/ai/providers/{p_ext['id']}/test")
+
+    client.put(
+        "/api/v1/ai/settings",
+        json={
+            "allow_external_providers": True,
+            "aiignore_enabled": True,
+            "redaction_patterns_json": [{"label": "CorpToken", "pattern": r"CORP_[A-Z0-9]{10,}"}],
+            "role_routes_json": {"code": {"provider_id": p_local["id"], "model": "llama3.2:latest"}},
+        },
+    )
+
+    prev = client.post(
+        "/api/v1/ai/context/preview",
+        json={"project_id": pid, "context_scope": "project", "config": {"file_paths": ["key.secret.txt", "clean.py"]}},
+    ).json()
+    assert any("key.secret.txt" in e and ".aiignore" in e for e in prev["excluded_files"])
+    assert "[REDACTED_CUSTOM]" in prev["rendered_context"]
+
+    sandbox = client.post("/api/v1/ai/context/redaction-test", json={"sample_text": "val=CORP_ABC123456789"}).json()
+    assert sandbox["redactions_count"] >= 1
+    assert "CorpToken" in sandbox["matched_labels"]
+
+    conv = client.post("/api/v1/ai/conversations", json={"mode": "code", "project_id": pid}).json()
+    resp = client.post(f"/api/v1/ai/conversations/{conv['id']}/messages", json={"content": "Check code"}).json()
+    assert resp["assistant_message"]["provider_name"] == "Local Route"
+    assert resp["assistant_message"]["estimated_cost_usd"] == 0.0
+
+    # Hosted priced provider computes cost cleanly when explicitly requested
+    ext_resp = client.post(
+        f"/api/v1/ai/conversations/{conv['id']}/messages",
+        json={"content": "Cloud check", "provider_id": p_ext["id"], "model_name": "gpt-4o-mini"},
+    ).json()
+    assert ext_resp["assistant_message"]["estimated_cost_usd"] > 0
+
+    csv_resp = client.get("/api/v1/ai/usage/export?format=csv")
+    assert csv_resp.status_code == 200
+    assert "Local Route" in csv_resp.text
+
+    prune = client.post("/api/v1/ai/usage/prune", json={"wipe_all": True})
+    assert prune.status_code == 200
+    assert prune.json()["usage_deleted"] >= 2

@@ -176,7 +176,7 @@ def test_automatic_pre_migration_backup_created_on_upgrade(tmp_path: Path, monke
     # Upgrading to head automatically captures pre-migration snapshot inside backups/
     init_database(f"sqlite:///{db_file.as_posix()}")
 
-    snaps = list((data_dir / "backups").glob("pre-migration-0012-to-0014-*.db"))
+    snaps = list((data_dir / "backups").glob("pre-migration-0012-to-0015-*.db"))
     assert len(snaps) == 1
     chk = sqlite3.connect(str(snaps[0]))
     try:

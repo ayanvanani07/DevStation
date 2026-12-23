@@ -45,6 +45,8 @@ class AIProviderCreate(BaseModel):
     is_free_tier: bool = False
     priority_order: int = Field(default=100, ge=1, le=1000)
     rate_limit_rpm: Optional[int] = Field(default=None, ge=1, le=100000)
+    pricing_json: Dict[str, Any] = Field(default_factory=dict)
+    role_tags: List[str] = Field(default_factory=list)
 
 
 class AIProviderUpdate(BaseModel):
@@ -57,6 +59,8 @@ class AIProviderUpdate(BaseModel):
     is_free_tier: Optional[bool] = None
     priority_order: Optional[int] = Field(default=None, ge=1, le=1000)
     rate_limit_rpm: Optional[int] = Field(default=None, ge=1, le=100000)
+    pricing_json: Optional[Dict[str, Any]] = None
+    role_tags: Optional[List[str]] = None
 
 
 class AIProviderSchema(BaseModel):
@@ -74,6 +78,8 @@ class AIProviderSchema(BaseModel):
     priority_order: int = 100
     rate_limit_rpm: Optional[int] = None
     capabilities_json: Dict[str, Any] = Field(default_factory=dict)
+    pricing_json: Dict[str, Any] = Field(default_factory=dict)
+    role_tags: List[str] = Field(default_factory=list)
     status: str
     last_tested_at: Optional[datetime] = None
     last_error: Optional[str] = None
@@ -119,6 +125,11 @@ class AISettingsSchema(BaseModel):
     explanation_level: str = "intermediate"
     offline_mode: bool = False
     fallback_enabled: bool = True
+    role_routes_json: Dict[str, Any] = Field(default_factory=dict)
+    fallback_order: List[int] = Field(default_factory=list)
+    system_prompt_prefix: Optional[str] = None
+    redaction_patterns_json: List[Dict[str, str]] = Field(default_factory=list)
+    aiignore_enabled: bool = True
     updated_at: datetime
 
 
@@ -140,6 +151,11 @@ class AISettingsUpdate(BaseModel):
     explanation_level: Optional[ExplanationLevel] = None
     offline_mode: Optional[bool] = None
     fallback_enabled: Optional[bool] = None
+    role_routes_json: Optional[Dict[str, Any]] = None
+    fallback_order: Optional[List[int]] = None
+    system_prompt_prefix: Optional[str] = Field(default=None, max_length=8000)
+    redaction_patterns_json: Optional[List[Dict[str, str]]] = None
+    aiignore_enabled: Optional[bool] = None
 
 
 class ContextSelectionConfig(BaseModel):
@@ -204,6 +220,7 @@ class AIConversationUpdate(BaseModel):
     workspace_id: Optional[int] = None
     context_scope: Optional[ContextScope] = None
     context_config: Optional[ContextSelectionConfig] = None
+    pinned: Optional[bool] = None
 
 
 class AIMessageSchema(BaseModel):
@@ -221,6 +238,7 @@ class AIMessageSchema(BaseModel):
     estimated_cost_usd: Optional[float] = None
     latency_ms: Optional[float] = None
     context_summary: List[Dict[str, Any]] = Field(default_factory=list)
+    reasoning_content: Optional[str] = None
     tool_calls: List[Dict[str, Any]] = Field(default_factory=list)
     proposed_edits: List[Dict[str, Any]] = Field(default_factory=list)
     error_message: Optional[str] = None
@@ -237,6 +255,8 @@ class AIConversationSchema(BaseModel):
     workspace_id: Optional[int] = None
     context_scope: str
     context_config: Dict[str, Any] = Field(default_factory=dict)
+    pinned: bool = False
+    branch_from_message_id: Optional[int] = None
     last_message_at: Optional[datetime] = None
     created_at: datetime
     updated_at: datetime
@@ -328,6 +348,10 @@ class AIUsageSummarySchema(BaseModel):
     monthly_token_limit: Optional[int] = None
     limit_warning: Optional[str] = None
     by_provider: List[Dict[str, Any]] = Field(default_factory=list)
+    by_model: List[Dict[str, Any]] = Field(default_factory=list)
+    by_day: List[Dict[str, Any]] = Field(default_factory=list)
+    local_requests: int = 0
+    hosted_requests: int = 0
 
 
 # --- Universal AI: Local Engines, Hardware & Models ---
@@ -335,6 +359,7 @@ class AIUsageSummarySchema(BaseModel):
 class AIModelRecordSchema(BaseModel):
     id: int
     provider_id: int
+    provider_type: Optional[str] = None
     model_id: str
     display_name: str
     is_local: bool
@@ -349,6 +374,8 @@ class AIModelRecordSchema(BaseModel):
     estimated_vram_mb: Optional[int] = None
     is_loaded: bool
     metadata_json: Dict[str, Any] = Field(default_factory=dict)
+    tuning_json: Dict[str, Any] = Field(default_factory=dict)
+    last_benchmark_json: Optional[Dict[str, Any]] = None
 
 
 class LocalEngineStatusSchema(BaseModel):
@@ -418,7 +445,15 @@ class AITaskStepSchema(BaseModel):
     approval_id: Optional[int] = None
     result_json: Optional[Dict[str, Any]] = None
     error_message: Optional[str] = None
+    user_edited: bool = False
+    skipped_by_user: bool = False
     executed_at: Optional[datetime] = None
+
+
+class AITaskStepUpdate(BaseModel):
+    title: Optional[str] = Field(default=None, min_length=1, max_length=200)
+    arguments_json: Optional[Dict[str, Any]] = None
+    skipped_by_user: Optional[bool] = None
 
 
 class AITaskSchema(BaseModel):
@@ -451,10 +486,12 @@ class AIToolPermissionUpdate(BaseModel):
     enabled: Optional[bool] = None
     trusted_auto_approve: Optional[bool] = None
     notes: Optional[str] = Field(default=None, max_length=300)
+    project_id: Optional[int] = None
 
 
 class AIToolPermissionSchema(BaseModel):
     tool_id: str
+    project_id: Optional[int] = None
     category: str
     description: str
     risk_level: int
@@ -489,6 +526,7 @@ class AIMemoryCreate(BaseModel):
     content: str = Field(..., min_length=1, max_length=8000)
     enabled: bool = True
     user_approved: bool = True
+    status: Literal["approved", "proposed"] = "approved"
 
 
 class AIMemoryUpdate(BaseModel):
@@ -506,6 +544,7 @@ class AIMemorySchema(BaseModel):
     content: str
     enabled: bool
     user_approved: bool
+    status: str = "approved"
     created_at: datetime
     updated_at: datetime
 
@@ -562,3 +601,61 @@ class AIIntegrationSchema(BaseModel):
     last_error: Optional[str] = None
     created_at: datetime
     updated_at: datetime
+
+
+# --- AI Assistant v1.1 Extensions ---
+
+class AIFileSnapshotSchema(BaseModel):
+    id: int
+    project_id: int
+    approval_id: Optional[int] = None
+    relative_path: str
+    file_existed: bool
+    before_content: Optional[str] = None
+    after_content: str
+    backup_path: Optional[str] = None
+    reverted: bool
+    reverted_at: Optional[datetime] = None
+    created_at: datetime
+
+
+class ApprovalApproveRequest(BaseModel):
+    approved_hunks: Optional[List[int]] = None
+
+
+class RedactionTestRequest(BaseModel):
+    sample_text: str = Field(..., min_length=1, max_length=32000)
+    custom_patterns: Optional[List[Dict[str, str]]] = None
+
+
+class MemorySyncRulesRequest(BaseModel):
+    project_id: int
+    target_file: Literal[".devstation-rules", "AGENTS.md"] = ".devstation-rules"
+
+
+class OllamaPullRequest(BaseModel):
+    provider_id: int
+    model_id: str = Field(..., min_length=1, max_length=200)
+
+
+class ModelBenchmarkRequest(BaseModel):
+    provider_id: int
+    model_id: str = Field(..., min_length=1, max_length=200)
+
+
+class ModelTuneRequest(BaseModel):
+    provider_id: int
+    model_id: str = Field(..., min_length=1, max_length=200)
+    num_ctx: Optional[int] = Field(default=None, ge=512, le=131072)
+    num_gpu: Optional[int] = Field(default=None, ge=-1, le=256)
+    keep_alive: Optional[str] = Field(default=None, max_length=32)
+
+
+class UsagePruneRequest(BaseModel):
+    wipe_all: bool = False
+
+
+class RegenerateRequest(BaseModel):
+    provider_id: Optional[int] = None
+    model_name: Optional[str] = Field(default=None, max_length=160)
+    mode: Optional[AssistantMode] = None

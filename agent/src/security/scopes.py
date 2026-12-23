@@ -355,6 +355,7 @@ def resolve_required_policy(method: str, path: str) -> Tuple[bool, Optional[str]
             or norm_path.startswith("/api/v1/ai/integrations")
             or norm_path.startswith("/api/v1/ai/memory")
             or norm_path.startswith("/api/v1/ai/models/")
+            or norm_path.startswith("/api/v1/ai/usage/prune")
             or "/approvals/" in norm_path
         ) and upper_method not in {"GET", "HEAD"}:
             return False, "ai.manage", False

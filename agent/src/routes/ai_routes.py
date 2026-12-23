@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from typing import List, Optional
 
-from fastapi import APIRouter, Depends, Query
-from fastapi.responses import PlainTextResponse, StreamingResponse
+from fastapi import APIRouter, Body, Depends, Query
+from fastapi.responses import PlainTextResponse, Response, StreamingResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -13,6 +13,7 @@ from database.connection import get_db
 from src.ai import (
     assistant_service,
     browser_service,
+    context_service,
     editing_service,
     integrations_service,
     local_engine_manager,
@@ -31,6 +32,7 @@ from src.ai.schemas import (
     AIConversationDetailSchema,
     AIConversationSchema,
     AIConversationUpdate,
+    AIFileSnapshotSchema,
     AIIntegrationCreate,
     AIIntegrationSchema,
     AIMemoryCreate,
@@ -48,6 +50,7 @@ from src.ai.schemas import (
     AISettingsUpdate,
     AITaskCreate,
     AITaskSchema,
+    AITaskStepUpdate,
     AIToolDefinitionSchema,
     AIToolExecuteRequest,
     AIToolExecutionSchema,
@@ -55,12 +58,20 @@ from src.ai.schemas import (
     AIToolPermissionUpdate,
     AIUsageRecordSchema,
     AIUsageSummarySchema,
+    ApprovalApproveRequest,
     BrowserActionRequest,
     ContextPreviewRequest,
     ContextPreviewResponse,
     HardwareProfileSchema,
     LocalEngineStatusSchema,
+    MemorySyncRulesRequest,
+    ModelBenchmarkRequest,
     ModelRecommendationSchema,
+    ModelTuneRequest,
+    OllamaPullRequest,
+    RedactionTestRequest,
+    RegenerateRequest,
+    UsagePruneRequest,
 )
 from src.models.project import Project
 from src.models.workspace import Workspace
@@ -223,6 +234,25 @@ def cancel_stream(conversation_id: int) -> dict:
     return assistant_service.cancel_conversation_stream(conversation_id)
 
 
+@router.post("/conversations/{conversation_id}/messages/{message_id}/regenerate")
+async def regenerate_message(
+    conversation_id: int,
+    message_id: int,
+    payload: Optional[RegenerateRequest] = Body(default=None),
+    db: Session = Depends(get_db),
+) -> dict:
+    return await assistant_service.regenerate_message(db, conversation_id, message_id, payload)
+
+
+@router.post("/conversations/{conversation_id}/messages/{message_id}/branch", response_model=AIConversationDetailSchema, status_code=201)
+def branch_conversation(
+    conversation_id: int,
+    message_id: int,
+    db: Session = Depends(get_db),
+) -> AIConversationDetailSchema:
+    return assistant_service.branch_conversation(db, conversation_id, message_id)
+
+
 # --- Project Context ---
 
 @router.get("/context/projects")
@@ -247,6 +277,25 @@ def preview_context(
     db: Session = Depends(get_db),
 ) -> ContextPreviewResponse:
     return assistant_service.preview_context(db, payload)
+
+
+@router.get("/context/files/{project_id}")
+def list_context_files(
+    project_id: int,
+    q: str = Query(default=""),
+    limit: int = Query(default=40, ge=1, le=100),
+    db: Session = Depends(get_db),
+) -> List[str]:
+    return context_service.list_project_mention_files(db, project_id, query=q, limit=limit)
+
+
+@router.post("/context/redaction-test")
+def test_redaction(payload: RedactionTestRequest, db: Session = Depends(get_db)) -> dict:
+    return context_service.test_redaction_rules(
+        db,
+        sample_text=payload.sample_text,
+        extra_patterns=payload.custom_patterns,
+    )
 
 
 # --- Tools, Assisted Edits & Approvals ---
@@ -275,6 +324,20 @@ def propose_edit(
     return editing_service.propose_file_edit(db, payload)
 
 
+@router.get("/edits/snapshots", response_model=List[AIFileSnapshotSchema])
+def list_file_snapshots(
+    project_id: Optional[int] = Query(default=None),
+    limit: int = Query(default=40, ge=1, le=100),
+    db: Session = Depends(get_db),
+) -> List[AIFileSnapshotSchema]:
+    return editing_service.list_snapshots(db, project_id=project_id, limit=limit)
+
+
+@router.post("/edits/snapshots/{snapshot_id}/undo", response_model=AIFileSnapshotSchema)
+def undo_file_snapshot(snapshot_id: int, db: Session = Depends(get_db)) -> AIFileSnapshotSchema:
+    return editing_service.undo_snapshot(db, snapshot_id)
+
+
 @router.get("/approvals", response_model=List[AIApprovalSchema])
 def list_approvals(
     status: Optional[str] = Query(default=None),
@@ -286,9 +349,14 @@ def list_approvals(
 @router.post("/approvals/{approval_id}/approve", response_model=AIApprovalSchema)
 def approve_action(
     approval_id: int,
+    payload: Optional[ApprovalApproveRequest] = Body(default=None),
     db: Session = Depends(get_db),
 ) -> AIApprovalSchema:
-    return tools_service.approve_request(db, approval_id)
+    return tools_service.approve_request(
+        db,
+        approval_id,
+        approved_hunks=(payload.approved_hunks if payload else None),
+    )
 
 
 @router.post("/approvals/{approval_id}/reject", response_model=AIApprovalSchema)
@@ -312,6 +380,24 @@ def get_usage_history(
     db: Session = Depends(get_db),
 ) -> List[AIUsageRecordSchema]:
     return assistant_service.list_usage_history(db, limit=limit)
+
+
+@router.get("/usage/export")
+def export_usage(
+    format: str = Query(default="json", pattern="^(json|csv)$"),
+    db: Session = Depends(get_db),
+) -> Response:
+    content, media_type = assistant_service.export_usage_report(db, fmt=format)
+    return Response(
+        content=content,
+        media_type=media_type,
+        headers={"Content-Disposition": f'attachment; filename="devstation_ai_usage.{format}"'},
+    )
+
+
+@router.post("/usage/prune")
+def prune_usage(payload: UsagePruneRequest, db: Session = Depends(get_db)) -> dict:
+    return assistant_service.prune_usage_and_history(db, wipe_all=payload.wipe_all)
 
 
 # --- Universal AI: Local Engines, Hardware & Models ---
@@ -350,6 +436,35 @@ async def set_ollama_model_state(
     )
 
 
+@router.post("/models/ollama/pull")
+async def pull_ollama_model(payload: OllamaPullRequest, db: Session = Depends(get_db)) -> StreamingResponse:
+    base_url, api_key = local_engine_manager.validate_ollama_pull_target(db, payload.provider_id)
+    return StreamingResponse(
+        local_engine_manager.stream_ollama_pull(
+            payload.provider_id,
+            payload.model_id,
+            base_url=base_url,
+            api_key=api_key,
+        ),
+        media_type="text/event-stream",
+    )
+
+
+@router.delete("/models/{model_record_id}")
+async def delete_model_record(model_record_id: int, db: Session = Depends(get_db)) -> dict:
+    return await local_engine_manager.delete_model_record(db, model_record_id)
+
+
+@router.post("/models/benchmark")
+async def benchmark_ai_model(payload: ModelBenchmarkRequest, db: Session = Depends(get_db)) -> dict:
+    return await local_engine_manager.benchmark_model(db, payload)
+
+
+@router.post("/models/tune", response_model=AIModelRecordSchema)
+def tune_ai_model(payload: ModelTuneRequest, db: Session = Depends(get_db)) -> AIModelRecordSchema:
+    return local_engine_manager.tune_model(db, payload)
+
+
 # --- Universal AI: 10-Stage Autonomous Tasks ---
 
 @router.get("/tasks", response_model=List[AITaskSchema])
@@ -377,11 +492,47 @@ def cancel_ai_task(task_id: int, db: Session = Depends(get_db)) -> AITaskSchema:
     return orchestrator_service.cancel_task(db, task_id)
 
 
+@router.patch("/tasks/{task_id}/steps/{step_id}", response_model=AITaskSchema)
+def update_ai_task_step(
+    task_id: int,
+    step_id: int,
+    payload: AITaskStepUpdate,
+    db: Session = Depends(get_db),
+) -> AITaskSchema:
+    return orchestrator_service.update_task_step(db, task_id, step_id, payload)
+
+
+@router.post("/tasks/{task_id}/retry", response_model=AITaskSchema)
+async def retry_ai_task(task_id: int, db: Session = Depends(get_db)) -> AITaskSchema:
+    return await orchestrator_service.retry_task_from_failed(db, task_id)
+
+
+@router.post("/tasks/{task_id}/execute-stream")
+async def execute_ai_task_stream(task_id: int) -> StreamingResponse:
+    return StreamingResponse(
+        orchestrator_service.stream_task_execution(task_id),
+        media_type="text/event-stream",
+    )
+
+
+@router.post("/tasks/{task_id}/export-workflow")
+def export_ai_task_workflow(task_id: int, db: Session = Depends(get_db)) -> dict:
+    return orchestrator_service.export_task_to_automation_workflow(db, task_id)
+
+
 # --- Universal AI: Permissions & Tool Execution Audit ---
 
 @router.get("/permissions", response_model=List[AIToolPermissionSchema])
-def list_permissions(db: Session = Depends(get_db)) -> List[AIToolPermissionSchema]:
-    return tools_service.list_tool_permissions(db)
+def list_permissions(
+    project_id: Optional[int] = Query(default=None),
+    db: Session = Depends(get_db),
+) -> List[AIToolPermissionSchema]:
+    return tools_service.list_tool_permissions(db, project_id=project_id)
+
+
+@router.post("/permissions/revoke-auto-approve")
+def revoke_auto_approve(db: Session = Depends(get_db)) -> dict:
+    return tools_service.revoke_all_auto_approve(db)
 
 
 @router.put("/permissions/{tool_id}", response_model=AIToolPermissionSchema)
@@ -415,20 +566,55 @@ def search_project_context(
     return retrieval_service.retrieve_relevant_chunks(db, project_id, q, limit=limit)
 
 
+@router.get("/context/index/{project_id}/stats")
+def get_project_index_stats(project_id: int, db: Session = Depends(get_db)) -> dict:
+    return retrieval_service.get_project_index_stats(db, project_id)
+
+
+@router.delete("/context/index/{project_id}")
+def clear_project_index(project_id: int, db: Session = Depends(get_db)) -> dict:
+    return retrieval_service.clear_project_index(db, project_id)
+
+
 # --- Universal AI: User-Controlled Memory ---
 
 @router.get("/memory", response_model=List[AIMemorySchema])
 def list_ai_memories(
     memory_type: Optional[str] = Query(default=None),
     project_id: Optional[int] = Query(default=None),
+    status: Optional[str] = Query(default=None),
     db: Session = Depends(get_db),
 ) -> List[AIMemorySchema]:
-    return memory_service.list_memories(db, memory_type=memory_type, project_id=project_id)
+    return memory_service.list_memories(db, memory_type=memory_type, project_id=project_id, status_filter=status)
 
 
 @router.post("/memory", response_model=AIMemorySchema, status_code=201)
 def create_ai_memory(payload: AIMemoryCreate, db: Session = Depends(get_db)) -> AIMemorySchema:
     return memory_service.create_memory(db, payload)
+
+
+@router.post("/memory/{memory_id}/approve", response_model=AIMemorySchema)
+def approve_proposed_memory(memory_id: int, db: Session = Depends(get_db)) -> AIMemorySchema:
+    return memory_service.decide_proposed_memory(db, memory_id, approved=True)
+
+
+@router.post("/memory/{memory_id}/reject", response_model=AIMemorySchema)
+def reject_proposed_memory(memory_id: int, db: Session = Depends(get_db)) -> AIMemorySchema:
+    return memory_service.decide_proposed_memory(db, memory_id, approved=False)
+
+
+@router.get("/memory/rules-file")
+def read_project_rules(project_id: int = Query(...), db: Session = Depends(get_db)) -> dict:
+    return memory_service.read_project_rules_file(db, project_id)
+
+
+@router.post("/memory/sync-rules")
+def sync_memory_rules(payload: MemorySyncRulesRequest, db: Session = Depends(get_db)) -> dict:
+    return memory_service.sync_memory_to_rules_file(
+        db,
+        project_id=payload.project_id,
+        target_file=payload.target_file,
+    )
 
 
 @router.patch("/memory/{memory_id}", response_model=AIMemorySchema)

@@ -5,19 +5,23 @@ from __future__ import annotations
 from datetime import datetime, timezone
 import json
 import re
-from typing import Any, Dict, List, Optional
+from typing import Any, AsyncIterator, Dict, List, Optional
 
 from fastapi import HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from database.connection import get_session_factory
 from src.ai import assistant_service, retrieval_service, tools_service
 from src.ai.providers.base import ProviderChatMessage, ProviderChatRequest
 from src.ai.providers.registry import get_ai_adapter
-from src.ai.schemas import AITaskCreate, AITaskSchema, AITaskStepSchema
+from src.ai.schemas import AITaskCreate, AITaskSchema, AITaskStepSchema, AITaskStepUpdate
+from src.core.ws_events import ws_event_hub
 from src.models.ai_assistant import AIApprovalRequest, AIProviderConfig, AITask, AITaskStep
 from src.models.project import Project
 from src.monitoring.event_registry import record_activity_event
+from src.schema.automation_schema import AutomationStepInput, AutomationWorkflowPayload
+from src.services import automation_service
 from src.utils.secret_vault import resolve_secret
 
 _JSON_BLOCK_RE = re.compile(r"\{[\s\S]*\}")
@@ -327,10 +331,19 @@ async def execute_task(db: Session, task_id: int) -> AITaskSchema:
     for step in task.steps:
         if step.status in {"completed", "skipped"}:
             continue
+        if getattr(step, "skipped_by_user", False):
+            step.status = "skipped"
+            step.result_json = {"skipped_reason": "Skipped by user before execution."}
+            db.commit()
+            continue
         if executed_count >= task.max_steps:
             break
 
         task.current_step = step.step_index
+        ws_event_hub.publish(
+            "ai.task.updated",
+            {"task_id": task.id, "status": "running", "current_step": step.step_index, "step_title": step.title},
+        )
         if step.tool_id is None:
             # Verification step checks no prior step failed
             step.stage = "verify"
@@ -438,7 +451,241 @@ async def execute_task(db: Session, task_id: int) -> AITaskSchema:
         entity_id=str(task.id),
         status=task.status,
     )
+    ws_event_hub.publish(
+        "ai.task.updated",
+        {"task_id": task.id, "status": task.status, "current_step": task.current_step},
+    )
     return _task_to_schema(task)
+
+
+def update_task_step(db: Session, task_id: int, step_id: int, payload: AITaskStepUpdate) -> AITaskSchema:
+    task = db.get(AITask, task_id)
+    if task is None:
+        raise HTTPException(status_code=404, detail="AI task not found.")
+    if task.status not in {"planned", "awaiting_approval", "failed"}:
+        raise HTTPException(status_code=409, detail=f"Cannot edit steps while task is '{task.status}'.")
+    step = db.get(AITaskStep, step_id)
+    if step is None or step.task_id != task_id:
+        raise HTTPException(status_code=404, detail="Task step not found.")
+
+    if payload.title is not None:
+        step.title = payload.title.strip()
+        step.user_edited = True
+    if payload.arguments_json is not None:
+        step.arguments_json = dict(payload.arguments_json)
+        step.user_edited = True
+    if payload.skipped_by_user is not None:
+        step.skipped_by_user = bool(payload.skipped_by_user)
+        if step.skipped_by_user and step.status == "pending":
+            step.status = "skipped"
+        elif not step.skipped_by_user and step.status == "skipped":
+            step.status = "pending"
+        step.user_edited = True
+
+    db.commit()
+    db.refresh(task)
+    return _task_to_schema(task)
+
+
+async def retry_task_from_failed(db: Session, task_id: int) -> AITaskSchema:
+    task = db.get(AITask, task_id)
+    if task is None:
+        raise HTTPException(status_code=404, detail="AI task not found.")
+    if task.status not in {"failed", "canceled"}:
+        raise HTTPException(status_code=409, detail=f"Only failed or canceled tasks can retry from failure (status='{task.status}').")
+    for s in task.steps:
+        if s.status == "failed":
+            s.status = "pending"
+            s.error_message = None
+    task.error_message = None
+    task.status = "planned"
+    db.commit()
+    return await execute_task(db, task_id)
+
+
+async def stream_task_execution(task_id: int) -> AsyncIterator[str]:
+    """Execute task steps sequentially and stream live step SSE frames."""
+    SessionLocal = get_session_factory()
+    with SessionLocal() as db:
+        assistant_service._ensure_ai_enabled(db)
+        task = db.get(AITask, task_id)
+        if task is None:
+            yield f"data: {json.dumps({'type': 'error', 'message': 'AI task not found.'})}\n\n"
+            return
+        if task.status == "canceled":
+            yield f"data: {json.dumps({'type': 'error', 'message': 'Canceled task cannot execute.'})}\n\n"
+            return
+
+        yield f"data: {json.dumps({'type': 'task_start', 'task_id': task_id, 'title': task.title})}\n\n"
+        task.status = "running"
+        task.lifecycle_stage = "execute"
+        if task.started_at is None:
+            task.started_at = datetime.now(timezone.utc)
+        db.commit()
+
+        registered = {t.tool_id: t for t in tools_service.list_registered_tools(db)}
+        for step in task.steps:
+            if step.status in {"completed", "skipped"}:
+                continue
+            if getattr(step, "skipped_by_user", False):
+                step.status = "skipped"
+                step.result_json = {"skipped_reason": "Skipped by user."}
+                db.commit()
+                yield f"data: {json.dumps({'type': 'step_update', 'step': AITaskStepSchema.model_validate(step, from_attributes=True).model_dump(mode='json')})}\n\n"
+                continue
+            if step.status == "awaiting_approval" and step.approval_id:
+                app = db.get(AIApprovalRequest, step.approval_id)
+                if app and app.status == "executed":
+                    step.status = "completed"
+                    step.result_json = app.result_json
+                    step.executed_at = datetime.now(timezone.utc)
+                    db.commit()
+                    yield f"data: {json.dumps({'type': 'step_update', 'step': AITaskStepSchema.model_validate(step, from_attributes=True).model_dump(mode='json')})}\n\n"
+                    continue
+                if not app or app.status == "pending":
+                    task.status = "awaiting_approval"
+                    task.lifecycle_stage = "await_approval"
+                    db.commit()
+                    db.refresh(task)
+                    yield f"data: {json.dumps({'type': 'done', 'task': _task_to_schema(task).model_dump(mode='json')})}\n\n"
+                    return
+                step.status = "failed"
+                step.error_message = app.error_message or f"Approval {app.status}."
+                task.status = "failed"
+                task.error_message = step.error_message
+                db.commit()
+                db.refresh(task)
+                yield f"data: {json.dumps({'type': 'done', 'task': _task_to_schema(task).model_dump(mode='json')})}\n\n"
+                return
+
+            task.current_step = step.step_index
+            yield f"data: {json.dumps({'type': 'step_start', 'step_index': step.step_index, 'title': step.title})}\n\n"
+
+            if step.tool_id is None:
+                step.stage = "verify"
+                step.status = "completed"
+                step.result_json = {"verified": True}
+                step.executed_at = datetime.now(timezone.utc)
+                db.commit()
+                yield f"data: {json.dumps({'type': 'step_update', 'step': AITaskStepSchema.model_validate(step, from_attributes=True).model_dump(mode='json')})}\n\n"
+                continue
+
+            tool = registered.get(step.tool_id)
+            if tool is None:
+                step.status = "failed"
+                step.error_message = f"Rejected unapproved tool '{step.tool_id}'."
+                task.status = "failed"
+                task.error_message = step.error_message
+                db.commit()
+                db.refresh(task)
+                yield f"data: {json.dumps({'type': 'done', 'task': _task_to_schema(task).model_dump(mode='json')})}\n\n"
+                return
+
+            if task.execution_mode == "observe" and tool.risk_level >= 2:
+                step.status = "skipped"
+                step.result_json = {"skipped_reason": "Observe mode permits read-only inspection only."}
+                db.commit()
+                yield f"data: {json.dumps({'type': 'step_update', 'step': AITaskStepSchema.model_validate(step, from_attributes=True).model_dump(mode='json')})}\n\n"
+                continue
+
+            try:
+                outcome = tools_service.execute_tool_request(
+                    db,
+                    step.tool_id,
+                    dict(step.arguments_json or {}),
+                    conversation_id=task.conversation_id,
+                    task_id=task.id,
+                )
+                if outcome.get("requires_approval"):
+                    app_obj = outcome.get("approval") or {}
+                    step.approval_id = app_obj.get("id")
+                    step.status = "awaiting_approval"
+                    task.status = "awaiting_approval"
+                    task.lifecycle_stage = "await_approval"
+                    db.commit()
+                    db.refresh(task)
+                    yield f"data: {json.dumps({'type': 'approval_required', 'approval': app_obj, 'task': _task_to_schema(task).model_dump(mode='json')})}\n\n"
+                    return
+                step.status = "completed"
+                step.result_json = outcome.get("result")
+                step.executed_at = datetime.now(timezone.utc)
+                db.commit()
+                yield f"data: {json.dumps({'type': 'step_update', 'step': AITaskStepSchema.model_validate(step, from_attributes=True).model_dump(mode='json')})}\n\n"
+            except HTTPException as exc:
+                step.status = "failed"
+                step.error_message = str(exc.detail)
+                task.status = "failed"
+                task.error_message = str(exc.detail)
+                db.commit()
+                db.refresh(task)
+                yield f"data: {json.dumps({'type': 'done', 'task': _task_to_schema(task).model_dump(mode='json')})}\n\n"
+                return
+
+        task.lifecycle_stage = "report"
+        task.status = "completed"
+        task.completed_at = datetime.now(timezone.utc)
+        completed_n = sum(1 for s in task.steps if s.status == "completed")
+        task.verification_json = {"verified": True, "completed_steps": completed_n, "failed_steps": 0}
+        lines = [f"Task '{task.title}' finished with status 'completed' (mode={task.execution_mode}).", f"Executed/verified {completed_n} step(s)."]
+        for s in task.steps:
+            lines.append(f"- Step {s.step_index} [{s.status}]: {s.title}")
+        task.final_report = "\n".join(lines)
+        db.commit()
+        db.refresh(task)
+        final_dto = _task_to_schema(task)
+        ws_event_hub.publish("ai.task.updated", {"task_id": task.id, "status": task.status, "current_step": task.current_step})
+        yield f"data: {json.dumps({'type': 'done', 'task': final_dto.model_dump(mode='json')})}\n\n"
+
+
+def export_task_to_automation_workflow(db: Session, task_id: int) -> dict:
+    """Export an AI Task plan as a real Phase 12 AutomationWorkflow."""
+    task = db.get(AITask, task_id)
+    if task is None:
+        raise HTTPException(status_code=404, detail="AI task not found.")
+
+    tool_to_action = {
+        "git.status": "git.status",
+        "git.fetch": "git.fetch",
+        "git.commit": "git.commit",
+        "api.execute_saved_request": "api.execute_saved_request",
+        "testing.run_suite": "quality.run_tests",
+    }
+    wf_steps: List[AutomationStepInput] = []
+    for idx, s in enumerate(task.steps, 1):
+        mapped = tool_to_action.get(s.tool_id or "", "notification.emit")
+        cfg = dict(s.arguments_json or {})
+        if mapped == "notification.emit":
+            cfg = {"title": s.title, "message": f"Exported AI step {idx} ({s.tool_id or 'verify'})"}
+        wf_steps.append(
+            AutomationStepInput(
+                name=s.title[:150],
+                action_type=mapped,
+                configuration=cfg,
+                step_order=idx,
+                requires_approval=(s.risk_level >= 2),
+                enabled=(not getattr(s, "skipped_by_user", False)),
+            )
+        )
+    if not wf_steps:
+        wf_steps.append(
+            AutomationStepInput(
+                name=task.title[:150],
+                action_type="notification.emit",
+                configuration={"title": task.title, "message": task.user_request[:400]},
+                step_order=1,
+            )
+        )
+
+    base_name = f"AI Task #{task.id} - {task.title[:80]}"
+    payload = AutomationWorkflowPayload(
+        name=base_name,
+        description=f"Exported from DevStation AI Task #{task.id}: {task.user_request[:500]}",
+        project_id=task.project_id,
+        enabled=True,
+        steps=wf_steps,
+    )
+    created = automation_service.create_workflow_dto(db, payload)
+    return {"workflow_id": created.id, "name": created.name, "steps_count": len(created.steps)}
 
 
 def cancel_task(db: Session, task_id: int) -> AITaskSchema:

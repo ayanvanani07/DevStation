@@ -9,11 +9,11 @@ import re
 from typing import Dict, List
 
 from fastapi import HTTPException
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
-from src.ai.context_service import is_sensitive_or_excluded_path, redact_ai_secrets
-from src.models.ai_assistant import AIProjectChunk
+from src.ai.context_service import _load_aiignore_patterns, is_sensitive_or_excluded_path, redact_ai_secrets
+from src.models.ai_assistant import AIProjectChunk, AISettings
 from src.models.project import Project
 
 _ALLOWED_TEXT_EXTS = {
@@ -57,6 +57,9 @@ def index_project_chunks(db: Session, project_id: int, *, max_files: int = 300) 
         raise HTTPException(status_code=404, detail="Project root directory does not exist.")
 
     gi_patterns = _load_gitignore_patterns(root)
+    settings_row = db.get(AISettings, 1)
+    if settings_row is None or getattr(settings_row, "aiignore_enabled", True):
+        gi_patterns.extend(_load_aiignore_patterns(root))
     db.execute(delete(AIProjectChunk).where(AIProjectChunk.project_id == project_id))
 
     files_indexed = 0
@@ -163,3 +166,21 @@ def retrieve_relevant_chunks(db: Session, project_id: int, query: str, *, limit:
         }
         for sc, r in scored[:limit]
     ]
+
+
+def get_project_index_stats(db: Session, project_id: int) -> Dict[str, object]:
+    rows = db.execute(select(AIProjectChunk).where(AIProjectChunk.project_id == project_id)).scalars().all()
+    files = {r.relative_path for r in rows}
+    last_updated = max((r.updated_at for r in rows), default=None)
+    return {
+        "project_id": project_id,
+        "files_count": len(files),
+        "chunks_count": len(rows),
+        "last_indexed_at": last_updated.isoformat() if last_updated else None,
+    }
+
+
+def clear_project_index(db: Session, project_id: int) -> Dict[str, object]:
+    deleted = db.execute(delete(AIProjectChunk).where(AIProjectChunk.project_id == project_id)).rowcount
+    db.commit()
+    return {"project_id": project_id, "cleared": True, "deleted_chunks": int(deleted or 0)}

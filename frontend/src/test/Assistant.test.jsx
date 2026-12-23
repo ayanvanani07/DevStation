@@ -9,6 +9,8 @@ import { TasksPage } from '../pages/Assistant/TasksPage';
 import { ModelsHardwarePage } from '../pages/Assistant/ModelsHardwarePage';
 import { ToolsBrowserMCPPage } from '../pages/Assistant/ToolsBrowserMCPPage';
 import { PermissionsMemoryPage } from '../pages/Assistant/PermissionsMemoryPage';
+import { MarkdownMessage } from '../pages/Assistant/MarkdownMessage';
+import { DiffPreview } from '../pages/Assistant/components/DiffPreview';
 import * as aiService from '../services/aiService';
 
 vi.mock('../services/aiService', async (importOriginal) => {
@@ -70,6 +72,28 @@ vi.mock('../services/aiService', async (importOriginal) => {
     testAIIntegration: vi.fn(),
     toggleAIIntegration: vi.fn(),
     deleteAIIntegration: vi.fn(),
+    regenerateAIMessage: vi.fn(),
+    branchAIConversation: vi.fn(),
+    fetchContextFiles: vi.fn(),
+    testAIRedaction: vi.fn(),
+    fetchProjectIndexStats: vi.fn(),
+    clearProjectIndex: vi.fn(),
+    fetchAIFileSnapshots: vi.fn(),
+    undoAIFileSnapshot: vi.fn(),
+    updateAITaskStep: vi.fn(),
+    retryAITask: vi.fn(),
+    streamAITaskExecution: vi.fn(),
+    exportAITaskToWorkflow: vi.fn(),
+    pullOllamaModelStream: vi.fn(),
+    deleteAIModelRecord: vi.fn(),
+    benchmarkAIModel: vi.fn(),
+    tuneAIModel: vi.fn(),
+    approveProposedMemory: vi.fn(),
+    rejectProposedMemory: vi.fn(),
+    readProjectRulesFile: vi.fn(),
+    syncMemoryToRulesFile: vi.fn(),
+    revokeAllToolAutoApprove: vi.fn(),
+    pruneAIUsage: vi.fn(),
   };
 });
 
@@ -384,5 +408,97 @@ describe('Phase 21 AI Assistant Frontend Pages', () => {
     render(<MemoryRouter><PermissionsMemoryPage /></MemoryRouter>);
     await waitFor(() => expect(screen.getByText(/Always Requires Confirmation/i)).toBeInTheDocument());
     expect(screen.getByText(/Keep services clean/i)).toBeInTheDocument();
+  });
+
+  it('verifies streaming unclosed fences, think collapse, diff view, offline lock, and in-place regenerate', async () => {
+    const { rerender } = render(
+      <MarkdownMessage
+        content={'<think>Analyzing bug step by step</think>\n```python\ndef check():'}
+        streaming
+      />
+    );
+    expect(screen.getByText(/Reasoning trace/i)).toBeInTheDocument();
+    expect(screen.getByText('streaming')).toBeInTheDocument();
+    expect(screen.getByText('def')).toBeInTheDocument();
+
+    rerender(<DiffPreview diffText={'--- a/app.py\n+++ b/app.py\n@@ -1,1 +1,1 @@\n-old()\n+new()'} title="app.py" />);
+    expect(screen.getByText('+1')).toBeInTheDocument();
+    expect(screen.getByText('-1')).toBeInTheDocument();
+
+    aiService.fetchAISettings.mockResolvedValue({
+      enabled: true,
+      temperature: 0.3,
+      max_tokens: 2048,
+      timeout_seconds: 45,
+      stream_enabled: true,
+      allow_external_providers: true,
+      allow_project_context: true,
+      redact_secrets: true,
+      max_context_chars: 24000,
+      retention_days: 90,
+      monthly_token_limit: 0,
+      offline_mode: false,
+      fallback_enabled: true,
+      aiignore_enabled: true,
+    });
+    aiService.fetchAIProviders.mockResolvedValue([]);
+    aiService.fetchAIModels.mockResolvedValue([]);
+
+    const { unmount } = render(
+      <MemoryRouter>
+        <AssistantSettingsPage />
+      </MemoryRouter>
+    );
+    await waitFor(() => expect(screen.getByText(/Strict Offline Mode/i)).toBeInTheDocument());
+    const offlineCb = screen.getByLabelText(/Strict Offline Mode/i);
+    const externalCb = screen.getByLabelText(/Allow External API Providers/i);
+    expect(externalCb).toBeChecked();
+    fireEvent.click(offlineCb);
+    expect(offlineCb).toBeChecked();
+    expect(externalCb).not.toBeChecked();
+    expect(screen.getByRole('button', { name: /Discard/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Discard/i }));
+    expect(offlineCb).not.toBeChecked();
+    unmount();
+
+    // Verify regenerate calls regenerateAIMessage without duplicating user message via sendAIMessage
+    aiService.fetchAISettings.mockResolvedValue({ enabled: true, stream_enabled: false });
+    aiService.fetchAIProviders.mockResolvedValue([
+      { id: 1, name: 'Local Ollama', provider_type: 'ollama', is_local: true, available_models: ['llama3.2:latest'], is_default: true },
+    ]);
+    aiService.fetchAIModels.mockResolvedValue([
+      { provider_id: 1, provider_name: 'Local Ollama', provider_type: 'ollama', is_local: true, model_id: 'llama3.2:latest' },
+    ]);
+    aiService.fetchAIConversations.mockResolvedValue([
+      { id: 20, title: 'Regen Test', mode: 'code', provider_id: 1, model_name: 'llama3.2:latest', project_id: 1, message_count: 2 },
+    ]);
+    aiService.fetchAIConversation.mockResolvedValue({
+      id: 20,
+      title: 'Regen Test',
+      mode: 'code',
+      provider_id: 1,
+      model_name: 'llama3.2:latest',
+      project_id: 1,
+      context_scope: 'project',
+      messages: [
+        { id: 100, role: 'user', content: 'Refactor util', created_at: '2026-12-23T00:00:00Z' },
+        { id: 101, role: 'assistant', content: 'Initial draft', model_name: 'llama3.2:latest', mode: 'code', created_at: '2026-12-23T00:00:01Z' },
+      ],
+    });
+    aiService.fetchAIApprovals.mockResolvedValue([]);
+    aiService.fetchAIFileSnapshots.mockResolvedValue([]);
+    aiService.regenerateAIMessage.mockResolvedValue({});
+
+    render(
+      <MemoryRouter initialEntries={['/assistant/chat/20']}>
+        <Routes>
+          <Route path="/assistant/chat/:conversationId" element={<AssistantWorkspacePage />} />
+        </Routes>
+      </MemoryRouter>
+    );
+    await waitFor(() => expect(screen.getByRole('button', { name: /Regenerate \/ Retry/i })).toBeInTheDocument());
+    fireEvent.click(screen.getByRole('button', { name: /Regenerate \/ Retry/i }));
+    await waitFor(() => expect(aiService.regenerateAIMessage).toHaveBeenCalledWith(20, 101, expect.any(Object)));
+    expect(aiService.sendAIMessage).not.toHaveBeenCalled();
   });
 });
