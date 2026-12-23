@@ -151,4 +151,4 @@ jobs:
         run: python scripts/build-agent.py
 
       - name: Validate unpacked Electron package
-        run: npx electron-builder --dir
+        run: npx electron-builder --dir --publish never
