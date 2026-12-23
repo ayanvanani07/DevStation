@@ -34,10 +34,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Setup Node.js 22
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: '22'
           cache: npm
@@ -67,7 +67,7 @@ jobs:
     environment: preview
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Check Vercel deployment secrets
         id: secrets_check
@@ -95,7 +95,7 @@ jobs:
 
       - name: Setup Node.js 22 & deploy preview
         if: steps.secrets_check.outputs.configured == 'true'
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: '22'
 
@@ -121,7 +121,7 @@ jobs:
     environment: production
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Check Vercel deployment secrets
         id: secrets_check
@@ -149,7 +149,7 @@ jobs:
 
       - name: Setup Node.js 22 & deploy production
         if: steps.secrets_check.outputs.configured == 'true'
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: '22'
 
