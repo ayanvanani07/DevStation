@@ -9,7 +9,10 @@ DevStation's React + Vite web interface deploys as a static single-page applicat
 
 ## 1. Repository Hosting Configuration
 
-- Root [`vercel.json`](../vercel.json):
+- **Recommended Vercel Dashboard Import (`Root Directory = frontend`):** [`frontend/vercel.json`](../frontend/vercel.json)
+  - Sets `framework`: `vite`, `installCommand`: `npm ci`, `buildCommand`: `npm run build:web`, `outputDirectory`: `dist`
+  - Includes SPA fallback rewrite (`/(.*) -> /index.html`) and HTTP security headers so selecting `frontend` as the standalone Vercel project works out of the box without deploying `agent/`.
+- **Repo-Root CLI / Actions Config:** Root [`vercel.json`](../vercel.json)
   - `installCommand`: `if [ -d frontend ]; then cd frontend; fi && npm ci`
   - `buildCommand`: `if [ -d frontend ]; then cd frontend; fi && npm run build:web` (runs `vite build --mode web` with `base: "/"`)
   - `outputDirectory`: `frontend/dist`
