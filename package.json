@@ -2,6 +2,7 @@
   "name": "devstation",
   "version": "1.0.0-rc.2",
   "description": "DevStation — Personal Developer Command Center",
+  "author": "DevStation Contributors",
   "main": "desktop/main/index.js",
   "private": true,
   "type": "commonjs",
@@ -39,7 +40,8 @@
       "desktop/**/*",
       "frontend/dist/**/*",
       "build/icon.ico",
-      "package.json"
+      "package.json",
+      "version.json"
     ],
     "extraResources": [
       {
