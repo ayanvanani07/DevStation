@@ -1,6 +1,6 @@
 # DevStation Universal System Intelligence — Phase Status Tracker
 
-**Active Version Baseline:** `1.0.0-rc.1` (Centralized via root `version.json`)  
+**Active Version Baseline:** `1.0.0-rc.2` (Centralized via root `version.json`)  
 **Current Schema Revision Target:** `0016` (`0016_universal_system_foundation.py`)
 
 | Phase | Title | Status | Summary & Deliverables |

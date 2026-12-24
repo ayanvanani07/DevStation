@@ -54,7 +54,7 @@ class Settings(BaseSettings):
     )
 
     app_name: str = "DevStation Agent"
-    app_version: str = _MANIFEST.get("version", "1.0.0-rc.1")
+    app_version: str = _MANIFEST.get("version", "1.0.0-rc.2")
     api_version: str = _MANIFEST.get("apiVersion", "1.0.0")
     schema_version: str = _MANIFEST.get("schemaVersion", "0016")
     api_prefix: str = "/api/v1"

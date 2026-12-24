@@ -43,7 +43,7 @@ def test_centralized_version_manifest_and_semver_precedence():
     assert manifest["schemaVersion"] == settings.schema_version == "0016"
 
     runtime = VersionService.get_manifest()
-    assert runtime["version"] == "1.0.0-rc.1"
+    assert runtime["version"] == "1.0.0-rc.2"
     assert runtime["api_version"] == "1.0.0"
     assert "windows" in runtime["supported_platforms"]
     assert "macos" in runtime["supported_platforms"]
@@ -107,12 +107,12 @@ def test_system_platform_capabilities_compatibility_and_release_routes(client):
     ver_res = client.get("/api/v1/system/version")
     assert ver_res.status_code == 200
     ver_json = ver_res.json()
-    assert ver_json["manifest"]["version"] == "1.0.0-rc.1"
+    assert ver_json["manifest"]["version"] == "1.0.0-rc.2"
     assert ver_json["migration_safety"]["head_revision"] == "0016"
 
     compat_ok = client.get(
         "/api/v1/system/compatibility",
-        params={"client_version": "1.0.0-rc.1", "client_type": "desktop", "expected_api_version": "1.0.0"},
+        params={"client_version": "1.0.0-rc.2", "client_type": "desktop", "expected_api_version": "1.0.0"},
     )
     assert compat_ok.status_code == 200
     assert compat_ok.json()["compatible"] is True
@@ -129,7 +129,7 @@ def test_system_platform_capabilities_compatibility_and_release_routes(client):
     notes_res = client.get("/api/v1/system/release-notes")
     assert notes_res.status_code == 200
     notes = notes_res.json()
-    assert any(n["version"] == "1.0.0-rc.1" and n["is_current"] is True for n in notes)
+    assert any(n["version"] == "1.0.0-rc.2" and n["is_current"] is True for n in notes)
 
 
 def test_release_channel_updates_and_paired_web_restrictions(client, monkeypatch: pytest.MonkeyPatch):

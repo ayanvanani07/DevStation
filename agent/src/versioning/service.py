@@ -412,15 +412,17 @@ class ReleaseNotesService:
 
         seed_entries = [
             ReleaseNoteEntry(
-                version="1.0.0-rc.1",
+                version="1.0.0-rc.2",
                 channel="rc",
-                title="DevStation v1.0.0-rc.1 + AI Assistant v1.1 & Universal System Foundation",
+                title="DevStation v1.0.0-rc.2 — Intro & Splash System, Universal System Foundation & AI v1.1",
                 summary=(
-                    "Production release candidate uniting local-first Desktop + Paired Web access, "
-                    "AI Assistant v1.1 Workbench with unified diffs and autonomous agent tasks, "
-                    "centralized version/handshake governance, and Phase 1 Cross-Platform System Abstraction."
+                    "Release Candidate 2 introducing the branded Desktop Electron splash screen & Web intro system, "
+                    "Universal System Intelligence Phase 1 abstraction with centralized version governance, "
+                    "and AI Assistant v1.1 workbench overhaul."
                 ),
                 highlights_json=[
+                    "Native sandboxed Electron startup splash window with real agent readiness & retry/offline controls",
+                    "Session-scoped Web intro overlay integrated with DevStation motion profiles & Settings replay",
                     "Universal System Abstraction Layer with Windows active adapter and macOS/Linux contracts",
                     "Centralized version.json, Desktop <-> Agent compatibility handshake, and release channel controls",
                     "Alembic 0016 persistence for host profile, adapter statuses, capability assessments, and release notes",
@@ -428,8 +430,22 @@ class ReleaseNotesService:
                 ],
                 breaking_changes_json=[],
                 min_schema_version="0016",
-                released_at="2026-12-23",
+                released_at="2026-12-24",
                 is_current=True,
+            ),
+            ReleaseNoteEntry(
+                version="1.0.0-rc.1",
+                channel="rc",
+                title="DevStation v1.0.0-rc.1 — V1.0 Release Audit & Stabilization",
+                summary="Initial production release candidate uniting Phases 1-15 with paired web access and SQLite WAL safety.",
+                highlights_json=[
+                    "Desktop Electron + FastAPI agent + Web pairing over least-privilege scopes",
+                    "Automatic SQLite WAL pre-migration backup snapshots and diagnostics",
+                ],
+                breaking_changes_json=[],
+                min_schema_version="0015",
+                released_at="2026-12-22",
+                is_current=False,
             ),
             ReleaseNoteEntry(
                 version="0.9.0",

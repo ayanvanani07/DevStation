@@ -19,7 +19,7 @@ function registerIpcHandlers(agentManager, introHandlers = {}) {
   const manifest = readRootManifestVersion();
   ipcMain.handle('devstation:app:info', () => ({
     name: app.getName() || 'DevStation',
-    version: app.getVersion() || manifest.version || '1.0.0-rc.1',
+    version: app.getVersion() || manifest.version || '1.0.0-rc.2',
     apiVersion: manifest.apiVersion || '1.0.0',
     schemaVersion: manifest.schemaVersion || '0016',
     platform: process.platform,

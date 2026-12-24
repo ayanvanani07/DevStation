@@ -43,7 +43,7 @@ const mockElectron = {
   app: {
     isPackaged: true,
     getName: () => 'DevStation',
-    getVersion: () => '1.0.0-rc.1',
+    getVersion: () => '1.0.0-rc.2',
     getPath: () => os.tmpdir(),
     requestSingleInstanceLock: () => false,
     setName: () => {},

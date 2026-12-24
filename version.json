@@ -1,12 +1,12 @@
 {
   "name": "DevStation",
-  "version": "1.0.0-rc.1",
+  "version": "1.0.0-rc.2",
   "apiVersion": "1.0.0",
   "schemaVersion": "0016",
-  "minCompatibleDesktopVersion": "1.0.0-rc.1",
-  "minCompatibleAgentVersion": "1.0.0-rc.1",
+  "minCompatibleDesktopVersion": "1.0.0-rc.2",
+  "minCompatibleAgentVersion": "1.0.0-rc.2",
   "releaseChannel": "rc",
-  "releaseDate": "2026-12-23",
+  "releaseDate": "2026-12-24",
   "supportedPlatforms": ["windows", "macos", "linux"],
   "supportedArchitectures": ["x64", "arm64"],
   "updatePolicy": {

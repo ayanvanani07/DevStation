@@ -30,7 +30,7 @@ function buildSplashStatus(patch) {
   const prefs = loadIntroPreferences(app.getPath('userData'));
   const osReduced = Boolean(nativeTheme && nativeTheme.prefersReducedMotion);
   currentSplashState = {
-    version: app.getVersion() || '1.0.0-rc.1',
+    version: app.getVersion() || '1.0.0-rc.2',
     stage: 'booting',
     label: 'Initializing desktop runtime...',
     detail: 'Preparing DevStation workspace & local agent',

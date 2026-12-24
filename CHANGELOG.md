@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.0.0-rc.2] — Branded Intro & Splash, Universal System Foundation & AI v1.1 (2026-12-24)
+
+### Added & Improved
+- **Branded Intro & Startup Splash System (`desktop/splash/`, `frontend/src/components/intro/`):** Added sandboxed Electron startup splash window (`480x320`, `script-src 'self'`, singleton guard, real agent readiness & timeout/error recovery), session-scoped Web intro overlay integrated with existing DevStation motion profiles, `favicon.svg`, and Settings Intro controls.
+- **Universal System Intelligence Phase 1 & Version Governance (`agent/src/system/`, `agent/src/versioning/`, Alembic `0016`):** Added `WindowsPlatformAdapter`, `MacOSPlatformAdapter` & `LinuxPlatformAdapter` contracts, `CapabilityRegistry`, centralized `version.json` + `scripts/sync-version.js`, Desktop ↔ Agent compatibility handshake (`/api/v1/system/compatibility`), release channels, and `/system/*` views.
+
 ## [1.0.0-rc.1+ui-motion] — UI/UX Performance & Motion Engineering Upgrade (2026-12-23)
 
 ### Added & Improved

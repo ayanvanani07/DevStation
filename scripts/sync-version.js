@@ -14,7 +14,10 @@ const path = require('path');
 const ROOT = path.resolve(__dirname, '..');
 const MANIFEST_PATH = path.join(ROOT, 'version.json');
 const ROOT_PKG_PATH = path.join(ROOT, 'package.json');
+const ROOT_LOCK_PATH = path.join(ROOT, 'package-lock.json');
 const FRONTEND_PKG_PATH = path.join(ROOT, 'frontend', 'package.json');
+const FRONTEND_LOCK_PATH = path.join(ROOT, 'frontend', 'package-lock.json');
+const CONTRACT_SCHEMA_PATH = path.join(ROOT, 'shared', 'schemas', 'agent-contract.json');
 const AGENT_CONFIG_PATH = path.join(ROOT, 'agent', 'config.py');
 const AGENT_VERSION_FALLBACK_PATH = path.join(ROOT, 'agent', 'version.json');
 
@@ -112,6 +115,40 @@ function main() {
       fs.writeFileSync(AGENT_VERSION_FALLBACK_PATH, manifestFormatted, 'utf8');
     } else {
       mismatches.push('agent/version.json is missing or out of sync with root version.json');
+    }
+  }
+
+  // 5. Check / sync lockfile root versions & shared contract schema
+  for (const [label, lockPath] of [
+    ['package-lock.json', ROOT_LOCK_PATH],
+    ['frontend/package-lock.json', FRONTEND_LOCK_PATH],
+  ]) {
+    if (!fs.existsSync(lockPath)) continue;
+    const lockJson = readJson(lockPath);
+    const topMismatch = lockJson.version !== targetVersion;
+    const rootPkgMismatch = lockJson.packages && lockJson.packages[''] && lockJson.packages[''].version !== targetVersion;
+    if (topMismatch || rootPkgMismatch) {
+      if (shouldWrite) {
+        lockJson.version = targetVersion;
+        if (lockJson.packages && lockJson.packages['']) {
+          lockJson.packages[''].version = targetVersion;
+        }
+        fs.writeFileSync(lockPath, `${JSON.stringify(lockJson, null, 2)}\n`, 'utf8');
+      } else {
+        mismatches.push(`${label} version (${lockJson.version} !== ${targetVersion})`);
+      }
+    }
+  }
+
+  if (fs.existsSync(CONTRACT_SCHEMA_PATH)) {
+    const contractJson = readJson(CONTRACT_SCHEMA_PATH);
+    if (contractJson.version !== targetVersion) {
+      if (shouldWrite) {
+        contractJson.version = targetVersion;
+        fs.writeFileSync(CONTRACT_SCHEMA_PATH, `${JSON.stringify(contractJson, null, 2)}\n`, 'utf8');
+      } else {
+        mismatches.push(`shared/schemas/agent-contract.json version (${contractJson.version} !== ${targetVersion})`);
+      }
     }
   }
 

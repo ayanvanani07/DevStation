@@ -7,7 +7,7 @@ import { defineConfig } from 'vite';
 
 const ROOT_DIR = path.dirname(fileURLToPath(import.meta.url));
 let appManifest = {
-  version: '1.0.0-rc.1',
+  version: '1.0.0-rc.2',
   apiVersion: '1.0.0',
   schemaVersion: '0016',
 };

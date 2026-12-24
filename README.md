@@ -1,6 +1,6 @@
 # DevStation
 
-**Version:** `1.0.0-rc.1` (Production Release Candidate — Phases 1–15 & Optional Phase 21 AI)  
+**Version:** `1.0.0-rc.2` (Release Candidate 2 — Phases 1–15, Optional Phase 21 AI v1.1, Universal System Intelligence Phase 1 & Intro/Splash)
 **Platform:** Windows 11 (`x64`) Primary Desktop + Shared Web Interface + Optional Cloud  
 **Architecture:** Electron + React (Vite) + Python (FastAPI) + SQLite
 
@@ -83,7 +83,7 @@ agent\venv\Scripts\pytest.exe agent\tests -v
 ```cmd
 npm run dist:win
 ```
-Produces a self-contained NSIS installer (`dist\DevStation Setup 1.0.0-rc.1.exe`) bundling Electron, the compiled frontend, and standalone `devstation-agent.exe` — end users do **not** require Python, Node.js, or `venv` installed. See [`documentation/WINDOWS_INSTALLATION.md`](./documentation/WINDOWS_INSTALLATION.md) and [`documentation/PRODUCTION_DEPLOYMENT_GUIDE.md`](./documentation/PRODUCTION_DEPLOYMENT_GUIDE.md).
+Produces a self-contained NSIS installer (`dist\DevStation Setup 1.0.0-rc.2.exe`) bundling Electron, the compiled frontend, and standalone `devstation-agent.exe` — end users do **not** require Python, Node.js, or `venv` installed. See [`documentation/WINDOWS_INSTALLATION.md`](./documentation/WINDOWS_INSTALLATION.md) and [`documentation/PRODUCTION_DEPLOYMENT_GUIDE.md`](./documentation/PRODUCTION_DEPLOYMENT_GUIDE.md).
 
 ### Web Hosting (Vercel)
 Deploy via [`vercel.json`](./vercel.json) (`npm --prefix frontend run build:web`) and pair from **Settings → Web Pairing**. See [`documentation/WEB_DEPLOYMENT.md`](./documentation/WEB_DEPLOYMENT.md).

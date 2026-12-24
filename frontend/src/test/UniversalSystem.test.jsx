@@ -79,7 +79,7 @@ describe('Universal System Intelligence & Version Governance UI', () => {
             compatibility: {
               compatible: true,
               severity: 'ok',
-              agent_version: '1.0.0-rc.1',
+              agent_version: '1.0.0-rc.2',
               api_version: '1.0.0',
               schema_version: '0016',
               schema_head: '0016',
@@ -140,7 +140,7 @@ describe('Universal System Intelligence & Version Governance UI', () => {
 
   it('allows changing release channel on Desktop in ReleaseInfoPage', async () => {
     systemIntelligenceService.getVersionOverview.mockResolvedValueOnce({
-      manifest: { version: '1.0.0-rc.1', api_version: '1.0.0' },
+      manifest: { version: '1.0.0-rc.2', api_version: '1.0.0' },
       build: { packaging_mode: 'source_venv', platform_family: 'windows', architecture: 'x64' },
       migration_safety: {
         current_revision: '0016',
@@ -153,14 +153,14 @@ describe('Universal System Intelligence & Version Governance UI', () => {
       channel_preference: { channel: 'manual', auto_check_enabled: false, require_signature: true },
     });
     systemIntelligenceService.getUpdateStatus.mockResolvedValueOnce({
-      current_version: '1.0.0-rc.1',
+      current_version: '1.0.0-rc.2',
       signature_status: 'unconfigured',
     });
     systemIntelligenceService.getReleaseNotes.mockResolvedValueOnce([
       {
-        version: '1.0.0-rc.1',
+        version: '1.0.0-rc.2',
         channel: 'rc',
-        title: 'DevStation v1.0.0-rc.1 Foundation',
+        title: 'DevStation v1.0.0-rc.2 Foundation',
         summary: 'Centralized versioning and cross-platform foundation.',
         highlights: ['Single source of truth via version.json'],
         is_current: true,
@@ -173,7 +173,7 @@ describe('Universal System Intelligence & Version Governance UI', () => {
       require_signature: true,
     });
     systemIntelligenceService.getUpdateStatus.mockResolvedValueOnce({
-      current_version: '1.0.0-rc.1',
+      current_version: '1.0.0-rc.2',
       signature_status: 'unconfigured',
     });
 

@@ -270,7 +270,7 @@ def test_backup_integrity_restore_diagnostics_and_updates(client, isolated_env: 
     diag = client.get("/api/v1/system/diagnostics", headers=desktop_headers)
     assert diag.status_code == 200
     diag_json = diag.json()
-    assert diag_json["app_version"] == "1.0.0-rc.1"
+    assert diag_json["app_version"] == "1.0.0-rc.2"
     joined_logs = "\n".join(diag_json["recent_log_lines"])
     assert "my_super_secret_jwt" not in joined_logs
     assert "xyz123" not in joined_logs

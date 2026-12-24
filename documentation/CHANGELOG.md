@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.0-rc.2] - 2026-12-24 — Branded Intro & Splash, Universal System Intelligence Phase 1 & AI v1.1
+
+### Added & Updated
+- **Desktop Splash & Website Intro System (`desktop/splash/`, `frontend/src/components/intro/`):** Added sandboxed Electron startup splash screen with real agent/renderer readiness tracking, session-scoped Website intro overlay, Settings Intro toggles/replay controls, and IPC module alignment.
+- **Universal System Intelligence Phase 1 & Centralized Versioning (`agent/src/system/`, `agent/src/versioning/`, `version.json`):** Added modular platform adapters (`WindowsPlatformAdapter` active + macOS/Linux contracts), capability truth evaluation, Desktop ↔ Agent compatibility handshake, Alembic `0016`, and `/system/*` frontend routes.
+- **Version Alignment:** Synchronized `1.0.0-rc.2` across root/frontend manifests, lockfiles, `agent/config.py`, `shared/schemas/agent-contract.json`, Electron IPC/splash fallbacks, and regression suites.
+
 ## [1.0.0-rc.1] - 2026-12-22 — V1.0 Release Audit & Stabilization (Phase 15)
 
 ### Fixed
