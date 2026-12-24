@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'self';"
+    />
+    <title>Starting DevStation</title>
+    <link rel="stylesheet" href="./splash.css" />
+  </head>
+  <body>
+    <main id="splash-root" class="splash-root" aria-live="polite">
+      <div class="splash-frame">
+        <div class="splash-brand">
+          <div class="splash-logo" aria-hidden="true">
+            <svg viewBox="0 0 64 64" width="52" height="52" fill="none">
+              <rect
+                class="logo-outline"
+                x="6"
+                y="6"
+                width="52"
+                height="52"
+                rx="12"
+                stroke="#F4F4F5"
+                stroke-width="2"
+              />
+              <path
+                class="logo-chevron"
+                d="M21 24L31 32L21 40"
+                stroke="#F4F4F5"
+                stroke-width="2.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+              <line
+                class="logo-cursor"
+                x1="34"
+                y1="40"
+                x2="44"
+                y2="40"
+                stroke="#A1A1AA"
+                stroke-width="2.5"
+                stroke-linecap="round"
+              />
+            </svg>
+          </div>
+          <h1 class="splash-wordmark">DEVSTATION</h1>
+          <p class="splash-tagline">DEVELOPER COMMAND CENTER</p>
+        </div>
+
+        <section id="progress-panel" class="splash-status">
+          <div
+            class="splash-track"
+            role="progressbar"
+            aria-label="Startup readiness"
+            aria-busy="true"
+          >
+            <div class="splash-scanline"></div>
+          </div>
+          <p id="status-label" class="splash-label">Initializing desktop runtime...</p>
+          <p id="status-detail" class="splash-detail">Preparing window and local workspace environment</p>
+        </section>
+
+        <section id="error-panel" class="splash-error" hidden role="alert">
+          <p id="error-title" class="splash-error__title">Startup Check Required</p>
+          <p id="error-message" class="splash-error__msg"></p>
+          <div class="splash-actions">
+            <button id="btn-retry" type="button" class="splash-btn splash-btn--primary">
+              Retry Agent
+            </button>
+            <button id="btn-continue" type="button" class="splash-btn">
+              Open Workspace Anyway
+            </button>
+            <button id="btn-quit" type="button" class="splash-btn splash-btn--ghost">
+              Quit
+            </button>
+          </div>
+        </section>
+
+        <footer class="splash-footer">
+          <span id="version-badge" class="splash-meta">LOCAL-FIRST WORKSPACE</span>
+        </footer>
+      </div>
+    </main>
+    <script src="./splash.js"></script>
+  </body>
+</html>

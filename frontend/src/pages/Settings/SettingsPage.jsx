@@ -11,6 +11,7 @@ import {
   KeyRound,
   Laptop,
   Link2,
+  Play,
   RefreshCw,
   RotateCcw,
   Shield,
@@ -22,7 +23,12 @@ import {
   UploadCloud,
   X,
 } from 'lucide-react';
-import { MOTION_MODES, useMotionContext } from '../../motion';
+import {
+  MOTION_MODES,
+  triggerIntroReplay,
+  useIntroPreferences,
+  useMotionContext,
+} from '../../motion';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/Button';
@@ -67,6 +73,7 @@ const MOTION_META = {
 export function SettingsPage({ agentState }) {
   const desktopMode = agentState?.isDesktop ?? isDesktopClient();
   const { mode: motionMode, setMode: setMotionMode, effectiveReduced } = useMotionContext();
+  const { preferences: introPrefs, updatePreferences: updateIntroPrefs } = useIntroPreferences();
   const [tab, setTab] = useState('pairing');
   const [scopes, setScopes] = useState([]);
   const [pendingPairings, setPendingPairings] = useState([]);
@@ -1188,53 +1195,150 @@ export function SettingsPage({ agentState }) {
       )}
 
       {tab === 'motion' && (
-        <Card
-          title="Motion & Reduced-Motion Accessibility"
-          subtitle="Control nonessential animations across DevStation without hiding progress indicators or status feedback."
-        >
-          <div className="set-list">
-            <div className="set-row">
-              <div className="set-row__info">
-                <span className="set-row-title">Active Motion Profile</span>
-                <span className="set-row-meta">
-                  Current effective reduced-motion enforcement:{' '}
-                  {effectiveReduced ? 'Reduced (Instant Transitions)' : 'Active'}
+        <div className="set-grid-2">
+          <Card
+            title="Motion & Reduced-Motion Accessibility"
+            subtitle="Control nonessential animations across DevStation without hiding progress indicators or status feedback."
+          >
+            <div className="set-list">
+              <div className="set-row">
+                <div className="set-row__info">
+                  <span className="set-row-title">Active Motion Profile</span>
+                  <span className="set-row-meta">
+                    Current effective reduced-motion enforcement:{' '}
+                    {effectiveReduced ? 'Reduced (Instant Transitions)' : 'Active'}
+                  </span>
+                </div>
+                <span className={`set-chip ${effectiveReduced ? '' : 'is-ok'}`}>
+                  {effectiveReduced ? 'Reduced' : 'Active'} · {motionMode}
                 </span>
               </div>
-              <span className={`set-chip ${effectiveReduced ? '' : 'is-ok'}`}>
-                {effectiveReduced ? 'Reduced' : 'Active'} · {motionMode}
-              </span>
-            </div>
 
-            <div className="set-motion-grid" role="radiogroup" aria-label="Motion profile">
-              {MOTION_MODES.map((m) => {
-                const isSelected = motionMode === m;
-                const meta = MOTION_META[m] || {
-                  title: m,
-                  description: 'Custom motion profile setting.',
-                };
-                return (
-                  <button
-                    key={m}
-                    type="button"
-                    role="radio"
-                    aria-checked={isSelected}
-                    className={`set-motion-card ${isSelected ? 'is-active' : ''}`}
-                    onClick={() => setMotionMode(m)}
-                  >
-                    <div className="set-motion-card__head">
-                      <span className="set-motion-card__title">{meta.title}</span>
-                      <span className="set-motion-card__check" aria-hidden="true">
-                        <Check size={11} />
-                      </span>
-                    </div>
-                    <span className="set-motion-card__desc">{meta.description}</span>
-                  </button>
-                );
-              })}
+              <div className="set-motion-grid" role="radiogroup" aria-label="Motion profile">
+                {MOTION_MODES.map((m) => {
+                  const isSelected = motionMode === m;
+                  const meta = MOTION_META[m] || {
+                    title: m,
+                    description: 'Custom motion profile setting.',
+                  };
+                  return (
+                    <button
+                      key={m}
+                      type="button"
+                      role="radio"
+                      aria-checked={isSelected}
+                      className={`set-motion-card ${isSelected ? 'is-active' : ''}`}
+                      onClick={() => setMotionMode(m)}
+                    >
+                      <div className="set-motion-card__head">
+                        <span className="set-motion-card__title">{meta.title}</span>
+                        <span className="set-motion-card__check" aria-hidden="true">
+                          <Check size={11} />
+                        </span>
+                      </div>
+                      <span className="set-motion-card__desc">{meta.description}</span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-          </div>
-        </Card>
+          </Card>
+
+          <Card
+            title="Intro Experience & Startup Splash"
+            subtitle="Configure branded startup sequences for DevStation Desktop and Website visits."
+          >
+            <div className="set-list">
+              <label
+                className={`set-scope-item ${introPrefs.showDesktopSplash ? 'is-checked' : ''}`}
+              >
+                <input
+                  type="checkbox"
+                  checked={introPrefs.showDesktopSplash}
+                  onChange={(e) => updateIntroPrefs({ showDesktopSplash: e.target.checked })}
+                />
+                <span className="set-scope-item__copy">
+                  <span className="set-row-title">Show intro on desktop startup</span>
+                  <span className="set-row-meta">
+                    Displays lightweight Electron splash window while local agent and UI initialize.
+                  </span>
+                </span>
+              </label>
+
+              <label
+                className={`set-scope-item ${introPrefs.showWebsiteIntro ? 'is-checked' : ''}`}
+              >
+                <input
+                  type="checkbox"
+                  checked={introPrefs.showWebsiteIntro}
+                  onChange={(e) => updateIntroPrefs({ showWebsiteIntro: e.target.checked })}
+                />
+                <span className="set-scope-item__copy">
+                  <span className="set-row-title">Show intro on website first visit</span>
+                  <span className="set-row-meta">
+                    Plays once per browser session without repeating on internal route navigation.
+                  </span>
+                </span>
+              </label>
+
+              <label
+                className={`set-scope-item ${introPrefs.reduceIntroAnimations ? 'is-checked' : ''}`}
+              >
+                <input
+                  type="checkbox"
+                  checked={introPrefs.reduceIntroAnimations}
+                  onChange={(e) => updateIntroPrefs({ reduceIntroAnimations: e.target.checked })}
+                />
+                <span className="set-scope-item__copy">
+                  <span className="set-row-title">Reduce intro animations</span>
+                  <span className="set-row-meta">
+                    Switches startup reveals and transitions to instant minimal fades.
+                  </span>
+                </span>
+              </label>
+
+              <label
+                className={`set-scope-item ${introPrefs.disableDecorativeAnimations ? 'is-checked' : ''}`}
+              >
+                <input
+                  type="checkbox"
+                  checked={introPrefs.disableDecorativeAnimations}
+                  onChange={(e) =>
+                    updateIntroPrefs({ disableDecorativeAnimations: e.target.checked })
+                  }
+                />
+                <span className="set-scope-item__copy">
+                  <span className="set-row-title">Disable decorative animations</span>
+                  <span className="set-row-meta">
+                    Renders static brand stroke geometry while keeping genuine readiness indicators.
+                  </span>
+                </span>
+              </label>
+
+              <div className="set-actions">
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() => triggerIntroReplay({ source: 'settings' })}
+                >
+                  <Play size={13} />
+                  <span>Replay Intro</span>
+                </Button>
+
+                {desktopMode && window.devstationDesktop?.replayDesktopSplash && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => window.devstationDesktop.replayDesktopSplash()}
+                  >
+                    <Laptop size={13} />
+                    <span>Preview Desktop Splash</span>
+                  </Button>
+                )}
+              </div>
+            </div>
+          </Card>
+        </div>
       )}
 
       <ConfirmDialog

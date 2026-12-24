@@ -4,6 +4,7 @@
 const assert = require('assert');
 const fs = require('fs');
 const http = require('http');
+const os = require('os');
 const path = require('path');
 
 // Mock Electron core APIs minimally to unit-test security guards in desktop/main
@@ -11,16 +12,58 @@ const Module = require('module');
 const origLoad = Module._load;
 Module._load = function (request, parent, isMain) {
   if (request === 'electron') {
+    class MockBrowserWindow {
+      constructor(opts) {
+        this.opts = opts;
+        this._destroyed = false;
+        this._handlers = {};
+        this.webContents = {
+          setWindowOpenHandler: () => {},
+          on: () => {},
+          once: () => {},
+          send: () => {},
+          isLoading: () => false,
+        };
+      }
+      once(ev, fn) {
+        this._handlers[ev] = fn;
+      }
+      on(ev, fn) {
+        this._handlers[ev] = fn;
+      }
+      loadFile() {}
+      loadURL() {}
+      isDestroyed() {
+        return this._destroyed;
+      }
+      close() {
+        this._destroyed = true;
+        if (this._handlers.closed) this._handlers.closed();
+      }
+      show() {}
+      focus() {}
+    }
     return {
-      app: { isPackaged: true, getName: () => 'DevStation', getVersion: () => '1.0.0-rc.1' },
-      BrowserWindow: class {},
+      app: {
+        isPackaged: true,
+        getName: () => 'DevStation',
+        getVersion: () => '1.0.0-rc.1',
+        getPath: () => os.tmpdir(),
+      },
+      BrowserWindow: MockBrowserWindow,
       session: { defaultSession: { webRequest: { onHeadersReceived: () => {} } } },
     };
   }
   return origLoad.apply(this, arguments);
 };
 
-const { buildCspHeader, isAllowedNavigation } = require('../desktop/main/window');
+const {
+  buildCspHeader,
+  buildSplashCspHeader,
+  createSplashWindow,
+  isAllowedNavigation,
+} = require('../desktop/main/window');
+const { loadIntroPreferences, saveIntroPreferences } = require('../desktop/main/introPrefs');
 const { AgentManager, redactDesktopLog } = require('../desktop/main/agentManager');
 
 async function runChecks() {
@@ -67,6 +110,49 @@ async function runChecks() {
   const preloadSrc = fs.readFileSync(path.resolve(__dirname, '../desktop/preload/index.js'), 'utf8');
   assert(!preloadSrc.includes('ipcRenderer.on') && !preloadSrc.includes("require('fs')"));
   assert(preloadSrc.includes('getAuthContext'));
+  assert(preloadSrc.includes('getIntroPreferences') && preloadSrc.includes('replayDesktopSplash'));
+
+  // 7. Verify Desktop Splash window CSP, singleton guard, preload isolation, HTML safety & intro preferences
+  const splashCsp = buildSplashCspHeader();
+  assert(splashCsp.includes("default-src 'none'"), 'Splash CSP must default to none');
+  assert(!splashCsp.includes("'unsafe-inline'") && !splashCsp.includes("'unsafe-eval'"));
+
+  const projectRoot = path.resolve(__dirname, '..');
+  const splash1 = createSplashWindow(projectRoot);
+  const splash2 = createSplashWindow(projectRoot);
+  assert.strictEqual(splash1, splash2, 'Splash window must remain a singleton');
+  assert.strictEqual(splash1.opts.webPreferences.nodeIntegration, false);
+  assert.strictEqual(splash1.opts.webPreferences.contextIsolation, true);
+  assert.strictEqual(splash1.opts.webPreferences.sandbox, true);
+  splash1.close();
+
+  const splashPreloadSrc = fs.readFileSync(
+    path.resolve(__dirname, '../desktop/preload/splashPreload.js'),
+    'utf8'
+  );
+  assert(!splashPreloadSrc.includes("require('fs')") && !splashPreloadSrc.includes('getAuthContext'));
+  assert(splashPreloadSrc.includes('devstationSplash'));
+
+  const splashHtml = fs.readFileSync(
+    path.resolve(__dirname, '../desktop/splash/splash.html'),
+    'utf8'
+  );
+  assert(!splashHtml.includes('https://') && !splashHtml.includes('http://'));
+
+  const tmpPrefsDir = fs.mkdtempSync(path.join(os.tmpdir(), 'devstation-intro-prefs-'));
+  try {
+    const initial = loadIntroPreferences(tmpPrefsDir);
+    assert.strictEqual(initial.showDesktopSplash, true);
+    const saved = saveIntroPreferences(tmpPrefsDir, {
+      showDesktopSplash: false,
+      reduceIntroAnimations: true,
+    });
+    assert.strictEqual(saved.showDesktopSplash, false);
+    assert.strictEqual(saved.reduceIntroAnimations, true);
+    assert.strictEqual(loadIntroPreferences(tmpPrefsDir).showDesktopSplash, false);
+  } finally {
+    fs.rmSync(tmpPrefsDir, { recursive: true, force: true });
+  }
 
   console.log('Desktop security checks PASSED.');
 }

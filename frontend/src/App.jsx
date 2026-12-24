@@ -4,7 +4,12 @@ import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { AppShell } from './components/layout/AppShell';
 import { LoadingSkeleton } from './components/ui/LoadingSkeleton';
 import { useAgentStatus } from './hooks/useAgentStatus';
-import { DevStationMotionProvider, ToastProvider, TopProgressBar } from './motion';
+import {
+  DevStationMotionProvider,
+  ToastProvider,
+  TopProgressBar,
+  WebsiteIntroCoordinator,
+} from './motion';
 import { ModulePlaceholderPage } from './pages/ModulePlaceholderPage';
 import { OverviewPage } from './pages/OverviewPage';
 import { ALL_NAV_ITEMS } from './routes/navigation';
@@ -137,6 +142,7 @@ export function DevStationRoutes({ agentState }) {
   return (
     <DevStationMotionProvider>
       <ToastProvider>
+        <WebsiteIntroCoordinator agentState={agentState} />
         <AppShell agentState={agentState}>
           <Suspense fallback={<RouteSuspenseFallback />}>
             <Routes>

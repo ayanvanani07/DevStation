@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const { app, BrowserWindow, dialog, ipcMain, shell } = require('electron');
+const { loadIntroPreferences, saveIntroPreferences } = require('./introPrefs');
 
 function readRootManifestVersion() {
   try {
@@ -14,7 +15,7 @@ function readRootManifestVersion() {
   return {};
 }
 
-function registerIpcHandlers(agentManager) {
+function registerIpcHandlers(agentManager, introHandlers = {}) {
   const manifest = readRootManifestVersion();
   ipcMain.handle('devstation:app:info', () => ({
     name: app.getName() || 'DevStation',
@@ -39,6 +40,57 @@ function registerIpcHandlers(agentManager) {
 
   ipcMain.handle('devstation:agent:restart', async () => {
     return agentManager.restart();
+  });
+
+  ipcMain.handle('devstation:intro:get-preferences', () => {
+    if (typeof introHandlers.getPreferences === 'function') {
+      return introHandlers.getPreferences();
+    }
+    return loadIntroPreferences(app.getPath('userData'));
+  });
+
+  ipcMain.handle('devstation:intro:set-preferences', (_event, patch) => {
+    if (typeof introHandlers.setPreferences === 'function') {
+      return introHandlers.setPreferences(patch);
+    }
+    return saveIntroPreferences(app.getPath('userData'), patch);
+  });
+
+  ipcMain.handle('devstation:intro:replay-splash', () => {
+    if (typeof introHandlers.replaySplash === 'function') {
+      return introHandlers.replaySplash();
+    }
+    return { replayed: false, reason: 'Replay handler unavailable.' };
+  });
+
+  ipcMain.handle('devstation:splash:get-state', () => {
+    if (typeof introHandlers.getSplashState === 'function') {
+      return introHandlers.getSplashState();
+    }
+    return { stage: 'booting', label: 'Starting DevStation...', detail: '' };
+  });
+
+  ipcMain.handle('devstation:splash:retry', async () => {
+    if (typeof introHandlers.retrySplashStartup === 'function') {
+      await introHandlers.retrySplashStartup();
+      return { retried: true };
+    }
+    return agentManager.restart();
+  });
+
+  ipcMain.handle('devstation:splash:continue', () => {
+    if (typeof introHandlers.continueFromSplash === 'function') {
+      return introHandlers.continueFromSplash();
+    }
+    return { continued: true };
+  });
+
+  ipcMain.handle('devstation:splash:quit', () => {
+    if (typeof introHandlers.quitFromSplash === 'function') {
+      return introHandlers.quitFromSplash();
+    }
+    app.quit();
+    return { quitting: true };
   });
 
   ipcMain.handle('devstation:dialog:select-directory', async () => {

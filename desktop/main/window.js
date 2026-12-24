@@ -1,8 +1,24 @@
 const { app, BrowserWindow, session } = require('electron');
+const fs = require('fs');
 const path = require('path');
+const { pathToFileURL } = require('url');
 
 const DEV_RENDERER_URL = process.env.DEVSTATION_RENDERER_URL || 'http://127.0.0.1:5173';
 let cspConfigured = false;
+let activeSplashWindow = null;
+
+function buildSplashCspHeader() {
+  return [
+    "default-src 'none'",
+    "script-src 'self'",
+    "style-src 'self'",
+    "img-src 'self' data:",
+    "font-src 'self'",
+    "object-src 'none'",
+    "frame-ancestors 'none'",
+    "base-uri 'self'",
+  ].join('; ');
+}
 
 function buildCspHeader(isPackaged, agentUrlOverride) {
   const rawUrl =
@@ -66,8 +82,13 @@ function configureSecurityHeaders(getAgentUrl) {
   if (cspConfigured) return;
   cspConfigured = true;
   session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
+    const isSplashResource =
+      typeof details.url === 'string' &&
+      (details.url.includes('/desktop/splash/') || details.url.includes('\\desktop\\splash\\'));
     const dynamicUrl = typeof getAgentUrl === 'function' ? getAgentUrl() : null;
-    const cspValue = buildCspHeader(app.isPackaged, dynamicUrl);
+    const cspValue = isSplashResource
+      ? buildSplashCspHeader()
+      : buildCspHeader(app.isPackaged, dynamicUrl);
     const responseHeaders = {
       ...details.responseHeaders,
       'Content-Security-Policy': [cspValue],
@@ -77,7 +98,67 @@ function configureSecurityHeaders(getAgentUrl) {
   });
 }
 
-function createMainWindow(projectRoot, getAgentUrl) {
+function createSplashWindow(projectRoot) {
+  if (activeSplashWindow && !activeSplashWindow.isDestroyed()) {
+    return activeSplashWindow;
+  }
+
+  configureSecurityHeaders();
+  const splashHtmlPath = path.join(projectRoot, 'desktop', 'splash', 'splash.html');
+  const expectedSplashUrl = pathToFileURL(splashHtmlPath).href;
+  const iconCandidate = path.join(projectRoot, 'build', 'icon.ico');
+
+  const splashWin = new BrowserWindow({
+    width: 480,
+    height: 320,
+    resizable: false,
+    minimizable: false,
+    maximizable: false,
+    fullscreenable: false,
+    frame: false,
+    center: true,
+    show: false,
+    title: 'Starting DevStation',
+    backgroundColor: '#09090B',
+    autoHideMenuBar: true,
+    ...(fs.existsSync(iconCandidate) ? { icon: iconCandidate } : {}),
+    webPreferences: {
+      preload: path.join(__dirname, '../preload/splashPreload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+      webSecurity: true,
+      allowRunningInsecureContent: false,
+      webviewTag: false,
+    },
+  });
+
+  splashWin.once('ready-to-show', () => {
+    if (!splashWin.isDestroyed()) {
+      splashWin.show();
+    }
+  });
+
+  splashWin.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  splashWin.webContents.on('will-navigate', (event, targetUrl) => {
+    if (targetUrl !== expectedSplashUrl) {
+      event.preventDefault();
+    }
+  });
+
+  splashWin.on('closed', () => {
+    if (activeSplashWindow === splashWin) {
+      activeSplashWindow = null;
+    }
+  });
+
+  activeSplashWindow = splashWin;
+  splashWin.loadFile(splashHtmlPath);
+  return splashWin;
+}
+
+function createMainWindow(projectRoot, getAgentUrl, options = {}) {
+  const { autoShow = true } = options || {};
   configureSecurityHeaders(getAgentUrl);
 
   const iconCandidate = path.join(projectRoot, 'build', 'icon.ico');
@@ -90,7 +171,7 @@ function createMainWindow(projectRoot, getAgentUrl) {
     title: 'DevStation',
     backgroundColor: '#09090B',
     autoHideMenuBar: true,
-    ...(require('fs').existsSync(iconCandidate) ? { icon: iconCandidate } : {}),
+    ...(fs.existsSync(iconCandidate) ? { icon: iconCandidate } : {}),
     webPreferences: {
       preload: path.join(__dirname, '../preload/index.js'),
       contextIsolation: true,
@@ -102,9 +183,11 @@ function createMainWindow(projectRoot, getAgentUrl) {
     },
   });
 
-  mainWindow.once('ready-to-show', () => {
-    mainWindow.show();
-  });
+  if (autoShow) {
+    mainWindow.once('ready-to-show', () => {
+      mainWindow.show();
+    });
+  }
 
   // Security: deny unexpected popups and untrusted navigations.
   mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
@@ -125,4 +208,11 @@ function createMainWindow(projectRoot, getAgentUrl) {
   return mainWindow;
 }
 
-module.exports = { createMainWindow, DEV_RENDERER_URL, isAllowedNavigation, buildCspHeader };
+module.exports = {
+  createMainWindow,
+  createSplashWindow,
+  DEV_RENDERER_URL,
+  isAllowedNavigation,
+  buildCspHeader,
+  buildSplashCspHeader,
+};

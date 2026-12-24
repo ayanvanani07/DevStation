@@ -1,0 +1,314 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #09090b;
+  color: #f4f4f5;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Inter, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+.splash-root {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: #09090b;
+  -webkit-app-region: drag;
+  transition: opacity 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.splash-root.is-exiting {
+  opacity: 0;
+}
+
+.splash-frame {
+  width: 100%;
+  height: 100%;
+  background: #111113;
+  border: 1px solid #27272a;
+  border-radius: 12px;
+  padding: 26px 28px 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.splash-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+}
+
+.splash-logo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 4px;
+  opacity: 0;
+  transform: scale(0.92);
+  animation: logoReveal 360ms cubic-bezier(0.16, 1, 0.3, 1) 40ms forwards;
+}
+
+.logo-outline {
+  stroke-dasharray: 210;
+  stroke-dashoffset: 210;
+  animation: strokeDraw 480ms cubic-bezier(0.16, 1, 0.3, 1) 60ms forwards;
+}
+
+.logo-chevron {
+  stroke-dasharray: 40;
+  stroke-dashoffset: 40;
+  animation: strokeDraw 320ms cubic-bezier(0.16, 1, 0.3, 1) 180ms forwards;
+}
+
+.logo-cursor {
+  opacity: 0;
+  animation: fadeIn 220ms ease-out 300ms forwards;
+}
+
+.splash-wordmark {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: 0.24em;
+  padding-left: 0.24em;
+  color: #f4f4f5;
+  opacity: 0;
+  transform: translateY(6px);
+  animation: wordReveal 340ms cubic-bezier(0.16, 1, 0.3, 1) 180ms forwards;
+}
+
+.splash-tagline {
+  margin: 0;
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  color: #a1a1aa;
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  opacity: 0;
+  animation: fadeIn 300ms ease-out 260ms forwards;
+}
+
+.splash-status {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.splash-track {
+  width: 240px;
+  max-width: 100%;
+  height: 2px;
+  background: #27272a;
+  border-radius: 999px;
+  overflow: hidden;
+  position: relative;
+}
+
+.splash-scanline {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 42%;
+  background: #f4f4f5;
+  border-radius: 999px;
+  transform: translateX(-100%);
+  animation: indeterminateScan 1.15s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.splash-label {
+  margin: 2px 0 0;
+  font-size: 12px;
+  font-weight: 500;
+  color: #e4e4e7;
+}
+
+.splash-detail {
+  margin: 0;
+  font-size: 11px;
+  color: #71717a;
+  max-width: 360px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.splash-error {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(248, 113, 113, 0.35);
+  background: rgba(248, 113, 113, 0.08);
+  -webkit-app-region: no-drag;
+}
+
+.splash-error[hidden],
+.splash-status[hidden] {
+  display: none;
+}
+
+.splash-error__title {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: #f87171;
+}
+
+.splash-error__msg {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.4;
+  color: #e4e4e7;
+  max-height: 48px;
+  overflow-y: auto;
+}
+
+.splash-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.splash-btn {
+  -webkit-app-region: no-drag;
+  border: 1px solid #3f3f46;
+  background: #18181b;
+  color: #f4f4f5;
+  border-radius: 6px;
+  padding: 5px 10px;
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.splash-btn:hover {
+  background: #27272a;
+}
+
+.splash-btn--primary {
+  background: #f4f4f5;
+  border-color: #f4f4f5;
+  color: #09090b;
+}
+
+.splash-btn--primary:hover {
+  background: #e4e4e7;
+}
+
+.splash-btn--ghost {
+  border-color: transparent;
+  background: transparent;
+  color: #a1a1aa;
+}
+
+.splash-footer {
+  display: flex;
+  justify-content: center;
+}
+
+.splash-meta {
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: #71717a;
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+}
+
+/* Reduced / minimal motion handling */
+.splash-root.is-reduced .splash-logo,
+.splash-root.is-reduced .logo-outline,
+.splash-root.is-reduced .logo-chevron,
+.splash-root.is-reduced .logo-cursor,
+.splash-root.is-reduced .splash-wordmark,
+.splash-root.is-reduced .splash-tagline {
+  animation: none !important;
+  opacity: 1 !important;
+  transform: none !important;
+  stroke-dashoffset: 0 !important;
+}
+
+.splash-root.is-reduced .splash-scanline {
+  animation: none;
+  width: 100%;
+  transform: none;
+  opacity: 0.65;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .splash-logo,
+  .logo-outline,
+  .logo-chevron,
+  .logo-cursor,
+  .splash-wordmark,
+  .splash-tagline {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    stroke-dashoffset: 0 !important;
+  }
+
+  .splash-scanline {
+    animation: none;
+    width: 100%;
+    transform: none;
+    opacity: 0.65;
+  }
+}
+
+.splash-root.is-minimal-decor .logo-outline,
+.splash-root.is-minimal-decor .logo-chevron {
+  animation: none;
+  stroke-dashoffset: 0;
+}
+
+@keyframes logoReveal {
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes strokeDraw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes wordReveal {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fadeIn {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes indeterminateScan {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(310%);
+  }
+}
