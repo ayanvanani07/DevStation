@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const { app, BrowserWindow, dialog, ipcMain, shell } = require('electron');
-const { loadIntroPreferences, saveIntroPreferences } = require('./introPrefs');
+const { loadIntroPreferences, saveIntroPreferences } = require('../introPrefs');
 
 function readRootManifestVersion() {
   try {

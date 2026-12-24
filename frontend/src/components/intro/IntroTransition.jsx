@@ -10,7 +10,7 @@ export function IntroTransition({ visible, reduceAnimations = false, children })
       {visible && (
         <motion.div
           className="ds-intro-overlay"
-          initial={{ opacity: isInstant ? 1 : 0 }}
+          initial={{ opacity: 1 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={

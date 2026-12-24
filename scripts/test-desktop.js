@@ -7,52 +7,70 @@ const http = require('http');
 const os = require('os');
 const path = require('path');
 
+const ipcHandlers = {};
+class MockBrowserWindow {
+  constructor(opts) {
+    this.opts = opts;
+    this._destroyed = false;
+    this._handlers = {};
+    this.webContents = {
+      setWindowOpenHandler: () => {},
+      on: () => {},
+      once: () => {},
+      send: () => {},
+      isLoading: () => false,
+    };
+  }
+  once(ev, fn) {
+    this._handlers[ev] = fn;
+  }
+  on(ev, fn) {
+    this._handlers[ev] = fn;
+  }
+  loadFile() {}
+  loadURL() {}
+  isDestroyed() {
+    return this._destroyed;
+  }
+  close() {
+    this._destroyed = true;
+    if (this._handlers.closed) this._handlers.closed();
+  }
+  show() {}
+  focus() {}
+}
+const mockElectron = {
+  app: {
+    isPackaged: true,
+    getName: () => 'DevStation',
+    getVersion: () => '1.0.0-rc.1',
+    getPath: () => os.tmpdir(),
+    requestSingleInstanceLock: () => false,
+    setName: () => {},
+    on: () => {},
+    whenReady: async () => {},
+    quit: () => {},
+    exit: () => {},
+  },
+  BrowserWindow: MockBrowserWindow,
+  dialog: { showOpenDialog: async () => ({ canceled: true, filePaths: [] }) },
+  ipcMain: {
+    handle: (channel, fn) => {
+      ipcHandlers[channel] = fn;
+    },
+    _handlers: ipcHandlers,
+  },
+  nativeTheme: { prefersReducedMotion: false },
+  shell: { openExternal: async () => {} },
+  session: { defaultSession: { webRequest: { onHeadersReceived: () => {} } } },
+};
+
 // Mock Electron core APIs minimally to unit-test security guards in desktop/main
 const Module = require('module');
 const origLoad = Module._load;
 Module._load = function (request, parent, isMain) {
   if (request === 'electron') {
-    class MockBrowserWindow {
-      constructor(opts) {
-        this.opts = opts;
-        this._destroyed = false;
-        this._handlers = {};
-        this.webContents = {
-          setWindowOpenHandler: () => {},
-          on: () => {},
-          once: () => {},
-          send: () => {},
-          isLoading: () => false,
-        };
-      }
-      once(ev, fn) {
-        this._handlers[ev] = fn;
-      }
-      on(ev, fn) {
-        this._handlers[ev] = fn;
-      }
-      loadFile() {}
-      loadURL() {}
-      isDestroyed() {
-        return this._destroyed;
-      }
-      close() {
-        this._destroyed = true;
-        if (this._handlers.closed) this._handlers.closed();
-      }
-      show() {}
-      focus() {}
-    }
-    return {
-      app: {
-        isPackaged: true,
-        getName: () => 'DevStation',
-        getVersion: () => '1.0.0-rc.1',
-        getPath: () => os.tmpdir(),
-      },
-      BrowserWindow: MockBrowserWindow,
-      session: { defaultSession: { webRequest: { onHeadersReceived: () => {} } } },
-    };
+    return mockElectron;
   }
   return origLoad.apply(this, arguments);
 };
@@ -64,6 +82,7 @@ const {
   isAllowedNavigation,
 } = require('../desktop/main/window');
 const { loadIntroPreferences, saveIntroPreferences } = require('../desktop/main/introPrefs');
+const { registerIpcHandlers } = require('../desktop/main/ipc');
 const { AgentManager, redactDesktopLog } = require('../desktop/main/agentManager');
 
 async function runChecks() {
@@ -153,6 +172,28 @@ async function runChecks() {
   } finally {
     fs.rmSync(tmpPrefsDir, { recursive: true, force: true });
   }
+
+  // 8. Verify IPC module resolution & allowlisted channel registration
+  const { ipcMain } = require('electron');
+  registerIpcHandlers(mgr);
+  for (const ch of [
+    'devstation:app:info',
+    'devstation:agent:get-auth-context',
+    'devstation:agent:status',
+    'devstation:agent:restart',
+    'devstation:intro:get-preferences',
+    'devstation:intro:set-preferences',
+    'devstation:intro:replay-splash',
+    'devstation:splash:get-state',
+    'devstation:splash:retry',
+    'devstation:splash:continue',
+    'devstation:splash:quit',
+  ]) {
+    assert.strictEqual(typeof ipcMain._handlers[ch], 'function', `Missing IPC handler: ${ch}`);
+  }
+
+  // 9. Verify desktop/main/index.js loads without missing relative module errors
+  require('../desktop/main/index');
 
   console.log('Desktop security checks PASSED.');
 }
